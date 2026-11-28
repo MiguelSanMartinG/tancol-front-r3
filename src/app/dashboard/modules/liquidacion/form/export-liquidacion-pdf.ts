@@ -111,10 +111,6 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   const totalGeneralImporteFiltrado = partidasVisibles
     .filter((p: any) => p.formaPago === 'CONTADO')
     .reduce((sum: number, p: any) => sum + (Number(p.importe) || 0), 0);
-  const totalGeneralDescuentos = Number(data.totalGeneralDescuentos) || partidasVisibles
-    .filter((p: any) => String(p.formaPago ?? '').toUpperCase() === 'CONTADO')
-    .reduce((sum: number, p: any) => sum + (Number(p.descuento) || 0) * (Number(p.cantidad) || 0), 0);
-  const totalNetoLiquidacion = totalGeneralImporteFiltrado - totalGeneralDescuentos;
 
   // Dibuja encabezados y retorna la posición final de y
   function drawHeaders(doc: jsPDF, data: any, fechaTxt: string) {
@@ -509,10 +505,7 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   const totalGeneralY = Math.max((doc as any).lastAutoTable.finalY + 18, signatureStartY - 26);
 
   doc.text(`Total general: ${formatMoney(totalGeneralImporteFiltrado)}`, 14, totalGeneralY);
-  doc.setFont(BASE_FONT, 'normal');
-  doc.text(`Descuentos: -${formatMoney(totalGeneralDescuentos)}`, 14, totalGeneralY + 6);
-  doc.setFont(BASE_FONT, 'bold');
-  doc.text(`Total a liquidar: ${formatMoney(totalNetoLiquidacion)}`, 14, totalGeneralY + 12);
+  // Los descuentos son un dato interno: no se imprimen (ni el total neto, del que se deducirían).
   doc.setFont(BASE_FONT, 'normal');
   drawSignatureGrid(signatories, signatureStartY);
 
