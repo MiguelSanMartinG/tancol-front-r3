@@ -173,6 +173,15 @@ export class InventarioDiarioService {
     return cupo.pendienteFirma ?? this.pendientesHoy()[`${cupo.areaId}|${cupo.insumoId}`] ?? 0;
   }
 
+  /**
+   * Existencia real del almacén (solo descuenta lo firmado). Cuando el servidor manda `pendienteFirma`
+   * ya descuenta al firmar y su `existencia` es la real; si no lo manda, su existencia aún restaba lo
+   * pendiente y se le regresa.
+   */
+  existenciaDe(cupo: CupoDiario): number {
+    return cupo.pendienteFirma != null ? cupo.existencia : cupo.existencia + this.pendienteDe(cupo);
+  }
+
   /** Insumos con registro en el almacén, o null si aún no se sabe. */
   totalInsumos(almacenId: string): number | null {
     const a = this.almacen(almacenId);

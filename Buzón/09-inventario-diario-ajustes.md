@@ -73,3 +73,15 @@ El front filtra con `solicitadoPorId` contra `userInfo.idEmpleado`. Asegurar que
 
 > Mientras el backend no fije `inicial` sin confirmación, el front muestra la base cuando `inicial = 0`. Aun así, el backend puede rechazar las partidas mientras no quite la regla 8.
 
+
+## Estado en el backend (28-11)
+Hecho en la rama `feat/mejoras-01` del back (migración V26), sin publicar:
+- Se descuenta al firmar; `pendienteFirma`, `creadoPorId`, `creadoPor` e `idImagen` en cada cupo; `totalInsumos` en `catalogos.almacenes`.
+- Sin confirmación del día: `inicial = base` cada día. Los endpoints de confirmación siguen existiendo, pero el front ya no los usa.
+- `409` al editar o eliminar partidas de días anteriores; firmarlas sí se permite y el descuento cuenta al día de la partida.
+- `403` al agregar una tarjeta con un almacén no permitido y al eliminar una tarjeta que no creó el usuario.
+- Solicitudes: 120 s para editar, `409` si se acepta o recibe más que la existencia, `PUT .../declinar` (estatus `DECLINADO`) y `POST .../firma-almacen` (`firmaAlmacen`, `fechaFirmaAlmacen`, `firmadoAlmacenPor`).
+- Avisos: «Entrega incompleta» y «Entrega declinada» van al almacén con el tipo `DOTACION_INCOMPLETA`; `SOLICITUD_STOCK_RESPUESTA` va a quien solicitó y a los roles.
+- Las partidas de antes de V26 ya estaban descontadas: quedan marcadas y no se descuentan dos veces al firmarlas.
+
+Front: la existencia de la tarjeta ya no suma lo pendiente cuando llega `pendienteFirma` (`existenciaDe` en el servicio). **Falta en el front** capturar la firma del almacén en Confirmación de stock (endpoint listo).

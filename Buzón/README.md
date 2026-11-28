@@ -17,8 +17,9 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 6 | [Filtros de fecha en consultas y reportes](06-filtros-de-fecha.md) | Media | Terminado | Confirmar cómo interpreta los rangos |
 | 7 | [Preferencias por usuario](07-preferencias-de-usuario.md) | Baja | Se guardan en el navegador | Nada: el endpoint existe, el front aún no lo usa |
 | 8 | [Cambios solo de front](08-cambios-solo-front.md) | — | Terminado | Nada (referencia) |
-| 9 | [Inventario diario: ajustes del 27-11](09-inventario-diario-ajustes.md) | Alta | Terminado; usa campos opcionales si llegan | Descontar al firmar (`pendienteFirma`), validar almacenes permitidos, bloquear partidas de días anteriores y firma del almacén |
-| 10 | [Cuadre de inventario: tipo y categorías](10-cuadre-de-inventario.md) | Media | Terminado; manda `tipo` e `idsCategoria` | Generar partidas por categoría, guardar y devolver `tipo` y `categorias` |
+| 9 | [Inventario diario: ajustes del 27-11](09-inventario-diario-ajustes.md) | Alta | Terminado; usa campos opcionales si llegan | **Hecho** en back `feat/mejoras-01` (V26), sin publicar |
+| 10 | [Cuadre de inventario: tipo y categorías](10-cuadre-de-inventario.md) | Media | Terminado; manda `tipo` e `idsCategoria` | **Hecho** en back `feat/mejoras-01` (V27), sin publicar |
+| 11 | [Liquidación: botón Cancelar y descuentos en el reporte](11-reporte-liquidacion-pendiente.md) | Media | **Pendiente**: rama `fix/reporte-liquidacion-descuentos` sin unir | Nada; revisar con el otro desarrollador |
 
 ## Convenciones
 

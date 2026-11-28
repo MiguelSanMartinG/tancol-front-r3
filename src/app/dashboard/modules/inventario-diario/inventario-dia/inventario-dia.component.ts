@@ -181,7 +181,7 @@ export class InventarioDiaComponent {
         porcentaje,
         marcaMinimo: pct(c.minimo),
         nivel: enMinimo ? 'bajo' : porcentaje <= 40 ? 'medio' : 'ok',
-        existencia: c.existencia + pendiente,
+        existencia: this.inv.existenciaDe(c),
         almacenNombre: c.almacenNombre,
         solicitud: abierta
           ? {

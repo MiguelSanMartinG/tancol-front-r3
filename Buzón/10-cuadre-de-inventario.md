@@ -29,3 +29,10 @@ Orden de los campos: **Tipo → Almacén → Categorías**.
 **Lo que conviene que el backend mande (opcional, para no descargar todo el inventario):**
 - `totalInsumos` en cada almacén de `GET almacen` → el front ya lo usa si llega.
 - `GET cuadre-inventario/almacenes/:idAlmacen/categorias` → `[{ idCategoria, nombre, nombreCategoriaPadre, totalInsumos }]`. Avisar al front para cambiar a esta consulta.
+
+## Estado en el backend (28-11)
+Hecho en la rama `feat/mejoras-01` del back (migración V27), sin publicar:
+- `tipo` obligatorio e `idsCategoria` con sus subcategorías.
+- `tipo` y `categorias` en las respuestas, con filtro `tipo`.
+- `GET cuadre-inventario/almacenes/:idAlmacen/categorias`. El front aún no lo usa.
+- Se queda la regla de un cuadre abierto por almacén.
