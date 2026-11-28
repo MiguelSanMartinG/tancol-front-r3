@@ -84,4 +84,16 @@ Hecho en la rama `feat/mejoras-01` del back (migración V26), sin publicar:
 - Avisos: «Entrega incompleta» y «Entrega declinada» van al almacén con el tipo `DOTACION_INCOMPLETA`; `SOLICITUD_STOCK_RESPUESTA` va a quien solicitó y a los roles.
 - Las partidas de antes de V26 ya estaban descontadas: quedan marcadas y no se descuentan dos veces al firmarlas.
 
-Front: la existencia de la tarjeta ya no suma lo pendiente cuando llega `pendienteFirma` (`existenciaDe` en el servicio). **Falta en el front** capturar la firma del almacén en Confirmación de stock (endpoint listo).
+Front: la existencia de la tarjeta ya no suma lo pendiente cuando llega `pendienteFirma` (`existenciaDe` en el servicio). **Firma del almacén (28-11): hecha en el front.** Al aceptar en Confirmación de stock se abre el panel de firma y se envía a `POST solicitudes/:id/firma-almacen`. Si se cierra sin firmar, la fila muestra «Firmar entrega» (en `ACEPTADO` o `RECIBIDO` sin `firmaAlmacen`). Se muestra `firmadoAlmacenPor` en Confirmación y en Solicitudes de stock.
+
+## El día inicia con lo que quedó ayer (28-11, reemplaza «`inicial = base` cada día»)
+
+**Regla:** al cerrar el día (23:59:59), lo que le quedó a la tarjeta **se respeta**, sea mayor o menor que la base configurada. El día siguiente inicia con esa cantidad; **no se ajusta a la base**.
+- `inicial(hoy) = inicial(ayer) + ampliado(ayer) − consumido firmado(ayer)`. Esto es el `disponible` firmado con el que cerró.
+- **Primer día** de la tarjeta (sin día anterior): `inicial = base`.
+- La base queda como referencia: para la barra, para la cantidad sugerida al pedir stock (`base − disponible`) y para el primer día.
+- Las partidas de días anteriores firmadas después cuentan **al día de la partida**. Si cambian el cierre de ese día, el inicio de los días siguientes se recalcula, o se acuerda que el ajuste caiga en el día de la firma: **definirlo**.
+- Si el área tiene 0 o menos al cerrar, inicia en 0 (no negativo) y pide stock.
+- Ejemplos: base 25, cerró con 30 → inicia con 30. Cerró con 10 → inicia con 10.
+
+**Front:** usa `inicial` tal como lo manda el servidor (solo en el servidor anterior, sin `pendienteFirma`, toma la base cuando `inicial = 0`). La tarjeta muestra «Inició el día con N (lo que quedó ayer)» cuando no coincide con la base.

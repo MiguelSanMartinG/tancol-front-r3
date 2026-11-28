@@ -84,11 +84,16 @@
 
           @if (!t.minimizada) {
             <p class="idi-card__meta">{{ t.almacenNombre }}: {{ t.existencia | number }} {{ t.unidad }}</p>
+            @if (t.inicial !== t.cupo.base) {
+              <p class="idi-card__meta" [pTooltip]="'Se respeta lo que quedó al cerrar ayer; la base configurada es ' + t.cupo.base + '.'" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip">
+                Inició el día con <strong>{{ t.inicial | number }}</strong> (lo que quedó ayer)
+              </p>
+            }
 
             <div class="idi-card__badges">
               @if (t.pendiente > 0) {
-                <button type="button" class="idi-badge is-pendiente" (click)="verPorFirmar(t)" [pTooltip]="'Ver las partidas sin firmar. Descuentan al firmarse; quedan ' + t.libre + ' para registrar.'" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip">
-                  <i class="fa-solid fa-signature"></i> −{{ t.pendiente | number }} por firmar
+                <button type="button" class="idi-badge is-pendiente" (click)="verPorFirmar(t)" pTooltip="Ver las partidas sin firmar de este insumo. Su cantidad no se muestra ni se descuenta hasta que se firman." tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip">
+                  <i class="fa-solid fa-signature"></i> Partidas por firmar
                 </button>
               }
 
@@ -583,6 +588,7 @@
     <div class="col-span-6">
       <label class="block font-medium" for="idiBase">Cupo base diario</label>
       <p-inputnumber inputId="idiBase" formControlName="base" [min]="1" styleClass="w-full" inputStyleClass="w-full" />
+      <small class="idi-hint">Con esto inicia el primer día. Después, cada día inicia con lo que quedó el día anterior.</small>
     </div>
     <div class="col-span-6">
       <label class="block font-medium idi-label-ayuda" for="idiMinimo">

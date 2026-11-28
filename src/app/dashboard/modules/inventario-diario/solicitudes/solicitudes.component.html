@@ -169,7 +169,7 @@
     <div class="sol-firmas">
       <div class="sol-det-firma">
         <span class="font-semibold"><i class="fa-solid fa-warehouse"></i> Entregó (almacén)</span>
-        <strong>{{ s.confirmadoPor ?? s.almacenNombre }}</strong>
+        <strong>{{ s.firmadoAlmacenPor ?? s.confirmadoPor ?? s.almacenNombre }}</strong>
         @if (s.firmaAlmacen) {
           <img [src]="inv.urlFirma(s.firmaAlmacen)" alt="Firma de entrega del almacén" />
           <small>{{ s.fechaFirmaAlmacen ?? s.fechaConfirmacion | date: 'dd-MM-yyyy HH:mm' }}</small>
