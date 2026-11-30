@@ -41,3 +41,12 @@ Si se escribe contraseña, el front valida que coincida con «Confirmar contrase
 
 ## Código del front
 `src/app/dashboard/modules/empleados/registrar/registrar.component.ts`, `editar/editar.component.ts`, `form/form.component.html` (pestaña Acceso) y `services/dtos/empleado.create.dto.ts` (`idRol: number | null`).
+
+## Estado en el backend (29-11)
+Hecho en back `feat/mejoras-02`, sin publicar. Probado en local:
+- Se crea sin rol ni contraseña (`201`).
+- El login responde `401` con «Este empleado no tiene acceso al sistema.».
+- Al darle rol y contraseña, ya entra.
+- Al quitarle el rol, ya no entra y conserva su contraseña.
+- Si se le vuelve a dar el rol sin escribir contraseña, entra con la que tenía.
+- El administrador conserva el acceso aunque no tenga rol.

@@ -97,3 +97,10 @@ Front: la existencia de la tarjeta ya no suma lo pendiente cuando llega `pendien
 - Ejemplos: base 25, cerró con 30 → inicia con 30. Cerró con 10 → inicia con 10.
 
 **Front:** usa `inicial` tal como lo manda el servidor (solo en el servidor anterior, sin `pendienteFirma`, toma la base cuando `inicial = 0`). La tarjeta muestra «Inició el día con N (lo que quedó ayer)» cuando no coincide con la base.
+
+### Estado en el backend (29-11): el día inicia con lo que quedó
+Hecho en back `feat/mejoras-02`, sin publicar:
+- Cada día inicia con lo que quedó firmado el último día anterior con movimiento. Puede ser mayor o menor que la base, nunca negativo.
+- El primer día de la tarjeta inicia con la base.
+- **Decisión tomada:** una partida de un día anterior que se firma después descuenta en el día de la partida, y los días siguientes que ya iniciaron se recalculan en cadena.
+- Cambiar la base no cambia con cuánto inició el día.
