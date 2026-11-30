@@ -19,7 +19,7 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 8 | [Cambios solo de front](08-cambios-solo-front.md) | — | Terminado | Nada (referencia) |
 | 9 | [Inventario diario: ajustes del 27-11](09-inventario-diario-ajustes.md) | Alta | Terminado; usa campos opcionales si llegan | **Hecho** en back `feat/mejoras-01` (V26), sin publicar |
 | 10 | [Cuadre de inventario: tipo y categorías](10-cuadre-de-inventario.md) | Media | Terminado; manda `tipo` e `idsCategoria` | **Hecho** en back `feat/mejoras-01` (V27), sin publicar |
-| 11 | [Liquidación: botón Cancelar y descuentos en el reporte](11-reporte-liquidacion-pendiente.md) | Media | **Pendiente**: rama `fix/reporte-liquidacion-descuentos` sin unir | Nada; revisar con el otro desarrollador |
+| 11 | [Liquidación: botón Cancelar y descuentos en el reporte](11-reporte-liquidacion-pendiente.md) | Media | **Hecho** (30-11): el PDF solo imprime «Total general» | Nada |
 | 12 | [Documentos del empleado: vigencia y aviso](12-documentos-empleado-vigencia.md) | Media | Terminado: casilla «Tiene vigencia» en todos, vencidos en rojo | **Hecho** en back `feat/mejoras-02` (V28), sin publicar |
 | 13 | [Empleado sin acceso al sistema](13-empleado-sin-acceso.md) | Alta | Terminado: rol y contraseña opcionales | **Hecho** en back `feat/mejoras-02`, sin publicar |
 | 14 | [Códigos postales: autollenado de la dirección](14-codigos-postales.md) | Media | Terminado; sin el endpoint se captura a mano | **Hecho** en back `feat/mejoras-02` (V29): falta subir el catálogo con `POST codigos-postales/importar` |

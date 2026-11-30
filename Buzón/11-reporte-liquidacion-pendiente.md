@@ -1,6 +1,6 @@
-# 11. Liquidación: botón Cancelar y descuentos en el reporte impreso (pendiente)
+# 11. Liquidación: botón Cancelar y descuentos en el reporte impreso (hecho)
 
-**Estado:** pendiente de revisión por Julio. No se ha unido ni publicado nada.
+**Estado:** hecho y publicado (30-11), después de que el cliente confirmó ocultar el descuento.
 **Origen:** reporte de usuario que pasó Jorge (duda sobre el paquete de actualización).
 
 ## Lo que reportaron
@@ -34,3 +34,6 @@
 ## Por decidir
 - Julio revisa primero.
 - El cambio lo iba a hacer el otro desarrollador: acordar si se usa esta rama o él lo resuelve por su lado.
+
+## Resultado (30-11)
+El cliente confirmó. Se publicó en `main` (`d48c228`): el reporte impreso solo muestra **Total general**; en pantalla los descuentos se siguen viendo.
