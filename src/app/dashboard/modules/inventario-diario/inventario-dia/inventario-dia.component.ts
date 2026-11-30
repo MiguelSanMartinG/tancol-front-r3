@@ -50,6 +50,8 @@ interface Tarjeta {
   disponible: number;
   /** Registrado hoy sin firmar. */
   pendiente: number;
+  /** Con cuánto inició hoy: lo que quedó ayer (puede ser mayor o menor que la base). */
+  inicial: number;
   /** Lo que aún se puede registrar (descuenta también lo pendiente de firma). */
   libre: number;
   foto: string | null;
@@ -156,7 +158,8 @@ export class InventarioDiaComponent {
       const pendiente = this.inv.pendienteDe(c);
       const libre = this.inv.libreDe(c);
       const disponible = libre + pendiente;
-      const tope = Math.max(c.base, this.inv.inicialDe(c) + c.ampliado, disponible);
+      const inicial = this.inv.inicialDe(c);
+      const tope = Math.max(c.base, inicial + c.ampliado, disponible);
       const pct = (n: number) => (tope ? Math.max(0, Math.min(100, Math.round((n / tope) * 100))) : 0);
       const porcentaje = pct(disponible);
       const abierta = c.solicitudAbierta;
@@ -164,7 +167,7 @@ export class InventarioDiaComponent {
       const enMinimo = disponible <= c.minimo;
       let motivo = '';
       if (abierta) motivo = `Ya hay una solicitud en curso (${abierta.folio})`;
-      else if (!enMinimo && pendiente > 0 && libre <= c.minimo) motivo = `Firma las partidas pendientes (−${pendiente}) para poder solicitar stock`;
+      else if (!enMinimo && pendiente > 0 && libre <= c.minimo) motivo = 'Firma las partidas pendientes para poder solicitar stock';
       else if (!enMinimo) motivo = `Se habilita al llegar a ${c.minimo} o menos (solo cuenta lo firmado)`;
       const clave = `${c.areaId}|${c.insumoId}`;
       return {
@@ -175,6 +178,7 @@ export class InventarioDiaComponent {
         icono: iconoInsumo(c.insumoNombre),
         disponible,
         pendiente,
+        inicial,
         libre,
         foto: this.inv.fotoDe(c),
         tope,
@@ -637,7 +641,7 @@ export class InventarioDiaComponent {
     return { rutaId: null, insumoId: insumoId ?? this.insumoFiltro(), cantidad: null, concepto: null, rotoPor: null, comentario: '', error: null };
   }
 
-  /** «−N por firmar» de la tarjeta: muestra solo las partidas sin firmar de ese insumo. */
+  /** «Partidas por firmar» de la tarjeta: muestra solo las partidas sin firmar de ese insumo. */
   verPorFirmar(t: Tarjeta) {
     this.insumoFiltro.set(t.cupo.insumoId);
     this.firmado.set('NO');

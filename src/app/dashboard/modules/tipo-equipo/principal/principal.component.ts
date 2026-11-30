@@ -1,5 +1,5 @@
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
@@ -22,6 +22,7 @@ import { TipoEquipoResponse } from '../services/tipo-equipo.response';
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
   imports: [
+    RouterOutlet,
     AppPrimengModule,
     BotonRegresarComponent,
     HeaderComponent,
@@ -73,17 +74,17 @@ export class TipoEquipoPrincipalComponent implements OnInit, OnDestroy {
     this.page.destroy();
   }
 
-  private reload(): void {
+  reload(): void {
     this.source.invalidate();
     this.page.resetAndLoad();
   }
 
   crear(): void {
-    this.router.navigate(['../crear'], { relativeTo: this.route });
+    this.router.navigate(['crear'], { relativeTo: this.route });
   }
 
   editar(item: TipoEquipoResponse): void {
-    this.router.navigate(['../actualizar', item.id], { relativeTo: this.route });
+    this.router.navigate(['actualizar', item.id], { relativeTo: this.route });
   }
 
   eliminar(item: TipoEquipoResponse): void {

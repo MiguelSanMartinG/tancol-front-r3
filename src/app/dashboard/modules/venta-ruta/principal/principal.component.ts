@@ -79,7 +79,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'fecha', label: 'Fecha', width: 150, filter: { type: 'date' }, align: 'left' },
     { id: 'partidas', label: 'Partidas', width: 120, filter: { type: 'number' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 180, filter: { type: 'date' }, align: 'left' },
-    { id: 'updatedAt', label: 'Modificado', width: 180, filter: { type: 'date' }, align: 'left' },
+    { id: 'updatedAt', label: 'Actualizado', width: 180, filter: { type: 'date' }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 110, minWidth: 96, sortable: false, tooltip: false, align: 'center' },
   ];
 

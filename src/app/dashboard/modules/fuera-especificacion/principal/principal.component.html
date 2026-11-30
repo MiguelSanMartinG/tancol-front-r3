@@ -43,3 +43,5 @@
   </div>
 </div>
 <app-eliminar-fuera-especificacion></app-eliminar-fuera-especificacion>
+<!-- Crear / editar: ventana flotante sobre la lista; al cerrarla se recarga. -->
+<router-outlet (deactivate)="reload()" />

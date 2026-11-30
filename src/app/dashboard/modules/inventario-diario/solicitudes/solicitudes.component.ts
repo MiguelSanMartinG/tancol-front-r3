@@ -146,7 +146,7 @@ export class SolicitudesStockComponent {
 
   /** Texto del ícono de la firma de entrega del almacén (solo indicador). */
   textoFirmaAlmacen(s: SolicitudStock): string {
-    if (s.firmaAlmacen) return `Entregó: ${s.confirmadoPor ?? s.almacenNombre}`;
+    if (s.firmaAlmacen) return `Entregó: ${s.firmadoAlmacenPor ?? s.confirmadoPor ?? s.almacenNombre}`;
     if (s.estatus === 'RECHAZADO' || s.estatus === 'CANCELADO' || s.estatus === 'DECLINADO') return 'Sin entrega';
     return s.confirmadoPor ? `Pendiente: firma de ${s.confirmadoPor}` : 'Pendiente: firma del almacén';
   }

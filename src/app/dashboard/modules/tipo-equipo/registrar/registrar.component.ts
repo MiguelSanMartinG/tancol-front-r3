@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -13,7 +14,8 @@ import { TipoEquipoApiService } from '../services/tipo-equipo.api.service';
   selector: 'app-tipo-equipo-registrar',
   templateUrl: './registrar.component.html',
   styleUrl: './registrar.component.scss',
-  imports: [BotonCancelarComponent, AppPrimengModule, ReactiveFormsModule, AppSharedModule, HeaderComponent, MessageErrorComponent],
+  imports: [
+    FormDialogComponent,BotonCancelarComponent, AppPrimengModule, ReactiveFormsModule, AppSharedModule, HeaderComponent, MessageErrorComponent],
 })
 export class TipoEquipoRegistrarComponent {
   api = inject(TipoEquipoApiService);

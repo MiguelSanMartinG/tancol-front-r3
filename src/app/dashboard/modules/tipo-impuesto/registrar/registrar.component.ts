@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,7 +11,7 @@ import { alreadyTaken } from '@core/common/already-taken.validator';
 
 @Component({
   selector: 'app-registrar-tipo-impuesto',
-  imports: [RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent,  NgTemplateOutlet],
+  imports: [FormDialogComponent, RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent,  NgTemplateOutlet],
   templateUrl: './registrar.component.html',
   styleUrl: './registrar.component.scss',
 })

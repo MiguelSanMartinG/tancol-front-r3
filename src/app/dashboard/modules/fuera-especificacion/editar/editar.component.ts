@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,7 +15,8 @@ import { alreadyTaken } from '@core/common/already-taken.validator';
 @Component({
   selector: 'app-editar-fuera-especificacion',
   templateUrl: './editar.component.html',
-  imports: [BotonCancelarComponent, 
+  imports: [
+    FormDialogComponent,BotonCancelarComponent, 
     AppPrimengModule,
     ReactiveFormsModule,
     MessageErrorComponent,

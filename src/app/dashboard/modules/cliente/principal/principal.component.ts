@@ -87,7 +87,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'telefono', label: 'Teléfono', field: 'telefono', width: 140, filter: { type: 'text' }, align: 'left' },
     { id: 'fechaAlta', label: 'Antigüedad', field: 'fechaAlta', width: 140, filter: { type: 'date' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', field: 'createdAt', width: 170, filter: { type: 'date' }, align: 'left' },
-    { id: 'updatedAt', label: 'Modificado', field: 'updatedAt', width: 170, filter: { type: 'date' }, align: 'left' },
+    { id: 'updatedAt', label: 'Actualizado', field: 'updatedAt', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 210, minWidth: 196, sortable: false, tooltip: false, align: 'center' },
   ]);
   historialPreciosVisible = false;
@@ -311,7 +311,7 @@ configurationImport = {
     { header: 'RFC', key: 'rfc', width: 18 },
     { header: 'Código postal', key: 'codigoPostal', width: 15 },
     { header: 'Creado', key: 'createdAtStr', width: 20 },
-    { header: 'Modificado', key: 'updatedAtStr', width: 20 },
+    { header: 'Actualizado', key: 'updatedAtStr', width: 20 },
   ],
   titleDownload: 'clientes',
 };

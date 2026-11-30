@@ -1,19 +1,19 @@
 <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
 
   <div class="col-span-12 md:col-span-6">
-    <label class="block font-medium">Nombre:</label>
+    <label class="block font-medium">Nombre</label>
     <input type="text" pInputText class="w-full" placeholder="--" formControlName="nombre" />
     <app-message-error [control]="formulario.get('nombre')"></app-message-error>
   </div>
 
   <div class="col-span-12 md:col-span-6">
-    <label class="block font-medium">Alias:</label>
+    <label class="block font-medium">Alias</label>
     <input type="text" pInputText class="w-full" placeholder="--" formControlName="alias" />
     <app-message-error [control]="formulario.get('alias')"></app-message-error>
   </div>
 
   <div class="col-span-12 md:col-span-6">
-    <label class="block font-medium">Sistemas de almacenamiento:</label>
+    <label class="block font-medium">Sistemas de almacenamiento</label>
     <p-multiSelect
       [options]="listaSistemasAlmacenamiento()"
       optionLabel="label"
@@ -28,7 +28,7 @@
   </div>
 
   <div class="col-span-12 md:col-span-6">
-    <label class="block font-medium">Unidad de medida:</label>
+    <label class="block font-medium">Unidad de medida</label>
     <p-select
       [options]="listaUnidadesMedida()"
       optionLabel="label"
@@ -43,7 +43,7 @@
   </div>
 
   <div class="col-span-12 md:col-span-6">
-    <label class="block font-medium">Medición inicial:</label>
+    <label class="block font-medium">Medición inicial</label>
     <div class="relative">
       <input
         type="text"
@@ -61,7 +61,7 @@
   </div>
 
   <div class="col-span-12 md:col-span-6">
-    <label class="block font-medium">Tipo de agua:</label>
+    <label class="block font-medium">Tipo de agua</label>
     <p-select
       [options]="tipoAguaOptions"
       optionLabel="name"
@@ -76,7 +76,7 @@
   </div>
 
   <div class="col-span-12 md:col-span-6">
-    <label class="block font-medium">Alerta de consumo diario:</label>
+    <label class="block font-medium">Alerta de consumo diario</label>
     <div class="relative">
       <input
         type="text"

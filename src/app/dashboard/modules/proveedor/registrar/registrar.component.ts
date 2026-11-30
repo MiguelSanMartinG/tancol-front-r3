@@ -1,5 +1,9 @@
+import { CodigoPostalService } from '@core/services/codigo-postal.service';
+import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
+import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
+import { CAMPOS_DOMICILIO_FISCAL, TabFormulario, tabConErrores } from '@shared/utils/form-tabs.util';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal, DestroyRef } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { MessageService } from 'primeng/api';
@@ -17,7 +21,7 @@ import { CommonService } from '@shared/services/common.service';
 
 @Component({
   selector: 'app-registrar-proveedor',
-  imports: [BotonCancelarComponent, 
+  imports: [CpHintComponent, BotonCancelarComponent, 
     AppPrimengModule, 
     ReactiveFormsModule, 
     MessageErrorComponent,  
@@ -29,6 +33,23 @@ import { CommonService } from '@shared/services/common.service';
   styleUrl: './registrar.component.scss',
 })
 export class RegistrarProveedorComponent implements OnInit {
+  /** Sugerencias a partir del código postal (catálogo SEPOMEX). */
+  cpAuto: AutollenadoCodigoPostal | null = null;
+  private readonly codigoPostalService = inject(CodigoPostalService);
+  private readonly destroyCp = inject(DestroyRef);
+
+
+  // ===================== Pestañas =====================
+  readonly tab = signal<string>('general');
+  readonly tabs: TabFormulario[] = [
+    { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombreComercial', 'idsTipoProveedor', 'condicionPago', 'correo', 'telefono'] },
+    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: ['tipoContribuyente', 'razonSocial', 'rfc'] },
+    { id: 'domicilio', label: 'Domicilio fiscal', icono: 'pi pi-map-marker', campos: CAMPOS_DOMICILIO_FISCAL },
+  ];
+
+  tabIncompleta(campos: string[]): boolean {
+    return tabConErrores(this.formulario, campos);
+  }
 
   display = true;
   proveedorApiService = inject(ProveedorApiService);
@@ -78,6 +99,7 @@ export class RegistrarProveedorComponent implements OnInit {
   titleTooltip:string = 'En el caso de contar con la Constancia de Situación Fiscal (CSF) para facturar la información debe ser idéntica a la constancia incluyendo: Mayúsculas y signos.'
 
   ngOnInit(): void {
+      this.cpAuto = autollenarCodigoPostal(this.formulario, { cp: 'cp', colonia: 'colonia', localidad: 'localidad', municipio: 'municipio', estado: 'entidadFederativa' }, this.codigoPostalService, this.destroyCp);
     this.tipoProveedorApiService.getAll().subscribe();
   }
 

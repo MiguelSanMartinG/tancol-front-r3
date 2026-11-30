@@ -1,3 +1,4 @@
+import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
 import { Component, computed, EventEmitter, inject, OnInit, Output, Signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida
 
 @Component({
   selector: 'app-registrar-producto',
-  imports: [RequiredMarkerDirective, 
+  imports: [BotonCancelarComponent, RequiredMarkerDirective, 
     AppPrimengModule,
     ReactiveFormsModule,
     MessageErrorComponent,

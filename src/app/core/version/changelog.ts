@@ -14,10 +14,25 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.4.0',
+    fecha: '2026-11-29',
+    cambios: [
+      'Empleados, clientes y proveedores: el formulario se divide en pestañas; la que tiene datos obligatorios pendientes se marca con un aviso.',
+      'Empleados: la foto de perfil es más chica y va junto a los datos generales.',
+      'Empleados: los documentos se eligen en una lista (gris sin archivo, verde con palomita cargado) y a la derecha se ve el PDF o la imagen, con «Reemplazar» y «Quitar».',
+      'Documentos del empleado: casilla «Tiene vigencia» en todos; los vencidos se marcan en rojo y los que vencen en 30 días o menos en ámbar.',
+      'Empleados: rol y contraseña son opcionales; sin ellos el empleado queda registrado pero no puede iniciar sesión.',
+      'Dirección: al capturar el código postal se sugieren estado, municipio, localidad y colonia (cuando el servicio esté disponible).',
+      'Catálogos de 1 a 4 campos (tipos, categorías, unidades, departamentos, almacenes, roles, módulos y más) se capturan en una ventana sobre la lista.',
+      'Insumos y productos Tancol se capturan a pantalla completa.',
+      'Las columnas de fecha de los catálogos se llaman igual en todos: «Creado» y «Actualizado».',
+    ],
+  },
+  {
     version: '1.3.0',
     fecha: '2026-11-27',
     cambios: [
-      'Inventario diario: la tarjeta muestra solo lo firmado; lo registrado sin firmar aparece como «−N por firmar».',
+      'Inventario diario: la tarjeta muestra solo lo firmado; la cantidad de lo registrado sin firmar no se muestra hasta que se firma.',
       'Inventario diario: las tarjetas muestran la foto del insumo (clic para verla en grande) y los íconos ya no se salen en pantallas angostas.',
       'Agregar insumo: cada almacén indica cuántos insumos tiene; los vacíos salen en gris y solo ves los almacenes que tienes asignados.',
       'Filtros de Inventario diario: el área se elige junto a las pestañas y se agregaron Ruta, Insumo, Roto por y Firmado.',
@@ -30,11 +45,12 @@ export const CHANGELOG: Novedad[] = [
       'Las tablas de Partidas, Solicitudes y Confirmación de stock tienen el mismo aspecto que las de los catálogos.',
       'Recibir y firmar: botón «Declinar» para no aceptar lo entregado; el insumo se queda en el almacén y puedes volver a solicitar.',
       'Confirmación de stock: la nota del área va en su propia columna y al aceptar ves cuánto quedará en el almacén.',
-      'Tarjetas: botón «+» para agregar una partida de ese insumo, y «−N por firmar» muestra esas partidas para firmarlas.',
+      'Confirmación de stock: al aceptar, el responsable del almacén firma la entrega (o después con «Firmar entrega»); la firma se ve en Solicitudes de stock.',
+      'Tarjetas: botón «+» para agregar una partida de ese insumo, y «Partidas por firmar» muestra esas partidas para firmarlas.',
       'Partidas: columnas «Registró» y «Firmó» con su fecha, y botón «Exportar» a Excel con las partidas y los resúmenes.',
       'Resumen de entregas contraíble, con fila de totales por concepto.',
       'Solicitudes de stock: «Mis solicitudes», contador de declinadas y canceladas, y clic en la fila para ver el detalle.',
-      'Se quitó la confirmación del cupo del día: cada día las tarjetas inician con el cupo base configurado y se puede trabajar desde el primer momento.',
+      'Se quitó la confirmación del cupo del día: se puede trabajar desde el primer momento. Cada día la tarjeta inicia con lo que le quedó el día anterior (mayor o menor que la base); la base aplica el primer día.',
       'Cuadre de inventario: al crear eliges el tipo (diario, semanal, mensual, trimestral, semestral o anual) y, si quieres, una o varias categorías para contar solo esos insumos.',
       'Nuevo cuadre: cada almacén muestra cuántos insumos tiene y las categorías solo muestran las de ese almacén con su total; antes de crear ves cuántos insumos se van a contar.',
     ],

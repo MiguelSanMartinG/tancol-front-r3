@@ -4,15 +4,18 @@ import { RouterModule, Routes } from '@angular/router';
 const routes: Routes = [
   {
     path: 'principal',
-    loadComponent: () => import('./principal/principal.component').then(c => c.PrincipalConceptoVentaComponent)
-  },
-  {
-    path: 'crear',
-    loadComponent: () => import('./registrar/registrar.component').then(c => c.RegistrarConceptoVentaComponent)
-  },
-  {
-    path: 'actualizar/:id',
-    loadComponent: () => import('./editar/editar.component').then(c => c.EditarConceptoVentaComponent)
+    loadComponent: () => import('./principal/principal.component').then(c => c.PrincipalConceptoVentaComponent),
+    // Los formularios abren como ventana flotante sobre la lista.
+    children: [
+      {
+      path: 'crear',
+      loadComponent: () => import('./registrar/registrar.component').then(c => c.RegistrarConceptoVentaComponent)
+      },
+      {
+      path: 'actualizar/:id',
+      loadComponent: () => import('./editar/editar.component').then(c => c.EditarConceptoVentaComponent)
+      },
+    ],
   },
   {
     path: '',

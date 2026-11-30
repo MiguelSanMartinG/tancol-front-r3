@@ -25,9 +25,11 @@ export interface EmpleadoDto{
     enabled: boolean;
     fechaNacimiento: string;
     idDepartamento: string;
-    idRol: number;
+    /** Rol con el que entra al sistema; null = empleado sin acceso (Buzón 13). */
+    idRol: number | null;
     idTipoEmpleado: string;
     nombre: string;
+    /** Solo se envía cuando se captura; sin contraseña el empleado no puede iniciar sesión. */
     password?: string;
     telefono: string;
     // Datos laborales

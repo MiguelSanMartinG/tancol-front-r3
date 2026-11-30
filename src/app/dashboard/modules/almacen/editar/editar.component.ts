@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
 import { EmpleadoApiService } from '../../empleados/services/empleado.api.service';
 import { getEmpleadoNombreCompleto } from '../../empleados/services/dtos/empleado.response';
@@ -14,7 +15,7 @@ import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
 
 @Component({
   selector: 'app-editar',
-  imports: [RequiredMarkerDirective, 
+  imports: [FormDialogComponent, RequiredMarkerDirective, 
     AppPrimengModule,
     ReactiveFormsModule,
     MessageErrorComponent,

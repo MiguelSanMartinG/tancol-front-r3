@@ -158,14 +158,24 @@ export class InventarioDiarioService {
   }
 
   /** Cada día la tarjeta inicia con su cupo base (lo configurado en la tarjeta). */
+  /**
+   * Con cuánto inició hoy la tarjeta: lo que quedó al cerrar ayer, sea mayor o menor que la base
+   * (la base solo aplica el primer día). Lo calcula el servidor; el servidor anterior (sin
+   * `pendienteFirma`) dejaba `inicial` en 0 hasta confirmar el día, y ahí se usa la base.
+   */
   inicialDe(cupo: CupoDiario): number {
-    return cupo.inicial || cupo.base;
+    return this.servidorNuevo(cupo) ? cupo.inicial : cupo.inicial || cupo.base;
   }
 
-  /** Lo que aún se puede registrar en la tarjeta. Si el servidor aún no fija el inicio del día, se usa la base. */
+  /** Lo que aún se puede registrar en la tarjeta. */
   libreDe(cupo: CupoDiario): number {
-    if (cupo.inicial) return cupo.disponible;
+    if (this.servidorNuevo(cupo) || cupo.inicial) return cupo.disponible;
     return cupo.base + cupo.ampliado - cupo.consumido;
+  }
+
+  /** El servidor ya descuenta al firmar y calcula el inicio del día sin confirmación. */
+  private servidorNuevo(cupo: CupoDiario): boolean {
+    return cupo.pendienteFirma != null;
   }
 
   /** Lo que la tarjeta tiene registrado sin firmar hoy (no descuenta hasta firmarse). */
@@ -470,6 +480,14 @@ export class InventarioDiarioService {
     return this.responder(s, 'rechazar', { comentario });
   }
 
+  /** El responsable del almacén firma la entrega (al aceptar o después). */
+  async firmarEntregaAlmacen(s: SolicitudStock, firma: Blob): Promise<string | null> {
+    const cuerpo = new FormData();
+    cuerpo.append('archivo', firma, 'firma.png');
+    const r = await this.mutar(this.http.post<unknown>(`${BASE}/solicitudes/${s.id}/firma-almacen`, cuerpo), () => this.recargarSolicitudes());
+    return r.error;
+  }
+
   /** Recibe con firma: amplía el cupo del día. */
   recibirSolicitud(s: SolicitudStock, cantidadRecibida: number, firma: Blob): Promise<string | null> {
     const cuerpo = new FormData();
@@ -527,7 +545,7 @@ export class InventarioDiarioService {
   private mensajeDe(e: unknown): string {
     if (!(e instanceof HttpErrorResponse)) return 'No se pudo completar la acción.';
     // Endpoint que el servidor aún no tiene (acciones nuevas pedidas en el Buzón).
-    if ((e.status === 404 || e.status === 405) && /\/declinar$/.test(e.url ?? '')) {
+    if ((e.status === 404 || e.status === 405) && /\/(declinar|firma-almacen)$/.test(e.url ?? '')) {
       if (this.dialogError.dataError() === e) this.dialogError.display.set(false);
       return 'Esta acción aún no está habilitada en el servidor.';
     }

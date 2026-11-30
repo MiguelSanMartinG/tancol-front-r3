@@ -75,7 +75,17 @@
           } @else {
             <td>{{ s.cantidadAEntregar !== null ? (s.cantidadAEntregar | number) : '—' }}</td>
             <td class="cs-comentario">{{ s.comentario || '—' }}</td>
-            <td class="cs-acciones" pFrozenColumn alignFrozen="right"><small>{{ s.confirmadoPor ?? '—' }}</small></td>
+            <td class="cs-acciones" pFrozenColumn alignFrozen="right">
+              @if (s.firmaAlmacen) {
+                <span class="cs-firmada" [pTooltip]="'Firmó la entrega: ' + (s.firmadoAlmacenPor ?? s.confirmadoPor ?? '') + (s.fechaFirmaAlmacen ? ' · ' + (s.fechaFirmaAlmacen | date: 'dd-MM-yyyy HH:mm') : '')" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip">
+                  <i class="fa-solid fa-signature"></i> {{ s.firmadoAlmacenPor ?? s.confirmadoPor ?? 'Firmada' }}
+                </span>
+              } @else if (faltaFirmaAlmacen(s)) {
+                <p-button label="Firmar entrega" icon="fa-solid fa-signature" size="small" [outlined]="true" [loading]="firmandoEntrega()" [disabled]="!inv.esResponsableAlmacen(s.almacenId)" (onClick)="pedirFirmaEntrega(s)" />
+              } @else {
+                <small>{{ s.confirmadoPor ?? '—' }}</small>
+              }
+            </td>
           }
         </tr>
       </ng-template>
@@ -125,3 +135,5 @@
     }
   </ng-template>
 </p-dialog>
+
+<app-dialog-signature [partida]="$any(firmaPanel)" [showLiquidacionOption]="false" (confirmSignature)="firmaConfirmada($event.archivo)" />

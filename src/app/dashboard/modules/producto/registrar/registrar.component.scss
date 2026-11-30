@@ -1,7 +1,7 @@
-:host ::ng-deep .insumo-dialog { overflow: hidden; border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 18px; box-shadow: 0 24px 70px rgb(15 35 65 / 22%); }
-:host ::ng-deep .insumo-dialog .p-dialog-header { padding: 0; border-bottom: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
-:host ::ng-deep .insumo-dialog .p-dialog-content { padding: 0; }
-:host ::ng-deep .insumo-dialog .p-dialog-footer { padding: 0; border-top: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+::ng-deep .insumo-dialog { overflow: hidden; border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 18px; box-shadow: 0 24px 70px rgb(15 35 65 / 22%); }
+::ng-deep .insumo-dialog .p-dialog-header { padding: 0; border-bottom: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+::ng-deep .insumo-dialog .p-dialog-content { padding: 0; }
+::ng-deep .insumo-dialog .p-dialog-footer { padding: 0; border-top: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
 .insumo-dialog__header { display: flex; align-items: center; width: 100%; gap: 16px; padding: 28px 34px 24px; color: var(--tct-142e50, #142e50); }
 .insumo-dialog__header-icon, .insumo-section-title > span { display: grid; place-items: center; flex: 0 0 auto; color: var(--tct-079dcc, #079dcc); background: var(--tcb-e3f7fb, #e3f7fb); }
 .insumo-dialog__header-icon { width: 66px; height: 66px; border-radius: 14px; font-size: 30px; }

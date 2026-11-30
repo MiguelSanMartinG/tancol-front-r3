@@ -44,3 +44,5 @@
   </div>
 </div>
 <app-eliminar></app-eliminar>
+<!-- Crear / editar: ventana flotante sobre la lista; al cerrarla se recarga. -->
+<router-outlet (deactivate)="reload()" />

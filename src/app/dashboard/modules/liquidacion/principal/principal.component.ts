@@ -147,7 +147,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'totalEstimado', label: 'Total estimado', width: 150, filter: { type: 'number' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'estatus', label: 'Estatus', width: 140, align: 'left' },
-    { id: 'updatedAt', label: 'Modificado', width: 170, filter: { type: 'date' }, align: 'left' },
+    { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'acciones', label: 'Acción', width: 100, minWidth: 90, sortable: false, tooltip: false, align: 'center' },
   ];
 

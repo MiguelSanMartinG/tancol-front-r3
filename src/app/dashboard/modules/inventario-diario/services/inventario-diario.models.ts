@@ -202,4 +202,6 @@ export interface SolicitudStock {
   /** Firma de entrega del responsable del almacén (en images/); null mientras no firme. */
   firmaAlmacen?: string | null;
   fechaFirmaAlmacen?: Date | null;
+  /** Quien firmó la entrega por el almacén. */
+  firmadoAlmacenPor?: string | null;
 }

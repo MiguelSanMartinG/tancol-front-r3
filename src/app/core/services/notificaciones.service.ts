@@ -12,6 +12,8 @@ export interface Notificacion {
   clienteId?: string | null;
   metaVentaId?: string | null;
   productoId?: string | null;
+  /** Empleado del aviso (documentos con vigencia). */
+  empleadoId?: string | null;
   periodoInicio: string | null;
   periodoFin: string | null;
   createdAt: string;
@@ -41,6 +43,11 @@ export const TIPO_VIGENCIA_EMPLEADO = 'VIGENCIA_EMPLEADO_POR_VENCER';
 export const TIPO_SOLICITUD_STOCK_NUEVA = 'SOLICITUD_STOCK_NUEVA';
 export const TIPO_SOLICITUD_STOCK_RESPUESTA = 'SOLICITUD_STOCK_RESPUESTA';
 export const TIPO_DOTACION_INCOMPLETA = 'DOTACION_INCOMPLETA';
+/**
+ * Documento de un empleado vencido o por vencer (Buzón 12). Textos del back:
+ * «El documento INE de Ana López venció el 18/11/2026.» / «El documento INE de Ana López vence en 5 días, el 18/11/2026.»
+ */
+export const TIPO_DOCUMENTO_EMPLEADO_VIGENCIA = 'DOCUMENTO_EMPLEADO_VIGENCIA';
 
 /** A dónde lleva el aviso al atenderlo. */
 export interface DestinoNotificacion {
@@ -85,6 +92,14 @@ export const PRESENTACION_TIPOS_NOTIFICACION: Record<string, PresentacionTipoNot
       ruta: '/dashboard/principal/inventario-diario',
       queryParams: conFolio(n),
     }),
+  },
+  [TIPO_DOCUMENTO_EMPLEADO_VIGENCIA]: {
+    icono: 'pi pi-id-card',
+    etiqueta: 'Documento de empleado',
+    destino: (n) =>
+      n.empleadoId
+        ? { etiqueta: 'Ver documentos', ruta: `/dashboard/principal/empleados/actualizar/${n.empleadoId}`, queryParams: { tab: 'documentos' } }
+        : { etiqueta: 'Ver empleados', ruta: '/dashboard/principal/empleados' },
   },
   [TIPO_DOTACION_INCOMPLETA]: {
     icono: 'pi pi-exclamation-triangle',

@@ -46,14 +46,15 @@ export class RegistrarComponent {
     nombre: ['', [Validators.required]],
     primerApellido: ['', [Validators.required]],
     segundoApellido: ['', [Validators.required]],
-    rol: ['', [Validators.required]],
+    // Acceso al sistema opcional: sin rol ni contraseña el empleado no puede iniciar sesión (Buzón 13).
+    rol: [null as number | null],
     tipoEmpleado: ['', [Validators.required]],
     correo: ['', [Validators.required]],
     telefono: ['', [Validators.required]],
     fechaNacimiento: ['', [Validators.required]],
     departamento: ['', [Validators.required]],
-    pass:['',[Validators.required]],
-    confirmPassword:['',[Validators.required]],
+    pass:[''],
+    confirmPassword:[''],
     ...datosLaboralesControles(),
     ...datosRhControles(),
     idImagen: [''],
@@ -103,12 +104,13 @@ export class RegistrarComponent {
       apellidoPaterno:formValue.primerApellido!,
       apellidoMaterno:formValue.segundoApellido!,
       idTipoEmpleado:formValue.tipoEmpleado!,
-      idRol: formValue.rol!,
+      idRol: formValue.rol ?? null,
       correo:formValue.correo!,
       telefono:formValue.telefono!,
       fechaNacimiento:formValue.fechaNacimiento!,
       idDepartamento:formValue.departamento!,
-      password:formValue.pass!,
+      // Sin contraseña no se manda el campo.
+      ...(formValue.pass ? { password: formValue.pass } : {}),
       enabled:true,
       ...datosLaboralesRequest(formValue),
       ...datosRhParaRequest(formValue, subidos),
@@ -150,6 +152,8 @@ export class RegistrarComponent {
     const password = form.get('pass')?.value;
     const confirmPassword = form.get('confirmPassword')?.value;
   
+    // Las contraseñas son opcionales; si se escribe alguna, deben coincidir.
+    if (!password && !confirmPassword) return null;
     return password === confirmPassword ? null : { passwordMismatch: true };
   }
 
