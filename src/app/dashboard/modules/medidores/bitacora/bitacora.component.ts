@@ -166,8 +166,9 @@ export class BitacoraComponent implements OnInit {
   /** Navega a la bitácora de otro medidor (mismo patrón que displayBitacora de principal). */
   irABitacora(idMedidor: string | null | undefined) {
     if (!idMedidor) return;
-    // La ruta es 'bitacora/:id' (un solo config): '..' sube a medidores/.
-    this.router.navigate(['../bitacora', idMedidor], { relativeTo: this.route });
+    // La URL es medidores/bitacora/:id y '..' sube un segmento (queda en medidores/bitacora):
+    // con '../bitacora' armaba medidores/bitacora/bitacora/:id, que no existe, y el botón no hacía nada.
+    this.router.navigate(['../../bitacora', idMedidor], { relativeTo: this.route });
   }
 
   openResetDialog() {

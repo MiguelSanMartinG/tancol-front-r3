@@ -14,6 +14,13 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.5.1',
+    fecha: '2026-11-30',
+    cambios: [
+      'Medidores: en un medidor reemplazado, el botón «Ir a la bitácora de…» ya lleva a la bitácora del medidor nuevo (y «Reemplaza a…» a la del anterior).',
+    ],
+  },
+  {
     version: '1.5.0',
     fecha: '2026-11-30',
     cambios: [
