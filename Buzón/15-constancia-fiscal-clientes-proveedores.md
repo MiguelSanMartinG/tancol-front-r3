@@ -38,3 +38,10 @@ Si se quiere avisar como en empleados, reutilizar la tarea diaria del Buzón 12 
 
 ## Código del front
 `src/app/shared/components/constancia-fiscal/` (componente y `constancia-fiscal.ts`: grupo, `prepararConstancia`, `constanciaDesdeResponse`) y los componentes registrar/editar de `cliente` y `proveedor`.
+
+## Estado en el backend (30-11)
+Hecho en back `feat/constancia-fiscal` (V30), sin publicar. Probado en local contra la API:
+- `POST` y `GET` de `cliente/documentos/archivo` y `proveedor/documentos/archivo`: PDF, JPG o PNG de hasta 10 MB, con la misma lógica que los documentos de empleados.
+- `constanciaFiscal` se guarda al crear y editar, y se regresa al consultar. `null` quita la constancia.
+- `409` si la vigencia es anterior a la emisión o si el nombre del archivo no es uno subido por el endpoint.
+- El aviso de vencimiento (`CONSTANCIA_FISCAL_VIGENCIA`) no se hizo, porque era opcional.
