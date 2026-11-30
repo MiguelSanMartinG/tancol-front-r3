@@ -64,3 +64,12 @@ En [anexos/convertir-codigos-postales.py](anexos/convertir-codigos-postales.py) 
 
 ## Código del front
 `src/app/core/services/codigo-postal.service.ts` (llamada), `src/app/shared/utils/codigo-postal.util.ts` (reglas de llenado), `src/app/shared/components/cp-hint/` (texto bajo el campo).
+
+## Estado en el backend (29-11)
+Hecho en back `feat/mejoras-02` (V29), sin publicar:
+- La tabla `codigos_postales` se crea **vacía**: el catálogo no va en el repositorio.
+- `GET codigos-postales/:cp` responde `200`, `204` o `400`.
+- `POST codigos-postales/importar` es solo para el administrador. Recibe un multipart con `archivo` y acepta el **ZIP** tal como lo baja la página de Correos de México (2.1 MB) o el TXT.
+  - Con el TXT de 15.7 MB hay que subir `spring.servlet.multipart.max-file-size` y `max-request-size`, que hoy están en 10 MB.
+  - La carga reemplaza todo el catálogo.
+- **Pendiente:** después de publicar, el administrador debe subir el ZIP una vez.

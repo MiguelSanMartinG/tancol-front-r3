@@ -31,3 +31,11 @@ Nuevo tipo **`DOCUMENTO_EMPLEADO_VIGENCIA`**, activable por rol en Configuració
 
 ## Código del front
 `src/app/dashboard/modules/empleados/form/` (`datos-rh.ts`: `DOCUMENTOS`, `estadoVigencia`, `DIAS_POR_VENCER`) y `src/app/core/services/notificaciones.service.ts` (`TIPO_DOCUMENTO_EMPLEADO_VIGENCIA`).
+
+## Estado en el backend (29-11)
+Hecho en back `feat/mejoras-02` (V28), sin publicar:
+- `fecha` y `fechaVigencia` se guardan en todos los tipos de documento.
+- Aviso `DOCUMENTO_EMPLEADO_VIGENCIA` con los textos y títulos pedidos, en la tarea diaria de las 8:00. El aviso por vencer dice los días que faltan realmente (por ejemplo «vence en 25 días»).
+- Se avisa una vez por documento, vigencia y etapa (por vencer o vencido). Si se reemplaza el documento con una vigencia nueva, se avisa de nuevo cuando corresponda.
+- Las notificaciones traen `empleadoId`.
+- **Ojo:** el primer día después de publicar se avisará una vez de todos los documentos que ya estén vencidos.
