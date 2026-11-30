@@ -30,7 +30,7 @@
   </div>
 
   <div class="mt-5 flex justify-end">
-    <p-button label="Exportar" [outlined]="true" severity="warn" icon="pi pi-file-excel" (click)="exportar()" />
+    <p-button label="Excel" [outlined]="true" severity="warn" icon="pi pi-file-excel" (click)="exportar()" /> <p-button label="PDF" [outlined]="true" severity="danger" icon="pi pi-file-pdf" (click)="exportar('pdf')" />
   </div>
   <div *ngFor="let semana of matrices" class="mt-5">
     <h2 class="mb-3 text-lg font-semibold text-slate-700">Semana {{ semana.label }}</h2>

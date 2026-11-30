@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Tipo de cliente - Editar"
+  icono="fa-solid fa-store"
+  header="Editar tipo de cliente"
+  subheader="Clasificación de los clientes."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

@@ -1,3 +1,4 @@
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
@@ -17,7 +18,7 @@ import { ALERTA_CONSUMO_PATRON, alertaConsumoParaGuardar } from '../utils/alerta
 @Component({
   selector: 'app-registrar-medidor',
   standalone: true,
-  imports: [BotonCancelarComponent, 
+  imports: [FormPantallaComponent, BotonCancelarComponent, 
     AppPrimengModule,
     ReactiveFormsModule,
     MessageErrorComponent,

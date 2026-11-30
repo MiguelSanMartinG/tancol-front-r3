@@ -1,3 +1,4 @@
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, ViewChild, inject } from '@angular/core';
@@ -19,7 +20,7 @@ import { ALERTA_CONSUMO_PATRON, alertaConsumoParaGuardar } from '../utils/alerta
 @Component({
   selector: 'app-editar-medidor',
   standalone: true,
-  imports: [BotonCancelarComponent, 
+  imports: [FormPantallaComponent, BotonCancelarComponent, 
     AppPrimengModule,
     ReactiveFormsModule,
     MessageErrorComponent,
@@ -31,6 +32,8 @@ import { ALERTA_CONSUMO_PATRON, alertaConsumoParaGuardar } from '../utils/alerta
   templateUrl: './editar.component.html',
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle» (ruta detalle/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   medidorApi = inject(MedidorApiService);
   fb = inject(FormBuilder);
   router = inject(Router);

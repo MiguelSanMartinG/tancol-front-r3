@@ -16,7 +16,7 @@ import { DialogModule } from 'primeng/dialog';
   imports: [ButtonModule, DialogModule],
   template: `
     <p-button
-      label="Cancelar"
+      [label]="label()"
       severity="secondary"
       [outlined]="true"
       styleClass="form-cancel-button"
@@ -56,6 +56,8 @@ export class BotonCancelarComponent {
   /** Ruta relativa al formulario, p. ej. `['../']`. */
   readonly routeTo = input<any[] | string | null>(null, { alias: 'route' });
   readonly disabled = input(false);
+  /** Texto del botón (p. ej. «Cerrar» en modo consulta). */
+  readonly label = input('Cancelar');
   /** false en vistas de solo lectura: sale sin pedir confirmación. */
   readonly confirm = input(true);
   readonly exit = output<void>();

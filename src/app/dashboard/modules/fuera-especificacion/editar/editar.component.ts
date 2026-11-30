@@ -26,6 +26,8 @@ import { alreadyTaken } from '@core/common/already-taken.validator';
   ],
 })
 export class EditarFueraEspecificacionComponent {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   apiService = inject(FueraEspecificacionApiService);
   fb = inject(FormBuilder);
   router = inject(Router);

@@ -16,7 +16,7 @@
     <div class="flex flex-wrap gap-2 xl:col-span-4">
       <p-button label="Consultar" icon="pi pi-search" [disabled]="!puedeBuscar || cargando" [loading]="cargando" (onClick)="buscar()" />
       <p-button label="Limpiar" severity="secondary" [outlined]="true" (onClick)="limpiar()" />
-      <p-button label="Exportar" icon="pi pi-download" severity="success" [outlined]="true" [disabled]="!filas.length" (onClick)="exportar()" />
+      <p-button label="Excel" icon="pi pi-download" severity="success" [outlined]="true" [disabled]="!filas.length" (onClick)="exportar()" /> <p-button label="PDF" icon="pi pi-file-pdf" severity="danger" [outlined]="true" [disabled]="!filas.length" (onClick)="exportar('pdf')" />
     </div>
   </div>
 

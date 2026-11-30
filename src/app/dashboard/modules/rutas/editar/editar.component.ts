@@ -1,3 +1,4 @@
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { RutasDTO, TipoRuta } from '../services/rutas-dto';
 @Component({
   selector: 'app-editar',
   templateUrl: './editar.component.html',
-  imports: [BotonCancelarComponent, 
+  imports: [FormPantallaComponent, BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
       HeaderComponent,
@@ -26,6 +27,8 @@ import { RutasDTO, TipoRuta } from '../services/rutas-dto';
   // host: { class: 'contents' },
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle» (ruta detalle/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
     rutaApiService = inject(RutasApiService);
     fb = inject(FormBuilder);
     router = inject(Router);

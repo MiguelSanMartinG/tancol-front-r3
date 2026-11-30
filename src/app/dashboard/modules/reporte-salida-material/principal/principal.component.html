@@ -87,11 +87,18 @@
         <div class="flex justify-between">
           <div class="flex gap-5">
             <p-button
-              label="Exportar"
+              label="Excel"
               [outlined]="true"
               severity="warn"
-              icon="pi pi-filter-slash"
+              icon="pi pi-file-excel"
               (click)="exportar()"
+            />
+            <p-button
+              label="PDF"
+              [outlined]="true"
+              severity="danger"
+              icon="pi pi-file-pdf"
+              (click)="exportar('pdf')"
             />
           </div>
           <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="cleanTable()" />

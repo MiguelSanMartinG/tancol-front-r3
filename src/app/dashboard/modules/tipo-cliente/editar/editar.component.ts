@@ -28,6 +28,8 @@ import { TipoClienteApiService } from '../services/tipo-cliente.api.service';
   // host: { class: 'contents' },
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
     tipoEmpleadoApiService = inject(TipoClienteApiService);
     fb = inject(FormBuilder);
     router = inject(Router);

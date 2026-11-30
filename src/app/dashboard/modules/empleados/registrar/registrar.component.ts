@@ -1,3 +1,4 @@
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
@@ -21,7 +22,7 @@ import { forkJoin, map, of } from 'rxjs';
 
 @Component({
   selector: 'app-registrar',
-  imports: [ImagePickerComponent, BotonCancelarComponent, 
+  imports: [FormPantallaComponent, ImagePickerComponent, BotonCancelarComponent, 
     AppPrimengModule, 
     ReactiveFormsModule, 
     NgTemplateOutlet,

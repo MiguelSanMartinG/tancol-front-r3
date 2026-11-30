@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -165,7 +166,7 @@ export class PrincipalComponent implements OnInit {
     this.buscar();
   }
 
-  exportar(): void {
+  exportar(formato: FormatoExportacion = 'excel'): void {
     if (!this.listaRegistros.length) return;
     const exportRows = this.listaRegistros.map((item) => ({
       ...item,
@@ -173,7 +174,7 @@ export class PrincipalComponent implements OnInit {
       importe: this.formatMoney(item.importe),
       precioUnitario: this.formatMoney(item.precioUnitario),
     }));
-    ExcelExportService.exportAsExcelFile(exportRows, this.configurationExport.columns, this.configurationExport.titleDownload);
+    void exportarTabla(formato, 'Reporte de Liquidaciones', exportRows, this.configurationExport.columns, this.configurationExport.titleDownload);
   }
 
   get registrosVisibles(): ReporteLiquidacionesItem[] {

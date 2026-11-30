@@ -1,3 +1,7 @@
+import { switchMap } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { constanciaDesdeResponse, constanciaFiscalGrupo, ConstanciaFiscalDto, prepararConstancia } from '@shared/components/constancia-fiscal/constancia-fiscal';
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
@@ -18,7 +22,7 @@ import { forkJoin } from 'rxjs';
 @Component({
   selector: 'app-editar',
   templateUrl: './editar.component.html',
-  imports: [BotonRegresarComponent, BotonCancelarComponent, 
+  imports: [FormPantallaComponent, BotonRegresarComponent, BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
       MessageErrorComponent,  
@@ -29,6 +33,7 @@ import { forkJoin } from 'rxjs';
     ],
 })
 export class EditarComponent {
+  private readonly httpConstancia = inject(HttpClient);
     clienteApiService = inject(ClienteApiService);
     fb = inject(FormBuilder);
     router = inject(Router);
@@ -37,6 +42,7 @@ export class EditarComponent {
   nombreComercialAnterior = '-';
   razonSocialAnterior = '-';
   formulario = this.fb.group({
+    constanciaFiscal: constanciaFiscalGrupo(),
     nombre: ['', [Validators.required],[]],
     tipoContribuyente: ['', ],
     comentario:[''],
@@ -91,6 +97,7 @@ export class EditarComponent {
       });
 
       this.formulario.patchValue({
+        constanciaFiscal: constanciaDesdeResponse(resp.constanciaFiscal),
         nombre:resp.nombreComercial,
         tipoContribuyente: resp.tipoContribuyente,
         ruta:resp.rutaAsociada?.id,
@@ -168,7 +175,8 @@ export class EditarComponent {
     }
 
       console.log(request)
-      this.clienteApiService.update(request,formValue.id!).subscribe((resp) => {
+      prepararConstancia(this.httpConstancia, 'cliente', this.formulario.controls.constanciaFiscal)
+      .pipe(switchMap((constanciaFiscal) => this.clienteApiService.update({ ...request, constanciaFiscal },formValue.id!))).subscribe((resp) => {
 // this.display = false;
 this.formulario.reset();
 this.messageService.clear();

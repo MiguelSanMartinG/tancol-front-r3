@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -89,7 +90,7 @@ export class PrincipalComponent implements OnInit {
   }
 
   limpiar(): void { this.filtro.reset({ fechaInicio: new Date(), fechaFin: new Date(), folio: '', fechaFirma: '', estadoVentaRuta: 'FIRMADO', rutas: [], procesos: [], choferes: [], ayudantes: [], productos: [], vehiculos: [], rotos: false, rotoPorMaquina: false, fueraEspecificacion: false }); this.buscar(); }
-  exportar(): void { if (this.registros.length) ExcelExportService.exportAsExcelFile(this.registros.map((r) => ({ ...r, tiempoBahia: this.tiempoBahia(r) })), this.columnas, 'reporte-bitacora-ventas'); }
+  exportar(formato: FormatoExportacion = 'excel'): void { if (this.registros.length) void exportarTabla(formato, 'Reporte Bitácora de Ventas', this.registros.map((r) => ({ ...r, tiempoBahia: this.tiempoBahia(r) })), this.columnas, 'reporte-bitacora-ventas'); }
   abrirDetalle(row: ReporteBitacoraVentasItem): void {
     if (row.idBitacora) this.router.navigate(['/dashboard/principal/bitacora-ventas/actualizar', row.idBitacora]);
   }

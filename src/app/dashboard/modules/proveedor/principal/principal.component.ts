@@ -105,7 +105,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     },
     { id: 'createdAt', label: 'Creado', field: 'createdAt', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', field: 'updatedAt', width: 170, filter: { type: 'date' }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 120, sortable: false, filter: undefined, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 164, sortable: false, filter: undefined, tooltip: false, align: 'center' },
   ]);
 configurationImport = {
   service:null,
@@ -464,5 +464,10 @@ catalogoProveedorService:any
   }
   displayCreate() {
     this.router.navigate(['../crear'], { relativeTo: this.route });
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(itemDto: ProveedorResponseDto): void {
+    this.router.navigate(['../detalle', itemDto.idProveedor], { relativeTo: this.route });
   }
 }

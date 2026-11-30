@@ -336,6 +336,31 @@ export class PrincipalComponent implements OnInit {
     panel.open = false;
   }
 
+  @ViewChild('avisos') avisosRef?: ElementRef<HTMLDetailsElement>;
+  private fondoAvisos: HTMLElement | null = null;
+
+  /**
+   * El panel de notificaciones sale del lado derecho a todo lo alto. Mientras está abierto se monta
+   * en <body>: dentro de la barra superior (que tiene desenfoque) no podría ocupar toda la pantalla.
+   * Un fondo oscuro detrás lo cierra al hacer clic; Escape también lo cierra.
+   */
+  alAlternarAvisos(detalles: HTMLDetailsElement) {
+    const panel = (detalles.querySelector(':scope > .notifications-panel') ?? document.querySelector('body > .notifications-panel')) as HTMLElement | null;
+    if (!panel) return;
+    if (detalles.open) {
+      if (!this.fondoAvisos) {
+        this.fondoAvisos = document.createElement('div');
+        this.fondoAvisos.className = 'notifications-backdrop';
+        this.fondoAvisos.addEventListener('click', () => (detalles.open = false));
+      }
+      document.body.appendChild(this.fondoAvisos);
+      document.body.appendChild(panel);
+    } else {
+      this.fondoAvisos?.remove();
+      detalles.appendChild(panel);
+    }
+  }
+
   /** Al pasar el cursor por un módulo se despliegan sus submódulos (solo con mouse). */
   abrirFlyoutHover(seccion: SeccionNav, event: Event) {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -372,6 +397,8 @@ export class PrincipalComponent implements OnInit {
   @HostListener('document:keydown.escape')
   cerrarFlyoutConEscape() {
     this.cerrarFlyout();
+    const avisos = this.avisosRef?.nativeElement;
+    if (avisos?.open) avisos.open = false;
   }
 
   abrirFlyout(seccion: SeccionNav, event: Event) {

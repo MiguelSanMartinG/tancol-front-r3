@@ -32,6 +32,7 @@
       <ng-template tcNativeTableCell="name" let-row><span class="cell-text">{{ row.name }}</span></ng-template>
       <ng-template tcNativeTableCell="acciones" let-row>
         <div class="flex gap-2 justify-center">
+          <p-button icon="fa-solid fa-eye" severity="secondary" variant="outlined" pTooltip="Ver detalle" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="ver(row)" />
           <p-button icon="fa-solid fa-pen" severity="info" variant="outlined" pTooltip="Editar" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="displayUpdate(row)" />
           <p-button icon="fa-solid fa-key" severity="help" variant="outlined" pTooltip="Permisos" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="displayPermissions(row)" />
           <p-button icon="fa-solid fa-trash" severity="danger" variant="outlined" pTooltip="Eliminar" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="displayDelete(row)" />

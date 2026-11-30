@@ -1,0 +1,75 @@
+<div class="cf" [formGroup]="grupo()">
+  <nav class="cf__lista" aria-label="Documentos">
+    <p class="cf__resumen">Opcional · {{ tieneArchivo() ? '1' : '0' }} de 1 cargado</p>
+    <button type="button" class="cf__item is-activo" [class.is-cargado]="tieneArchivo()" [class.is-vencido]="vigencia() === 'vencido'" [class.is-por-vencer]="vigencia() === 'porVencer'" aria-current="true">
+      <i class="cf__icono" [class]="icono()" aria-hidden="true"></i>
+      <span class="cf__nombre">Constancia de situación fiscal</span>
+      <span class="cf__estado">{{ estado() }}</span>
+    </button>
+  </nav>
+
+  <section class="cf__panel">
+    <header class="cf__head">
+      <div>
+        <h3>Constancia de situación fiscal</h3>
+        <small>Opcional · {{ acceptLabel }} · máximo {{ maxMb }} MB</small>
+        @if (vigencia() === 'vencido') {
+          <span class="cf__badge is-vencido"><i class="pi pi-exclamation-triangle"></i> Vencida el {{ grupo().controls.fechaVigencia.value | date: 'dd/MM/yyyy' }}</span>
+        } @else if (vigencia() === 'porVencer') {
+          <span class="cf__badge is-por-vencer"><i class="pi pi-clock"></i> Vence el {{ grupo().controls.fechaVigencia.value | date: 'dd/MM/yyyy' }}</span>
+        }
+      </div>
+      @if (tieneArchivo() && !readonly()) {
+        <div class="cf__acciones">
+          <p-button label="Reemplazar" icon="pi pi-refresh" severity="secondary" [outlined]="true" size="small" (onClick)="reemplazo.click()" />
+          <p-button label="Quitar" icon="pi pi-trash" severity="danger" [text]="true" size="small" (onClick)="quitar()" />
+        </div>
+      }
+      <input #reemplazo type="file" class="hidden" [accept]="accept" (change)="alReemplazar($event)" />
+    </header>
+
+    @if (error(); as mensaje) {
+      <p class="cf__error" role="alert"><i class="pi pi-exclamation-circle"></i> {{ mensaje }}</p>
+    }
+
+    @if (tieneArchivo()) {
+      <div class="cf__visor">
+        @switch (vista()?.tipo) {
+          @case ('pdf') { <iframe [src]="vista()!.segura" title="Vista previa de la constancia"></iframe> }
+          @case ('img') { <img [src]="vista()!.url" alt="Vista previa de la constancia" /> }
+          @case ('otro') { <div class="cf__vacio"><i class="pi pi-file"></i> No se pudo mostrar la vista previa.</div> }
+          @default { <div class="cf__vacio"><i class="pi pi-spin pi-spinner"></i> Cargando vista previa…</div> }
+        }
+        @if (vista()?.nombre) {
+          <p class="cf__archivo"><i class="pi pi-paperclip"></i> {{ vista()!.nombre }}
+            @if (grupo().controls.archivoNuevo.value) { <span class="cf__nuevo">Se guarda al guardar el formulario</span> }
+          </p>
+        }
+      </div>
+    } @else if (!readonly()) {
+      <app-file-drop [accept]="accept" [acceptLabel]="acceptLabel" [maxSizeMb]="maxMb" (fileChange)="alElegir($event)" />
+    } @else {
+      <div class="cf__vacio"><i class="pi pi-file"></i> Sin constancia cargada.</div>
+    }
+
+    <div class="grid grid-cols-12 form-grid cf__campos">
+      <div class="col-span-5">
+        <label class="block font-medium">Fecha de emisión</label>
+        <p-datepicker formControlName="fecha" dateFormat="dd/mm/yy" placeholder="dd/mm/aaaa" [showIcon]="true" appendTo="body" styleClass="w-full" [disabled]="readonly()" />
+      </div>
+      <div class="col-span-3 cf__check">
+        <p-checkbox formControlName="tieneVigencia" [binary]="true" inputId="cf-vigencia" (onChange)="alCambiarVigencia()" [disabled]="readonly()" />
+        <label class="font-medium" for="cf-vigencia">Tiene vigencia</label>
+      </div>
+      @if (grupo().controls.tieneVigencia.value) {
+        <div class="col-span-4">
+          <label class="block font-medium">Vigencia</label>
+          <p-datepicker formControlName="fechaVigencia" dateFormat="dd/mm/yy" placeholder="dd/mm/aaaa" [showIcon]="true" appendTo="body" styleClass="w-full" [disabled]="readonly()" [inputStyleClass]="vigencia() === 'vencido' ? 'cf__fecha-vencida' : ''" />
+          @if (grupo().hasError('vigenciaRequerida')) { <small class="block text-red-500 text-sm">Captura la fecha de vigencia.</small> }
+          @if (vigencia() === 'vencido') { <small class="block text-red-600 text-sm font-medium">La constancia está vencida.</small> }
+          @if (vigencia() === 'porVencer') { <small class="block text-amber-600 text-sm">Vence en menos de {{ diasPorVencer }} días.</small> }
+        </div>
+      }
+    </div>
+  </section>
+</div>

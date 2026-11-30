@@ -38,7 +38,7 @@ export class PrincipalModuloComponent implements OnInit, OnDestroy {
     { id: 'name', label: 'Nombre', field: 'name', width: 240, filter: { type: 'text' }, align: 'left' },
     { id: 'parent', label: 'Padre', width: 220, filter: { type: 'text' }, align: 'left' },
     { id: 'ruta', label: 'Ruta', field: 'ruta', width: 260, filter: { type: 'text' }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 120, minWidth: 112, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 164, minWidth: 156, sortable: false, tooltip: false, align: 'center' },
   ];
 
   /** Última lista recibida del servidor; si el servicio cambia `listAll` (p. ej. al eliminar), se recarga. */
@@ -81,5 +81,10 @@ export class PrincipalModuloComponent implements OnInit, OnDestroy {
   displayDelete(item: ModuloResponseDto): void {
     this.eliminarComponent.itemDto.set({ ...item });
     this.eliminarComponent.display = true;
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(item: ModuloResponseDto): void {
+    this.router.navigate(['ver', item.idModulo], { relativeTo: this.route });
   }
 }

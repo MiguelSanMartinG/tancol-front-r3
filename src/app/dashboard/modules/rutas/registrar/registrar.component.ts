@@ -1,3 +1,4 @@
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
@@ -15,7 +16,7 @@ import { RutasDTO, TipoRuta } from '../services/rutas-dto';
 
 @Component({
   selector: 'app-registrar',
-  imports: [BotonCancelarComponent, 
+  imports: [FormPantallaComponent, BotonCancelarComponent, 
     AppPrimengModule, 
     ReactiveFormsModule, 
     HeaderComponent,

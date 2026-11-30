@@ -1,3 +1,4 @@
+import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import {
   Component,
   computed,
@@ -39,7 +40,7 @@ import {
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [MiniaturaComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -70,13 +71,14 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   ];
   readonly columns: NativeColumn<ProductoResponseDto>[] = [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
+    { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'sku', label: 'SKU', field: 'sku', width: 140, filter: { type: 'text' }, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 220, filter: { type: 'text' }, align: 'left' },
     { id: 'alias', label: 'Alias', field: 'alias', width: 160, filter: { type: 'text' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, filter: { type: 'select', options: this.estadoOptions }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 160, minWidth: 152, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 204, minWidth: 196, sortable: false, tooltip: false, align: 'center' },
   ];
   categoriaProductoApiService = inject(CategoriaProductoApiService)
   @ViewChild(RegistrarProductoComponent) registrarComponent!: RegistrarProductoComponent;
@@ -261,6 +263,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     this.page.destroy();
   }
   displayUpdate(itemDto: ProductoResponseDto) {
+    this.editarComponent.soloLectura.set(false);
+    this.editarComponent.formulario.enable({ emitEvent: false });
     console.log(itemDto);
     this.editarComponent.itemDto.set({
       ...itemDto
@@ -365,5 +369,12 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         }
       })
     }
+  }
+
+  /** Abre el registro en modo consulta (formulario deshabilitado, sin Actualizar). */
+  ver(itemDto: ProductoResponseDto): void {
+    this.displayUpdate(itemDto);
+    this.editarComponent.soloLectura.set(true);
+    this.editarComponent.formulario.disable({ emitEvent: false });
   }
 }

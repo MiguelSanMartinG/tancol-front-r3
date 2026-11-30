@@ -1,27 +1,21 @@
-<div>
-  <!-- <div>
-    <app-boton-regresar router="../principal" />
-  </div> -->
-  <div>
-    <app-header label="Empleado - Crear"></app-header>
-  </div>
-
-  <div class="bg-white mt-5 rounded-2xl p-5 form-card">
-    <app-form [formulario]="formulario">
-      <app-image-picker
-        [compact]="true"
-        accept="image/png,image/jpeg,image/webp"
-        hint="PNG, JPG o WEBP · Máx. 5 MB"
-        [existingUrl]="formulario.value.idImagen ? imagenesUrl + formulario.value.idImagen : null"
-        (fileChange)="foto = $event"
-        (existingRemoved)="formulario.patchValue({ idImagen: '' })"
-      />
-    </app-form>
-  </div>
-
-  <div class="form-actions">
-    <app-boton-cancelar [route]="['../']" />
-    <!-- <p-button label="Borrado" severity="secondary" styleClass="!text-2xl !w-96"  (onClick)="submit('BORRADOR')"></p-button> -->
-    <p-button [disabled]="formulario.invalid" icon="pi pi-save" styleClass="form-save-button" label="Guardar" severity="primary" (onClick)="validarRegistros()"></p-button>
-  </div>
-</div>
+<app-form-pantalla
+  icono="fa-solid fa-id-badge"
+  titulo="Nuevo empleado"
+  subtitulo="Agrega los datos personales, laborales y documentos del empleado."
+  [cancelarRuta]="['../']"
+  [dirty]="formulario.dirty"
+  [saveDisabled]="formulario.invalid"
+  saveLabel="Guardar"
+  (guardar)="validarRegistros()"
+>
+  <app-form [formulario]="formulario">
+    <app-image-picker
+      [compact]="true"
+      accept="image/png,image/jpeg,image/webp"
+      hint="PNG, JPG o WEBP · Máx. 5 MB"
+      [existingUrl]="formulario.value.idImagen ? imagenesUrl + formulario.value.idImagen : null"
+      (fileChange)="foto = $event"
+      (existingRemoved)="formulario.patchValue({ idImagen: '' })"
+    />
+  </app-form>
+</app-form-pantalla>

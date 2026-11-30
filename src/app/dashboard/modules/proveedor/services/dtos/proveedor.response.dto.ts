@@ -1,6 +1,9 @@
+import { ConstanciaFiscalDto } from '@shared/components/constancia-fiscal/constancia-fiscal';
 import { CommonResponseDto } from '@core/common/common.response.dto';
 
 export interface ProveedorResponseDto extends CommonResponseDto {
+    /** Constancia de situación fiscal (opcional, Buzón 15). */
+    constanciaFiscal?: ConstanciaFiscalDto | null;
   idProveedor: string;
   nombreComercial: string;
   nombreTipoProveedor: string;

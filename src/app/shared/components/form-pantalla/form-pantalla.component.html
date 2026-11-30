@@ -1,0 +1,32 @@
+<div class="tc-fp" role="dialog" aria-modal="true" [attr.aria-label]="titulo()" (keydown.escape)="cerrar()">
+  <header class="tc-fp__header">
+    <div class="tc-fp__header-icon" aria-hidden="true"><i [class]="icono()"></i></div>
+    <div class="tc-fp__header-text">
+      <h2>{{ tituloVisible() }}</h2>
+      @if (subtitulo()) { <p>{{ subtitulo() }}</p> }
+    </div>
+    <button type="button" class="tc-fp__close" aria-label="Cerrar" (click)="cerrar()"><i class="fa-solid fa-xmark"></i></button>
+  </header>
+
+  <div class="tc-fp__body" [class.con-imagen]="conImagen()">
+    @if (conImagen()) {
+      <section class="tc-fp__imagen">
+        <h3>{{ tituloImagen() }}</h3>
+        <ng-content select="[fp-imagen]" />
+      </section>
+    }
+    <section class="tc-fp__detalles">
+      <ng-content />
+    </section>
+  </div>
+
+  <footer class="tc-fp__footer">
+    <span class="tc-fp__required">@if (!soloLectura()) { <b>*</b> Campos obligatorios }</span>
+    <div class="tc-fp__actions">
+      <app-boton-cancelar [route]="cancelarRuta()" [label]="soloLectura() ? 'Cerrar' : 'Cancelar'" [confirm]="dirty() && !soloLectura()" (exit)="cancelar.emit()" />
+      @if (!soloLectura()) {
+        <p-button [label]="saveLabel()" [icon]="saveIcon()" [disabled]="saveDisabled()" [loading]="saving()" (onClick)="guardar.emit()" />
+      }
+    </div>
+  </footer>
+</div>

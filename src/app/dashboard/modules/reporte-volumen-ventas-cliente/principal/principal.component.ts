@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -98,7 +99,7 @@ export class PrincipalComponent implements OnInit {
     return Number(v);
   }
 
-  exportar(): void {
+  exportar(formato: FormatoExportacion = 'excel'): void {
     if (!this.listaRegistros.length) return;
     const exportRows = this.listaRegistros.map((item) => ({
       alias: item.alias ?? '',
@@ -114,7 +115,7 @@ export class PrincipalComponent implements OnInit {
       { header: 'Razón social', key: 'razonSocial', width: 30 },
       { header: 'Cantidad vendida', key: 'cantidadVendida', width: 18 },
     ];
-    ExcelExportService.exportAsExcelFile(exportRows, columns, 'reporte-ventas-por-cliente');
+    void exportarTabla(formato, 'Reporte Volumen de Ventas por Cliente', exportRows, columns, 'reporte-ventas-por-cliente');
   }
 
 }

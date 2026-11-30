@@ -1,5 +1,18 @@
 ﻿import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import autoTableBase from 'jspdf-autotable';
+import {
+  aplicarFormatoTancol,
+  DatosPdfTancol,
+  dibujarDescargaTancol,
+  abrirPdfTancol,
+  opcionesTablaTancol,
+  PDF_BOTTOM,
+  PDF_COLOR,
+  PDF_TOP,
+} from '@shared/utils/pdf-tancol';
+
+/** Todas las tablas con los estilos y márgenes del formato Tancol. */
+const autoTable: typeof autoTableBase = (doc, opts) => autoTableBase(doc, opcionesTablaTancol(opts as any));
 
 export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   // === Config global de tipografías ===
@@ -109,16 +122,8 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
     doc.setFont(BASE_FONT, BASE_FONT_STYLE);
     doc.setFontSize(BASE_FONT_SIZE);
 
-    let y = 28;
-    if (data.logoDataUrl) {
-      try {
-        const format = data.logoDataUrl.startsWith('data:image/svg') ? 'SVG' : 'PNG';
-        doc.addImage(data.logoDataUrl, format as any, 14, 10, 84, 16);
-        y = Math.max(y, 32);
-      } catch (error) {
-        console.warn('No se pudo agregar el logo al PDF', error);
-      }
-    }
+    // El logo y el título van en la franja del encabezado (aplicarFormatoTancol).
+    let y = PDF_TOP + 6;
     // Folio a la izquierda, propiedad en negrita
     if (data.formulario.folio) {
       doc.setFont(BASE_FONT, 'bold');
@@ -172,9 +177,8 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   function drawPageNumber(pageNum: number) {
     const pageW = doc.internal.pageSize.getWidth();
     const pageH = doc.internal.pageSize.getHeight();
-    doc.setFont(BASE_FONT, 'normal');
-    doc.setFontSize(9);
-    doc.text(`Página ${pageNum}`, pageW - 28, pageH - 10, { align: 'right' });
+    // El pie común (aplicarFormatoTancol) ya pone «Página X de Y».
+    void pageW; void pageH; void pageNum;
     // Restaurar fuente base por si la necesitas inmediatamente después
     doc.setFont(BASE_FONT, BASE_FONT_STYLE);
     doc.setFontSize(BASE_FONT_SIZE);
@@ -213,8 +217,6 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
     });
   }
 
-  console.log('doc', doc);
-  console.log('data', data);
 
   // Fuente base homogénea desde el inicio
   doc.setFont(BASE_FONT, BASE_FONT_STYLE);
@@ -239,6 +241,15 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
     }
   }
 
+  const datosPdf: DatosPdfTancol = {
+    titulo: 'Liquidación',
+    subtitulo: [data.formulario.folio ? `Folio ${data.formulario.folio}` : '', fechaTxt].filter(Boolean).join(' · '),
+    logo: data.logoDataUrl ?? null,
+    usuario: data.usuarioSesion || 'Usuario',
+    fecha: new Date(),
+  };
+  dibujarDescargaTancol(doc, datosPdf);
+
   // Encabezados homogéneos
   let y = drawHeaders(doc, data, fechaTxt);
 
@@ -246,7 +257,9 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   // Choferes (alineación fija)
   // =========================
   doc.setFont(BASE_FONT, 'bold');
+  doc.setTextColor(...PDF_COLOR.celesteOscuro);
   doc.text('Choferes', 14, 62);
+  doc.setTextColor(...PDF_COLOR.texto);
   doc.setFont(BASE_FONT, 'normal');
 
   // Productos únicos
@@ -346,7 +359,9 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
 
   // Partidas
   doc.setFont(BASE_FONT, 'bold');
+  doc.setTextColor(...PDF_COLOR.celesteOscuro);
   doc.text('Partidas', 14, choferesSectionEndY + 10);
+  doc.setTextColor(...PDF_COLOR.texto);
   doc.setFont(BASE_FONT, 'normal');
   const columnStylesPartidas: { [key: number]: any } = {
     0: { cellWidth: 15 }, // Concepto
@@ -404,8 +419,6 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
     },
     headStyles: {
       fontSize: 6,
-      fillColor: [44, 127, 184],
-      textColor: 255,
       halign: 'center',
       valign: 'middle',
       cellPadding: 1.4,
@@ -427,7 +440,9 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   // Comentarios
   const obsY = (doc as any).lastAutoTable.finalY + 10;
   doc.setFont(BASE_FONT, 'bold');
+  doc.setTextColor(...PDF_COLOR.celesteOscuro);
   doc.text('Observaciones:', 14, obsY);
+  doc.setTextColor(...PDF_COLOR.texto);
   doc.setFont(BASE_FONT, 'normal');
   const obsLines = doc.splitTextToSize(data.comentarios || '', doc.internal.pageSize.getWidth() - 28);
   doc.text(obsLines, 14, obsY + 6);
@@ -438,7 +453,9 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   const minSpaceNeeded = 90 + ((totalizadorPorProductoFiltrado.length + totalizadorPorProductoGeneral.length) * 12);
   const drawTotalizador = (title: string, rows: any[], startY: number, soloCantidad = false) => {
     doc.setFont(BASE_FONT, 'bold');
+    doc.setTextColor(...PDF_COLOR.celesteOscuro);
     doc.text(title, 14, startY);
+    doc.setTextColor(...PDF_COLOR.texto);
     doc.setFont(BASE_FONT, 'normal');
     autoTable(doc, {
       startY: startY + 4,
@@ -487,7 +504,7 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   const pageHeightSignatures = doc.internal.pageSize.getHeight();
   const signatureRows = Math.ceil(signatories.length / 3);
   const signatureSectionHeight = signatureRows * 22;
-  const footerBottomMargin = 14;
+  const footerBottomMargin = PDF_BOTTOM + 2;
   const signatureStartY = pageHeightSignatures - signatureSectionHeight - footerBottomMargin;
   const totalGeneralY = Math.max((doc as any).lastAutoTable.finalY + 18, signatureStartY - 26);
 
@@ -499,13 +516,7 @@ export function exportLiquidacionPdf(doc: jsPDF, data: any) {
   doc.setFont(BASE_FONT, 'normal');
   drawSignatureGrid(signatories, signatureStartY);
 
-  // Abrir en nueva pestaña
-  const pdfBlob = doc.output('blob');
-  const url = URL.createObjectURL(pdfBlob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.target = '_blank';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Encabezado y pie en todas las hojas; se abre para imprimir con el título «TS-Liquidación <folio>-AAAA-MM-DD».
+  aplicarFormatoTancol(doc, datosPdf);
+  abrirPdfTancol(doc, data.formulario.folio ? `Liquidación ${data.formulario.folio}` : 'Liquidación', datosPdf.fecha);
 }
-

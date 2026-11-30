@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Fuera de especificación - Editar"
+  icono="fa-solid fa-triangle-exclamation"
+  header="Editar motivo fuera de especificación"
+  subheader="Motivo por el que un producto se rezaga."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

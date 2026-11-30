@@ -1,3 +1,4 @@
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -29,7 +30,7 @@ import { forkJoin, map, of } from 'rxjs';
 @Component({
   selector: 'app-editar',
   templateUrl: './editar.component.html',
-  imports: [ImagePickerComponent, BotonCancelarComponent, 
+  imports: [FormPantallaComponent, ImagePickerComponent, BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
       MessageErrorComponent,  
@@ -42,6 +43,8 @@ import { forkJoin, map, of } from 'rxjs';
   // host: { class: 'contents' },
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle» (ruta detalle/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
     empleadoApiService = inject(EmpleadoApiService);
   private readonly uploadFileApi = inject(UploadFileApiService);
   /** Foto nueva elegida (se sube al guardar). */

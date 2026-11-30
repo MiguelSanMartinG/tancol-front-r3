@@ -1,12 +1,16 @@
-<div>
-  <!-- <div>
-    <app-boton-regresar router="../principal" />
-  </div> -->
-  <div>
-    <app-header label="Proveedor - Editar"></app-header>
-  </div>
-
-  <form [formGroup]="formulario" class="block bg-white mt-5 rounded-2xl p-5 form-card">
+<app-form-pantalla
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
+  icono="fa-solid fa-truck-field"
+  titulo="Editar proveedor"
+  subtitulo="Actualiza los datos del proveedor."
+  [cancelarRuta]="['../../']"
+  [dirty]="formulario.dirty"
+  [saveDisabled]="formulario.invalid"
+  saveLabel="Actualizar"
+  (guardar)="validarRegistros()"
+>
+  <form [formGroup]="formulario">
     <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))" [scrollable]="true" class="tc-form-tabs">
       <p-tablist>
         @for (t of tabs; track t.id) {
@@ -19,7 +23,7 @@
           </p-tab>
         }
       </p-tablist>
-  
+
       <p-tabpanels>
         <p-tabpanel value="general">
           <div class="grid grid-cols-12 form-grid">
@@ -36,9 +40,9 @@
                 [control]="formulario.get('nombreComercial')"
               ></app-message-error>
             </div>
-  
-  
-  
+
+
+
             <div class="col-span-4">
               <label class="block font-medium"
                 >Tipo de proveedor <app-span-required />
@@ -61,7 +65,7 @@
                 [control]="formulario.get('idsTipoProveedor')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <label class="block font-medium"
                 >Condiciones de pago <app-span-required />
@@ -82,7 +86,7 @@
                 [control]="formulario.get('condicionPago')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-6">
               <label class="block font-medium">Correo<app-span-required /> </label>
               <input
@@ -96,14 +100,14 @@
                 [control]="formulario.get('correo')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-6">
               <label class="block font-medium">Teléfono<app-span-required /> </label>
               <input
                 type="text"
                 pInputText
                 class="w-full"
-                placeholder="--"
+                appTelefono
                 formControlName="telefono"
               />
               <app-message-error
@@ -112,7 +116,7 @@
             </div>
           </div>
         </p-tabpanel>
-  
+
         <p-tabpanel value="fiscal">
           <p class="tc-form-tabs__nota"><i class="pi pi-info-circle"></i> {{ titleTooltip }}</p>
           <div class="grid grid-cols-12 form-grid">
@@ -135,7 +139,7 @@
                 [control]="formulario.get('tipoContribuyente')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-5">
               <label class="block font-medium">Razón social</label>
               <input
@@ -149,7 +153,7 @@
                 [control]="formulario.get('razonSocial')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <label class="block font-medium">RFC</label>
               <input
@@ -163,11 +167,7 @@
                 [control]="formulario.get('rfc')"
               ></app-message-error>
             </div>
-          </div>
-        </p-tabpanel>
-  
-        <p-tabpanel value="domicilio">
-          <div class="grid grid-cols-12 form-grid">
+            <div class="col-span-12 tc-form-tabs__subtitulo"><i class="pi pi-map-marker"></i> Domicilio fiscal</div>
             <div class="col-span-4">
               <label class="block font-medium">Código postal</label>
               <input
@@ -182,7 +182,7 @@
               ></app-message-error>
             @if (cpAuto) { <app-cp-hint [cp]="cpAuto" /> }
             </div>
-  
+
             <div class="col-span-4">
               <div class="title-container">
                 <label class="block font-medium">Tipo vialidad</label>
@@ -199,7 +199,7 @@
                 [control]="formulario.get('tipoVialidad')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <div class="title-container">
                 <label class="block font-medium">Nombre de vialidad</label>
@@ -216,7 +216,7 @@
                 [control]="formulario.get('nombreVialidad')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <label class="block font-medium">Número exterior</label>
               <input
@@ -230,7 +230,7 @@
                 [control]="formulario.get('numExt')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <label class="block font-medium">Número interior</label>
               <input
@@ -244,7 +244,7 @@
                 [control]="formulario.get('numInt')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <label class="block font-medium">Nombre de la colonia</label>
               <input
@@ -261,7 +261,7 @@
               ></app-message-error>
             <datalist id="prov-colonias">@for (c of cpAuto?.colonias() ?? []; track c) { <option [value]="c"></option> }</datalist>
             </div>
-  
+
             <div class="col-span-4">
               <div class="title-container">
                 <label class="block font-medium">Nombre de la localidad</label>
@@ -278,7 +278,7 @@
                 [control]="formulario.get('localidad')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <div class="title-container">
                 <label class="block font-medium">Nombre del municipio, demarcación territorial</label>
@@ -295,7 +295,7 @@
                 [control]="formulario.get('municipio')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-4">
               <div class="title-container">
                 <label class="block font-medium">Nombre de la entidad federativa</label>
@@ -312,7 +312,7 @@
                 [control]="formulario.get('entidadFederativa')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-6">
               <label class="block font-medium">Entre calle</label>
               <input
@@ -326,7 +326,7 @@
                 [control]="formulario.get('entreCalle')"
               ></app-message-error>
             </div>
-  
+
             <div class="col-span-6">
               <label class="block font-medium">Y calle</label>
               <input
@@ -342,13 +342,10 @@
             </div>
           </div>
         </p-tabpanel>
+        <p-tabpanel value="documentos">
+          <app-constancia-fiscal [grupo]="$any(formulario.get('constanciaFiscal'))" base="proveedor" [readonly]="false" />
+        </p-tabpanel>
       </p-tabpanels>
     </p-tabs>
   </form>
-
-  <div class="form-actions">
-    <app-boton-cancelar [route]="['../../']" />
-    <!-- <p-button label="Borrado" severity="secondary" styleClass="!text-2xl !w-96"  (onClick)="submit('BORRADOR')"></p-button> -->
-    <p-button [disabled]="formulario.invalid" icon="pi pi-save" styleClass="form-save-button" label="Actualizar" severity="primary" (onClick)="validarRegistros()"></p-button>
-  </div>
-</div>
+</app-form-pantalla>

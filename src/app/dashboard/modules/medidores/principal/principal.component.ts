@@ -1,3 +1,4 @@
+import { FlujoVolumenComponent } from '../flujo/flujo-volumen.component';
 import { LITROS_POR_M3, LeyendaM3Pipe, LitrosAM3Pipe } from '../utils/equivalencia-m3.pipe';
 import { AvisoConsumo, aNumero, evaluarCaptura } from '../utils/alerta-consumo';
 import { ConfirmarConsumoComponent } from '../utils/confirmar-consumo.component';
@@ -13,7 +14,7 @@ import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-
 import { HeaderComponent } from '@shared/components/header/header.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { MessageService } from 'primeng/api';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import ExcelJS from 'exceljs';
 import { EliminarComponent } from '../eliminar/eliminar.component';
 import { BitacoraMedicionApiService } from '../services/bitacora-medicion.api.service';
@@ -23,6 +24,7 @@ import { BitacoraMedicionResponseDto } from '../services/dtos/bitacora-medicion.
 import { MedidorResponseDto } from '../services/dtos/medidor.response.dto';
 import {
   CatalogTableState,
+  localPageSource,
   NativeColumn,
   NativeTableComponent,
   NATIVE_TABLE_IMPORTS,
@@ -112,7 +114,7 @@ type MedidorTreeCanvas = {
 @Component({
   selector: 'app-medidor-principal',
   standalone: true,
-  imports: [RequiredMarkerDirective, 
+  imports: [FlujoVolumenComponent, RequiredMarkerDirective, 
     CommonModule,
     LeyendaM3Pipe,
     LitrosAM3Pipe,
@@ -133,9 +135,24 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   medidorApi = inject(MedidorApiService);
   // La medición se guarda, muestra y filtra en LTS; los m3 solo se muestran como referencia.
   readonly page = new CatalogTableState<MedidorResponseDto>((query) => this.medidorApi.getPage(query));
-  @ViewChild(NativeTableComponent)
+  @ViewChild('tablaMedidores')
   set nativeTable(table: NativeTableComponent | undefined) {
     this.page.table = table;
+  }
+
+  // ===== Reporte de anomalías: misma tabla que los catálogos (paginador y scroll por hoja) =====
+  readonly anomaliasColumns: NativeColumn<MedicionAnomaliaRow>[] = [
+    { id: 'nombrePadre', label: 'Medidor padre', field: 'nombrePadre', width: 240, filter: { type: 'text' }, align: 'left' },
+    { id: 'totalHijos', label: '# Hijos', field: 'totalHijos', width: 110, filter: { type: 'number' }, align: 'left' },
+    { id: 'medicionPadre', label: 'Medición padre (LTS)', field: 'medicionPadre', width: 190, filter: { type: 'number' }, align: 'left' },
+    { id: 'sumaMedidoresHijos', label: 'Suma hijos (LTS)', field: 'sumaMedidoresHijos', width: 180, filter: { type: 'number' }, align: 'left' },
+    { id: 'diferencia', label: 'Diferencia (LTS)', field: 'diferencia', width: 170, filter: { type: 'number' }, align: 'left' },
+  ];
+  private readonly anomaliasSource = localPageSource<MedicionAnomaliaRow>(() => of(this.reporteAnomalias()), this.anomaliasColumns);
+  readonly anomaliasPage = new CatalogTableState<MedicionAnomaliaRow>(this.anomaliasSource.request);
+  @ViewChild('tablaAnomalias')
+  set tablaAnomalias(table: NativeTableComponent | undefined) {
+    this.anomaliasPage.table = table;
   }
   readonly aguaOptions = [
     { value: 'POTABLE', label: 'POTABLE' },
@@ -151,7 +168,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'fechaUltimaMedicion', label: 'Última medición', width: 190, filter: { type: 'date' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 210, minWidth: 196, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 254, minWidth: 240, sortable: false, tooltip: false, align: 'center' },
   ];
   bitacoraApi = inject(BitacoraMedicionApiService);
   fb = inject(FormBuilder);
@@ -161,6 +178,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   idMedidorSeleccionado = signal<string>('');
   showCapturaMedicionDialog = false;
   showAnomaliasDialog = false;
+  showFlujoDialog = false;
   showArbolDialog = false;
   capturaFechaHoy = new Date();
 
@@ -248,6 +266,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
   openAnomaliasDialog() {
     this.showAnomaliasDialog = true;
+    this.anomaliasSource.invalidate();
+    this.anomaliasPage.resetAndLoad();
   }
   closeAnomaliasDialog() {
     this.showAnomaliasDialog = false;
@@ -877,6 +897,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.page.destroy();
+    this.anomaliasPage.destroy();
   }
 
   private buildGraph(medidores: MedidorResponseDto[]) {
@@ -1010,5 +1031,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         nextAncestors
       );
     }
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(itemDto: MedidorResponseDto): void {
+    this.router.navigate(['../detalle', itemDto.idMedidor], { relativeTo: this.route });
   }
 }

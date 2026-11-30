@@ -22,6 +22,8 @@ import { productoStockValido } from '../services/producto-stock.validator';
   styleUrl: './editar.component.scss'
 })
 export class EditarComponent implements OnInit  {
+  /** Abierto desde «Ver detalle»: solo consulta. */
+  readonly soloLectura = signal(false);
   @Output() saved = new EventEmitter<void>();
   display = false;
   isUpload = false;

@@ -94,8 +94,8 @@
               type="text"
               pInputText
               class="w-full"
-              placeholder="--"
-              formControlName="telefono"
+              appTelefono
+                formControlName="telefono"
             />
             <app-message-error
               [control]="formulario.get('telefono')"
@@ -549,7 +549,7 @@
 
               <div class="col-span-3">
                 <label class="block font-medium">Teléfono <app-span-required/></label>
-                <input type="tel" pInputText class="w-full" placeholder="--" inputmode="tel" formControlName="telefono" />
+                <input type="tel" pInputText class="w-full" appTelefono formControlName="telefono" />
                 <app-message-error [control]="contacto.get('telefono')"></app-message-error>
               </div>
 

@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Tipo de proveedor - Editar"
+  icono="fa-solid fa-truck-field"
+  header="Editar tipo de proveedor"
+  subheader="Clasificación de los proveedores."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

@@ -1,3 +1,4 @@
+import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { TagModule } from 'primeng/tag';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -27,7 +28,7 @@ import { EquipoResponse } from '../services/equipo.response';
   selector: 'app-equipo-principal',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [
+  imports: [MiniaturaComponent, 
     TagModule,
     AppPrimengModule,
     BotonRegresarComponent,
@@ -70,6 +71,7 @@ export class EquipoPrincipalComponent implements OnInit, OnDestroy {
 
   readonly columns = computed<NativeColumn<EquipoResponse>[]>(() => [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
+    { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 200, filter: { type: 'text' }, align: 'left' },
     { id: 'sku', label: 'SKU', field: 'sku', width: 140, filter: { type: 'text' }, align: 'left' },
     { id: 'marca', label: 'Marca', field: 'marca', width: 150, filter: { type: 'text' }, align: 'left' },
@@ -91,7 +93,7 @@ export class EquipoPrincipalComponent implements OnInit, OnDestroy {
     },
     { id: 'cliente', label: 'Cliente asignado', width: 200, sortable: false, filter: { type: 'text' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', field: 'createdAt', width: 170, filter: { type: 'date' }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 120, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 164, sortable: false, tooltip: false, align: 'center' },
   ]);
 
   ngOnInit(): void {
@@ -214,5 +216,10 @@ export class EquipoPrincipalComponent implements OnInit, OnDestroy {
       },
     });
     this.fetchCtrl.track(page, sub);
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(item: EquipoResponse): void {
+    this.router.navigate(['../detalle', item.id], { relativeTo: this.route });
   }
 }

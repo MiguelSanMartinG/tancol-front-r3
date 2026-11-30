@@ -57,7 +57,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'vehiculo', label: 'Vehículo', width: 160, filter: { type: 'text' }, align: 'left' },
     { id: 'producto', label: 'Producto', width: 180, filter: { type: 'text' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, filter: { type: 'select', options: ESTADO }, align: 'center' },
-    { id: 'acciones', label: 'Acciones', width: 165, minWidth: 154, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 209, minWidth: 198, sortable: false, tooltip: false, align: 'center' },
   ];
 
   ngOnInit(): void {
@@ -99,5 +99,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   displayDelete(item: RutasResponse): void {
     this.eliminarComponent.itemDto.set({ ...item });
     this.eliminarComponent.display = true;
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(item: RutasResponse): void {
+    this.router.navigate(['../detalle', item.id], { relativeTo: this.route });
   }
 }

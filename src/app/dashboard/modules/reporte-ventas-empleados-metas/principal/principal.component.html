@@ -29,7 +29,7 @@
   <section class="mt-5 rounded-2xl bg-white p-5 shadow-md">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-semibold">Detalle por empleado y producto</h2>
-      <p-button *ngIf="filas.length" label="Exportar Excel" icon="pi pi-file-excel" severity="success" [outlined]="true" (onClick)="exportar()" />
+      <p-button *ngIf="filas.length" label="Excel" icon="pi pi-file-excel" severity="success" [outlined]="true" (onClick)="exportar()" /> <p-button *ngIf="filas.length" label="PDF" icon="pi pi-file-pdf" severity="danger" [outlined]="true" (onClick)="exportar('pdf')" />
     </div>
     <p-table [value]="filas" [paginator]="true" [rows]="20" [loading]="cargando" responsiveLayout="scroll" [tableStyle]="{ 'min-width': '62rem' }">
       <ng-template pTemplate="header"><tr>

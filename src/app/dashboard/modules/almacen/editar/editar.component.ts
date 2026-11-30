@@ -26,6 +26,8 @@ import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
   styleUrl: './editar.component.scss',
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle»: solo consulta. */
+  readonly soloLectura = signal(false);
   @Output() saved = new EventEmitter<void>();
   display = false;
   almacenApiService = inject(AlmacenApiService);

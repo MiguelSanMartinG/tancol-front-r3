@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Categoría producto Tancol - Editar"
+  icono="fa-solid fa-tags"
+  header="Editar categoría de productos Tancol"
+  subheader="Agrupa los productos que vende Tancol."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

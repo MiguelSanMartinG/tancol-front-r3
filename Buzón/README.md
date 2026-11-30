@@ -23,6 +23,7 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 12 | [Documentos del empleado: vigencia y aviso](12-documentos-empleado-vigencia.md) | Media | Terminado: casilla «Tiene vigencia» en todos, vencidos en rojo | Aceptar `fecha`/`fechaVigencia` en todos los tipos y generar `DOCUMENTO_EMPLEADO_VIGENCIA` |
 | 13 | [Empleado sin acceso al sistema](13-empleado-sin-acceso.md) | Alta | Terminado: rol y contraseña opcionales | Aceptar `idRol: null` y sin `password`; bloquear login sin acceso |
 | 14 | [Códigos postales: autollenado de la dirección](14-codigos-postales.md) | Media | Terminado; sin el endpoint se captura a mano | Cargar el catálogo de SEPOMEX y crear `GET codigos-postales/:cp` |
+| 15 | [Constancia de situación fiscal en clientes y proveedores](15-constancia-fiscal-clientes-proveedores.md) | Media | Terminado; opcional | Endpoints de archivo y campo `constanciaFiscal` en cliente y proveedor |
 
 ## Convenciones
 
@@ -42,4 +43,4 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | Menú y acceso | `src/app/dashboard/navigation/funcionalidades.data.ts`, `src/app/core/guards/auth.guard.ts` |
 
 ---
-Última actualización: 2026-11-29 · versión del front 1.4.0
+Última actualización: 2026-11-30 · versión del front 1.5.0

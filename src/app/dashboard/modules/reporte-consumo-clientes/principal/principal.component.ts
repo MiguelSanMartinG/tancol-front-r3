@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { Component, OnInit, ViewChild, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -109,10 +110,10 @@ this.filtro.reset({ fechaInicio: new Date(), fechaFin: new Date(), cliente: [], 
     this.buscar();
 }
 
-exportar(): void {
+exportar(formato: FormatoExportacion = 'excel'): void {
   if (!this.listaRegistros.length) return;
 
-  ExcelExportService.exportAsExcelFile(
+  void exportarTabla(formato, 'Reporte Consumo de Clientes', 
     this.listaRegistros,
     this.configurationExport.columns,
     this.configurationExport.titleDownload

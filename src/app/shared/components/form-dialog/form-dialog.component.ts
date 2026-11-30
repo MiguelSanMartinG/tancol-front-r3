@@ -1,4 +1,5 @@
-import { Component, inject, input, model, output } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -30,10 +31,13 @@ import { BotonCancelarComponent } from '../boton-cancelar/boton-cancelar.compone
     >
       <ng-template #header>
         <div class="tc-form-dialog__head">
-          <span class="tc-form-dialog__title">{{ titulo() }}</span>
-          @if (subheader()) {
-            <span class="tc-form-dialog__sub">{{ subheader() }}</span>
-          }
+          <span class="tc-form-dialog__icon" aria-hidden="true"><i [class]="icono()"></i></span>
+          <div class="tc-form-dialog__text">
+            <span class="tc-form-dialog__title">{{ tituloVisible() }}</span>
+            @if (subheader()) {
+              <span class="tc-form-dialog__sub">{{ subheader() }}</span>
+            }
+          </div>
         </div>
       </ng-template>
 
@@ -43,15 +47,20 @@ import { BotonCancelarComponent } from '../boton-cancelar/boton-cancelar.compone
 
       <ng-template #footer>
         <div class="tc-form-dialog__actions">
-          <app-boton-cancelar [confirm]="dirty()" (exit)="cerrar()" />
+          @if (!soloLectura()) {
+            <span class="tc-form-dialog__required"><b>*</b> Campos obligatorios</span>
+          }
+          <app-boton-cancelar [label]="soloLectura() ? 'Cerrar' : 'Cancelar'" [confirm]="dirty() && !soloLectura()" (exit)="cerrar()" />
+          @if (!soloLectura()) {
           <p-button
             [label]="saveLabel()"
-            icon="pi pi-save"
+            icon="fa-solid fa-check"
             styleClass="form-save-button"
             [disabled]="saveDisabled()"
             [loading]="saving()"
             (onClick)="save.emit()"
           />
+          }
         </div>
       </ng-template>
     </p-dialog>
@@ -63,6 +72,8 @@ export class FormDialogComponent {
 
   readonly titulo = input.required<string>({ alias: 'header' });
   readonly subheader = input<string>('');
+  /** Ícono del encabezado (Font Awesome o PrimeIcons). */
+  readonly icono = input('fa-solid fa-list');
   readonly width = input('34rem');
   readonly visible = model(true);
   readonly routed = input(false);
@@ -71,6 +82,25 @@ export class FormDialogComponent {
   readonly saving = input(false);
   /** Hay datos capturados: Cancelar pide confirmación. */
   readonly dirty = input(false);
+
+
+  /** Modo consulta: el formulario se ve deshabilitado, sin Guardar, y Cancelar dice «Cerrar». */
+  readonly soloLectura = input(false);
+  /** Formulario a deshabilitar en modo consulta. */
+  readonly formulario = input<AbstractControl | null>(null);
+  readonly tituloVisible = computed(() => (this.soloLectura() ? this.titulo().replace(/^Editar\b/, 'Consultar') : this.titulo()));
+  private deshabilitadoPorConsulta = false;
+  private readonly _modoConsulta = effect(() => {
+    const form = this.formulario();
+    if (!form) return;
+    if (this.soloLectura()) {
+      form.disable({ emitEvent: false });
+      this.deshabilitadoPorConsulta = true;
+    } else if (this.deshabilitadoPorConsulta) {
+      form.enable({ emitEvent: false });
+      this.deshabilitadoPorConsulta = false;
+    }
+  });
 
   readonly save = output<void>();
   readonly closed = output<void>();

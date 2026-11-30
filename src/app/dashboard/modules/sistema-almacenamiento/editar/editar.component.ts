@@ -26,6 +26,8 @@ import { AppSharedModule } from '@shared/app-shared.module';
   ],
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   sistemaAlmacenamientoApiService = inject(SistemaAlmacenamientoApiService);
   fb = inject(FormBuilder);
   router = inject(Router);

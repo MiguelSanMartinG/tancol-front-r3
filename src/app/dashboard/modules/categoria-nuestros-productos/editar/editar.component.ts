@@ -33,6 +33,8 @@ import { CategoriaNuestrosProductosDTO } from '../service/categoria-nuestros-pro
   // host: { class: 'contents' },
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   categoriaNuestrosProductosApiService = inject(CategoriaNuestrosProductosApiService);
     fb = inject(FormBuilder);
     router = inject(Router);

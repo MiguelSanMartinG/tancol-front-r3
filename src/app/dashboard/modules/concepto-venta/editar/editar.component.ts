@@ -29,6 +29,8 @@ import { ConceptoVentaCreateDto } from '../services/dtos/concepto-venta.create.d
   ],
 })
 export class EditarConceptoVentaComponent {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   apiService = inject(ConceptoVentaApiService);
   fb = inject(FormBuilder);
   router = inject(Router);

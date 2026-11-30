@@ -59,7 +59,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'alias', label: 'Alias', field: 'alias', width: 200, filter: { type: 'text' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 120, minWidth: 112, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 164, minWidth: 156, sortable: false, tooltip: false, align: 'center' },
   ];
 
   /** Última lista recibida del servidor; si el servicio cambia `listAll` (p. ej. al eliminar), se recarga. */
@@ -102,5 +102,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   displayDelete(item: TipoProveedorResponseDto): void {
     this.eliminarComponent.itemDto.set({ ...item });
     this.eliminarComponent.display = true;
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(item: TipoProveedorResponseDto): void {
+    this.router.navigate(['ver', item.id], { relativeTo: this.route });
   }
 }

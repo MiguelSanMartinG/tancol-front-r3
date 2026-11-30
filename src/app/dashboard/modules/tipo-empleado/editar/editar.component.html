@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Tipo de empleado - Editar"
+  icono="fa-solid fa-id-badge"
+  header="Editar tipo de empleado"
+  subheader="Clasificación de los empleados."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

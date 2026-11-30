@@ -560,19 +560,27 @@ html.app-dark .p-datatable .p-datatable-tbody > tr > td.p-editable-column:not(.p
 }
 .tc-form-tabs__nota i { margin-top: 2px; color: var(--tct-079dcc, #079dcc); }
 
-/* ===== Ventana flotante de catálogos chicos (app-form-dialog) ===== */
-.tc-form-dialog.p-dialog { border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 14px; overflow: hidden; }
-.tc-form-dialog .p-dialog-header { padding: 18px 22px 14px; border-bottom: 1px solid var(--tcl-e3eaf2, #e3eaf2); }
-.tc-form-dialog__head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tc-form-dialog__title { color: var(--tct-1a3557, #1a3557); font-size: 18px; font-weight: 600; }
-.tc-form-dialog__sub { color: var(--tct-657995, #657995); font-size: 13px; }
-.tc-form-dialog .p-dialog-content { padding: 20px 22px 8px; }
+/* ===== Ventana flotante de catálogos chicos (app-form-dialog): mismo diseño que insumos / productos Tancol ===== */
+.tc-form-dialog.p-dialog { overflow: hidden; border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 18px; box-shadow: 0 24px 70px rgb(15 35 65 / 22%); }
+.tc-form-dialog .p-dialog-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+.tc-form-dialog__head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tc-form-dialog__icon { display: grid; place-items: center; flex: 0 0 auto; width: 48px; height: 48px; border-radius: 12px; color: var(--tct-079dcc, #079dcc); background: var(--tcb-e3f7fb, #e3f7fb); font-size: 21px; }
+.tc-form-dialog__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tc-form-dialog__title { color: var(--tct-142e50, #142e50); font-size: 20px; font-weight: 700; }
+.tc-form-dialog__sub { color: var(--tct-61738b, #61738b); font-size: 14px; }
+.tc-form-dialog .p-dialog-content { padding: 22px 24px 12px; }
 .tc-form-dialog__body .form-grid { row-gap: 0.875rem; }
-.tc-form-dialog .p-dialog-footer { padding: 14px 22px 18px; }
-.tc-form-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; width: 100%; }
+.tc-form-dialog__body label.font-medium,
+.tc-form-dialog__body .form-grid > div > label:first-child { color: var(--tct-263f60, #263f60); font-size: 15px; font-weight: 600; }
+.tc-form-dialog__body .p-inputtext, .tc-form-dialog__body .p-select, .tc-form-dialog__body textarea { border-color: var(--tcl-cbd8e7, #cbd8e7); border-radius: 8px; }
+.tc-form-dialog .p-dialog-footer { padding: 14px 24px 18px; border-top: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+.tc-form-dialog__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.75rem; width: 100%; }
+.tc-form-dialog__required { margin-right: auto; color: var(--tct-70829a, #70829a); font-size: 13px; }
+.tc-form-dialog__required b { color: var(--tct-079dcc, #079dcc); }
 .tc-form-dialog__actions .form-save-button { min-width: 8rem; }
 @media (max-width: 639px) {
-  .tc-form-dialog__actions > * { flex: 1 1 auto; }
+  .tc-form-dialog__required { flex: 1 1 100%; }
+  .tc-form-dialog__actions > app-boton-cancelar, .tc-form-dialog__actions > p-button { flex: 1 1 auto; }
   .tc-form-dialog__actions .p-button { width: 100%; }
 }
 
@@ -581,3 +589,14 @@ html.app-dark .p-datatable .p-datatable-tbody > tr > td.p-editable-column:not(.p
 .p-dialog.tc-dialog-pantalla .p-dialog-content { flex: 1 1 auto; overflow: auto; }
 .p-dialog.tc-dialog-pantalla .p-dialog-content > form,
 .p-dialog.tc-dialog-pantalla .p-dialog-content > .tc-dialog-pantalla__body { max-width: 1280px; margin-inline: auto; }
+
+/* Formulario a pantalla completa abierto: la página de atrás no se desplaza. */
+body.tc-fp-abierto { overflow: hidden; }
+/* Subtítulo dentro de una pestaña (p. ej. «Domicilio fiscal» en Datos fiscales). */
+.tc-form-tabs__subtitulo { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--tcl-e5ebf2, #e5ebf2); color: var(--tct-142e50, #142e50); font-size: 16px; font-weight: 700; }
+.tc-form-tabs__subtitulo i { color: var(--tct-079dcc, #079dcc); }
+
+/* Fondo del panel lateral de notificaciones (se crea en <body> al abrir la campana). */
+.notifications-backdrop { position: fixed; inset: 0; z-index: 980; background: rgb(11 35 64 / 28%); animation: tc-fade-in 0.15s ease-out; }
+body > .notifications-panel { z-index: 981 !important; }
+@keyframes tc-fade-in { from { opacity: 0; } to { opacity: 1; } }

@@ -30,6 +30,7 @@
           <input pInputText type="text" [value]="searchDraft" (input)="onSearch($any($event.target).value)" placeholder="Buscar en tabla" />
         </p-iconfield>
       </div>
+      <ng-template tcNativeTableCell="foto" let-row><app-miniatura [idImagen]="row.idImagen" [nombre]="row.nombre" /></ng-template>
       <ng-template tcNativeTableCell="index" let-index="index">
         <span class="cell-text">{{ index + 1 }}</span>
       </ng-template>
@@ -59,6 +60,7 @@
       </ng-template>
       <ng-template tcNativeTableCell="acciones" let-row>
         <div class="flex gap-2 justify-center">
+          <p-button icon="fa-solid fa-eye" severity="secondary" variant="outlined" pTooltip="Ver detalle" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="ver(row)" />
           <p-button
             icon="fa-solid fa-pen"
             severity="info"

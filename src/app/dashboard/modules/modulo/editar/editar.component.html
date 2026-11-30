@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Módulo - Editar"
+  icono="fa-solid fa-table-cells-large"
+  header="Editar módulo"
+  subheader="Pantalla del sistema y su lugar en el menú."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

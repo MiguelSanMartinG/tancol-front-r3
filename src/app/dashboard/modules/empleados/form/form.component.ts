@@ -1,3 +1,4 @@
+import { TelefonoDirective } from '@shared/directive/telefono.directive';
 import { CodigoPostalService } from '@core/services/codigo-postal.service';
 import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
 import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
@@ -63,7 +64,7 @@ const CAMPOS_POR_TAB: Record<TabEmpleado, string[]> = {
   selector: 'app-form',
   templateUrl: './form.component.html',
   styleUrl: './form.component.scss',
-  imports: [CpHintComponent, 
+  imports: [TelefonoDirective, CpHintComponent, 
     MessageErrorComponent,
     ReactiveFormsModule,
     CommonModule,
