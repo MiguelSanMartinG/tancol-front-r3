@@ -2,7 +2,7 @@
   <ng-template pTemplate="header">
     <div class="insumo-dialog__header">
       <div class="insumo-dialog__header-icon"><i class="fa-solid fa-cube"></i></div>
-      <div><h2>Editar insumo</h2><p>Actualiza los datos del insumo en tu inventario.</p></div>
+      <div><h2>{{ soloLectura() ? 'Detalle del insumo' : 'Editar insumo' }}</h2><p>{{ soloLectura() ? 'Consulta los datos del insumo.' : 'Actualiza los datos del insumo en tu inventario.' }}</p></div>
       <button type="button" class="insumo-dialog__close" aria-label="Cerrar" (click)="display = false"><i class="fa-solid fa-xmark"></i></button>
     </div>
   </ng-template>
@@ -45,7 +45,7 @@
         </div>
       </section>
     </div>
-    <div class="insumo-dialog__footer"><span class="insumo-dialog__required"><b>*</b> Campos obligatorios</span><div class="insumo-dialog__actions"><p-button label="Cancelar" [outlined]="true" severity="secondary" (onClick)="display = false" /><p-button label="Actualizar" icon="fa-solid fa-check" type="submit" [disabled]="!puedeGuardar" /></div></div>
+    <div class="insumo-dialog__footer"><span class="insumo-dialog__required"><b>*</b> Campos obligatorios</span><div class="insumo-dialog__actions"><p-button [label]="soloLectura() ? 'Cerrar' : 'Cancelar'" [outlined]="true" severity="secondary" (onClick)="display = false" />@if (!soloLectura()) { <p-button label="Actualizar" icon="fa-solid fa-check" type="submit" [disabled]="!puedeGuardar" /> }</div></div>
   </form>
 </p-dialog>
 

@@ -1,18 +1,14 @@
-<div>
-  <!-- <div>
-    <app-boton-regresar router="../principal" />
-  </div> -->
-  <div>
-    <app-header label="Vehículo - Editar"></app-header>
-  </div>
-
-  <div class="bg-white mt-5 rounded-2xl p-5 form-card">
-    <app-form [formulario]="formulario" #form ></app-form>
-  </div>
-
-  <div class="form-actions">
-    <app-boton-cancelar [route]="['../../']" />
-    <!-- <p-button label="Borrado" severity="secondary" styleClass="!text-2xl !w-96"  (onClick)="submit('BORRADOR')"></p-button> -->
-    <p-button [disabled]="formulario.invalid" icon="pi pi-save" styleClass="form-save-button" label="Actualizar" severity="primary" (onClick)="validarRegistros()"></p-button>
-  </div>
-</div>
+<app-form-pantalla
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
+  icono="fa-solid fa-truck"
+  titulo="Editar vehículo"
+  subtitulo="Actualiza los datos del vehículo."
+  [cancelarRuta]="['../../']"
+  [dirty]="formulario.dirty"
+  [saveDisabled]="formulario.invalid"
+  saveLabel="Actualizar"
+  (guardar)="validarRegistros()"
+>
+  <app-form [formulario]="formulario" #form ></app-form>
+</app-form-pantalla>

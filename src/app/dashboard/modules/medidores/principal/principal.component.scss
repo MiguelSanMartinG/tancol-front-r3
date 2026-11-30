@@ -36,3 +36,9 @@
   min-height: 0;
   height: 100%;
 }
+
+/* Reporte de anomalías: descripción a la izquierda y Exportar arriba a la derecha. */
+.anomalias-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.anomalias-head p { margin: 0; color: var(--tct-6b7280, #6b7280); font-size: 14px; }
+.anomalias-tabla { display: flex; flex-direction: column; height: min(62vh, 560px); min-height: 320px; }
+.anomalias-tabla tc-native-table { flex: 1 1 auto; min-height: 0; height: 100%; }

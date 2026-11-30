@@ -1,23 +1,12 @@
-<div>
-  <!-- <div>
-    <app-boton-regresar router="../principal" />
-  </div> -->
-  <div>
-    <app-header label="Cliente - Crear"></app-header>
-  </div>
-
-  <div class="bg-white mt-5 rounded-2xl p-5 form-card">
-    <app-form [formulario]="formulario"></app-form>
-  </div>
-
-  <!-- <div class="bg-white mt-5 rounded-2xl p-5 form-card">
-    <app-form [formulario]="formulario"></app-form>
-
-  </div> -->
-
-  <div class="form-actions">
-    <app-boton-cancelar [route]="['../']" />
-    <!-- <p-button label="Borrado" severity="secondary" styleClass="!text-2xl !w-96"  (onClick)="submit('BORRADOR')"></p-button> -->
-    <p-button [disabled]="formulario.invalid" icon="pi pi-save" styleClass="form-save-button" label="Guardar" severity="primary" (onClick)="validarRegistros()"></p-button>
-  </div>
-</div>
+<app-form-pantalla
+  icono="fa-solid fa-store"
+  titulo="Nuevo cliente"
+  subtitulo="Agrega los datos del cliente y su información fiscal."
+  [cancelarRuta]="['../']"
+  [dirty]="formulario.dirty"
+  [saveDisabled]="formulario.invalid"
+  saveLabel="Guardar"
+  (guardar)="validarRegistros()"
+>
+  <app-form [formulario]="formulario"></app-form>
+</app-form-pantalla>

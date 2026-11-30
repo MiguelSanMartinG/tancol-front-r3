@@ -1,3 +1,5 @@
+import { constanciaDesdeResponse, constanciaFiscalGrupo, ConstanciaFiscalDto, prepararConstancia } from '@shared/components/constancia-fiscal/constancia-fiscal';
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
@@ -18,7 +20,7 @@ import { forkJoin } from 'rxjs';
   selector: 'app-detalle',
   templateUrl: './detalle.component.html',
   styleUrls: ['./detalle.component.scss'],
-    imports: [BotonRegresarComponent, BotonCancelarComponent, 
+    imports: [FormPantallaComponent, BotonRegresarComponent, BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
       MessageErrorComponent,  
@@ -37,6 +39,7 @@ export class DetalleComponent {
   nombreComercialAnterior = '-';
   razonSocialAnterior = '-';
   formulario = this.fb.group({
+    constanciaFiscal: constanciaFiscalGrupo(),
     nombre: ['', [Validators.required],[]],
     tipoContribuyente: ['', ],
     comentario:[''],
@@ -87,6 +90,7 @@ export class DetalleComponent {
       });
 
       this.formulario.patchValue({
+        constanciaFiscal: constanciaDesdeResponse(resp.constanciaFiscal),
         nombre:resp.nombreComercial,
         tipoContribuyente: resp.tipoContribuyente,
         ruta:resp.rutaAsociada?.id,

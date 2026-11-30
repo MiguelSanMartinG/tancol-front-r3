@@ -1,175 +1,106 @@
-<p-dialog appendTo="body"
+<p-dialog
+  appendTo="body"
   pFocusTrap
-  header="Producto Tancol - Crear"
-  [modal]="true"
   [(visible)]="display"
-  [style]="{ width: '100vw', height: '100vh', maxHeight: '100vh' }"
-  styleClass="tc-dialog-pantalla"
+  [modal]="true"
   [draggable]="false"
+  [closable]="false"
+  [style]="{ width: '100vw', height: '100vh', maxHeight: '100vh' }"
+  styleClass="insumo-dialog tc-dialog-pantalla"
+  [contentStyle]="{ padding: '0' }"
   (onHide)="handleHide()"
 >
-  @if(display){
-  <ng-container *ngTemplateOutlet="appForm"></ng-container>
-  }
-</p-dialog>
-
-<ng-template #appForm>
-  <form
-    class="pt-5 grid grid-cols-12 form-grid"
-    [formGroup]="formulario"
-    (ngSubmit)="submit()"
-  >
-    <div class="col-span-4">
-      <label class="block font-medium">Imagen del producto</label>
-      <label class="block font-medium" for="uploadimageproducto">
-        <div
-          class="w-56 h-56 rounded-xl border-stone-300 border flex justify-center items-center flex-col p-2 gap-2 hover:opacity-70 cursor-pointer relative"
-          pTooltip="Click aquí para subir una imagen"
-        >
-          @if(isUpload){
-          <div>
-            <img [attr.src]="formulario.get('image')?.value?.url" />
-          </div>
-          <div class="flex justify-center items-center absolute w-full h-full">
-            <!-- <i class="fa-solid fa-upload text-5xl text-gray-800"></i> -->
-          </div>
-          }@else{
-          <div>
-            <i class="fa-solid fa-upload text-5xl"></i>
-          </div>
-          <div class="text-center text-xl">Clic aquí para subir la imagen</div>
-          }
-          <input
-            type="file"
-            id="uploadimageproducto"
-            #inputFile
-            class="hidden"
-            (change)="uploadFile($event)"
-          />
-        </div>
-      </label>
+  <ng-template pTemplate="header">
+    <div class="insumo-dialog__header">
+      <div class="insumo-dialog__header-icon"><i class="fa-solid fa-bottle-water"></i></div>
+      <div>
+        <h2>Nuevo producto Tancol</h2>
+        <p>Agrega los datos del producto que vende Tancol.</p>
+      </div>
+      <button type="button" class="insumo-dialog__close" aria-label="Cerrar" (click)="display = false"><i class="fa-solid fa-xmark"></i></button>
     </div>
-    <div class="col-span-8">
-      <div class="grid grid-cols-12 form-grid">
-        <div class="col-span-4">
-          <label class="block font-medium">Nombre <app-span-required/></label>
-          <input
-            type="email"
-            pInputText
-            class="w-full"
-            formControlName="nombre"
-          />
-          <app-message-error
-            [control]="formulario.get('nombre')"
-          ></app-message-error>
+  </ng-template>
+
+  @if (display) {
+  <form id="formCrearProducto" [formGroup]="formulario" (ngSubmit)="submit()">
+    <div class="insumo-dialog__body">
+      <section class="insumo-dialog__image-column">
+        <h3>Imagen del producto</h3>
+        <label class="insumo-upload" for="imagenProductoCrear" (dragover)="onDragOver($event)" (drop)="onDrop($event)">
+          @if (isUpload) {
+            <img class="insumo-upload__preview" [src]="formulario.get('image')?.value?.url" alt="Vista previa del producto" />
+          } @else {
+            <span class="insumo-upload__icon"><i class="fa-solid fa-arrow-up-from-bracket"></i></span>
+            <strong>Arrastra una imagen aquí</strong>
+            <span>o selecciona un archivo</span>
+            <span class="insumo-upload__button">Seleccionar imagen</span>
+          }
+          <input id="imagenProductoCrear" type="file" accept="image/png,image/jpeg" (change)="uploadFile($event)" />
+        </label>
+        <p class="insumo-upload__hint">PNG o JPG · Máximo 5 MB</p>
+      </section>
+
+      <section class="insumo-dialog__details">
+        <div class="insumo-section-title">
+          <span><i class="fa-regular fa-file-lines"></i></span>
+          <h3>Información general</h3>
         </div>
-        <div class="col-span-4">
-          <label class="block font-medium">SKU</label>
-          <input type="email" pInputText class="w-full" formControlName="sku" />
-          <app-message-error
-            [control]="formulario.get('sku')"
-          ></app-message-error>
-        </div>
-                                <div class="col-span-4">
-          <label class="block font-medium">Unidad de medida <app-span-required/></label>
-          <div class="w-full flex gap-3">
-            <p-select
-              [options]="listaUnidadMedidaSeleccionar()"
-              formControlName="unidadMedida"
-              optionLabel="label"
-              optionValue="value"
-              [filter]="true"
-              placeholder="Selecciona una unidad de medida"
-              emptyMessage="No se encontraron resultados"
-              class="w-full"
-            />
+
+        <div class="insumo-fields">
+          <div class="insumo-field insumo-field--full">
+            <label for="nombreProductoCrear">Nombre del producto <app-span-required /></label>
+            <input id="nombreProductoCrear" pInputText formControlName="nombre" placeholder="Ej. Garrafón 20 L" />
+            <app-message-error [control]="formulario.get('nombre')" />
           </div>
-          <app-message-error
-            [control]="formulario.get('alias')"
-          ></app-message-error>
-        </div>
-        <div class="col-span-2">
-          <label class="block font-medium">Alias</label>
-          <input
-            type="email"
-            pInputText
-            class="w-full"
-            formControlName="alias"
-          />
-          <app-message-error
-            [control]="formulario.get('alias')"
-          ></app-message-error>
-        </div>
-        <div class="col-span-2">
-          <label class="block font-medium">Presentación</label>
-          <input type="number" pInputText class="w-full" formControlName="presentacion" />
-          <app-message-error
-            [control]="formulario.get('presentacion')"
-          ></app-message-error>
-        </div>
-        <div class="col-span-2">
-          <label class="block font-medium"> Precio base</label>
-          <div class="money-input">
-            <span class="money-prefix">$</span>
-            <input
-              type="email"
-              pInputText
-              class="money-field"
-              formControlName="precio"
-            />
+
+          <div class="insumo-field">
+            <label for="skuProductoCrear">SKU</label>
+            <input id="skuProductoCrear" pInputText formControlName="sku" placeholder="Ej. TAN-020" />
           </div>
-          <app-message-error
-            [control]="formulario.get('precio')"
-          ></app-message-error>
-        </div>
-        <div class="col-span-6">
-          <label class="block font-medium">Categoría de producto <app-span-required/></label>
-          <div class="w-full flex gap-3">
-            <p-select
-              [options]="listaCategoriaProductoSelecccionar()"
-              formControlName="categoriaProducto"
-              optionLabel="label"
-              optionValue="value"
-              [filter]="true"
-              placeholder="Selecciona una categoría"
-              emptyMessage="No se encontraron resultados"
-              class="w-full"
-            />
-            <!-- <div>
-              <p-button
-                icon="fa-solid fa-plus"
-                variant="outlined"
-                (onClick)="registrarCategoriaProducto.display = true"
-                pTooltip="Agregar"
-              />
-            </div> -->
+          <div class="insumo-field">
+            <label for="unidadProductoCrear">Unidad de medida <app-span-required /></label>
+            <p-select inputId="unidadProductoCrear" [options]="listaUnidadMedidaSeleccionar()" formControlName="unidadMedida" optionLabel="label" optionValue="value" [filter]="true" placeholder="Seleccionar unidad" emptyMessage="No se encontraron resultados" appendTo="body" class="w-full" />
+            <app-message-error [control]="formulario.get('unidadMedida')" />
           </div>
-          <app-message-error
-            [control]="formulario.get('categoriaProducto')"
-          ></app-message-error>
+
+          <div class="insumo-field">
+            <label for="aliasProductoCrear">Alias</label>
+            <input id="aliasProductoCrear" pInputText formControlName="alias" placeholder="Nombre alternativo" />
+          </div>
+          <div class="insumo-field">
+            <label for="categoriaProductoCrear">Categoría de producto <app-span-required /></label>
+            <p-select inputId="categoriaProductoCrear" [options]="listaCategoriaProductoSelecccionar()" formControlName="categoriaProducto" optionLabel="label" optionValue="value" [filter]="true" placeholder="Seleccionar categoría" emptyMessage="No se encontraron resultados" appendTo="body" class="w-full" />
+            <app-message-error [control]="formulario.get('categoriaProducto')" />
+          </div>
+
+          <div class="insumo-field">
+            <label for="presentacionProductoCrear">Presentación</label>
+            <input id="presentacionProductoCrear" type="number" min="0" pInputText formControlName="presentacion" placeholder="Ej. 20" />
+            <app-message-error [control]="formulario.get('presentacion')" />
+          </div>
+          <div class="insumo-field">
+            <label for="precioProductoCrear">Precio base</label>
+            <div class="money-input">
+              <span class="money-prefix">$</span>
+              <input id="precioProductoCrear" type="number" min="0" step="0.01" pInputText class="money-field" formControlName="precio" placeholder="0.00" />
+            </div>
+            <app-message-error [control]="formulario.get('precio')" />
+          </div>
+
+          <div class="insumo-field insumo-field--full">
+            <label for="descripcionProductoCrear">Descripción</label>
+            <textarea id="descripcionProductoCrear" pTextarea formControlName="descripcion" rows="3" placeholder="Añade detalles del producto..."></textarea>
+          </div>
         </div>
-        <div class="col-span-12">
-          <label class="block font-medium">Descripción</label>
-          <textarea
-            type="email"
-            pTextarea
-            class="w-full"
-            rows="5"
-            cols="30"
-            formControlName="descripcion"
-          >
-          </textarea>
-          <app-message-error
-            [control]="formulario.get('descripcion')"
-          ></app-message-error>
-        </div>
+      </section>
+    </div>
+    <div class="insumo-dialog__footer">
+      <span class="insumo-dialog__required"><b>*</b> Campos obligatorios</span>
+      <div class="insumo-dialog__actions">
+        <app-boton-cancelar [confirm]="formulario.dirty" (exit)="display = false" />
+        <p-button label="Crear producto" icon="fa-solid fa-check" type="submit" [disabled]="!formulario.valid" />
       </div>
     </div>
-    <div class="col-span-12 form-actions">
-      <app-boton-cancelar [confirm]="formulario.dirty" (exit)="display = false" />
-      <p-button label="Guardar" icon="pi pi-save" styleClass="form-save-button" type="submit" [disabled]="!formulario.valid" />
-    </div>
   </form>
-</ng-template>
-<!-- <app-registrar-categoria-producto #registrarCategoriaProducto></app-registrar-categoria-producto> -->
-
+  }
+</p-dialog>

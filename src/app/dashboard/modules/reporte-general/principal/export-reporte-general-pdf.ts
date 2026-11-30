@@ -1,6 +1,16 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
+  aplicarFormatoTancol,
+  cargarLogoTancol,
+  DatosPdfTancol,
+  dibujarDescargaTancol,
+  abrirPdfTancol,
+  PDF_BOTTOM,
+  PDF_COLOR,
+  PDF_TOP,
+} from '@shared/utils/pdf-tancol';
+import {
   ReporteGeneralCorridasResponse,
   ReporteGeneralTipo,
 } from '../services/reporte-general.service';
@@ -110,26 +120,14 @@ function placeSignatureBlock(doc: jsPDF, userName: string, contentEndY: number):
 
   if (signatureY + 14 > pageHeight - 16) {
     doc.addPage();
-    drawSignatureBlock(doc, userName, 18);
-    return 32;
+    drawSignatureBlock(doc, userName, PDF_TOP + 8);
+    return PDF_TOP + 22;
   }
 
   drawSignatureBlock(doc, userName, signatureY);
   return signatureY + 14;
 }
 
-function drawPageNumbers(doc: jsPDF): void {
-  const totalPages = doc.getNumberOfPages();
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-
-  for (let page = 1; page <= totalPages; page += 1) {
-    doc.setPage(page);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.text(`Página ${page} de ${totalPages}`, pageWidth - 14, pageHeight - 8, { align: 'right' });
-  }
-}
 
 interface PdfSeccion {
   label: string;
@@ -176,28 +174,31 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
   const fechaInicio = formatDate(data.fechaInicio ?? null);
   const fechaFin = formatDate(data.fechaFin ?? null);
   const tabsToExport = data.tabs.filter((tab) => tieneDatos(data.reportes[tab.value]));
+  const datosPdf: DatosPdfTancol = {
+    titulo: 'Reporte General',
+    subtitulo: `Rango: ${fechaInicio} - ${fechaFin}`,
+    logo: await cargarLogoTancol(),
+    usuario: usuarioExporta,
+    fecha: generatedAt,
+  };
 
   if (!tabsToExport.length) {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.text('Reporte General', margin, 18);
+    const yVacio = dibujarDescargaTancol(doc, datosPdf) + 6;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
-    doc.text(`Rango: ${fechaInicio} - ${fechaFin}`, margin, 26);
-    doc.text(`Generado: ${formatDateTime(generatedAt)}`, margin, 32);
-    doc.text('No hay datos para exportar.', margin, 46);
-    placeSignatureBlock(doc, usuarioExporta, 46);
-    drawPageNumbers(doc);
-    window.open(URL.createObjectURL(doc.output('blob')), '_blank');
+    doc.text('No hay datos para exportar.', margin, yVacio);
+    placeSignatureBlock(doc, usuarioExporta, yVacio);
+    aplicarFormatoTancol(doc, datosPdf);
+    abrirPdfTancol(doc, 'Reporte General', generatedAt);
     return;
   }
 
-  let nextReportY = 14;
+  let nextReportY = dibujarDescargaTancol(doc, datosPdf) + 4;
 
   tabsToExport.forEach((tab) => {
     if (nextReportY + 20 > pageHeight - 16) {
       doc.addPage();
-      nextReportY = 14;
+      nextReportY = PDF_TOP + 4;
     }
 
     const report = data.reportes[tab.value] ?? {
@@ -208,7 +209,9 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
     };
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
+    doc.setTextColor(...PDF_COLOR.celesteOscuro);
     doc.text(`Reporte General - ${tab.label}`, margin, nextReportY);
+    doc.setTextColor(...PDF_COLOR.texto);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
@@ -236,14 +239,14 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
         );
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(9);
-        doc.setTextColor(220, 38, 38);
+        doc.setTextColor(...PDF_COLOR.celesteOscuro);
         doc.text(seccion.label, margin, startY);
         if (seccion.abreviatura) {
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(8);
           doc.text(seccion.abreviatura, margin, startY + 4);
         }
-        doc.setTextColor(0, 0, 0);
+        doc.setTextColor(...PDF_COLOR.texto);
 
         const encabezadoCredito = [
           'Empleado',
@@ -261,7 +264,7 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
 
         autoTable(doc, {
           startY: startY + (seccion.abreviatura ? 7 : 3),
-          margin: { left: margin, right: margin },
+          margin: { left: margin, right: margin, top: PDF_TOP, bottom: PDF_BOTTOM },
           tableWidth: pageWidth - margin * 2,
           head: [encabezadoCredito],
           body: bodyCredito,
@@ -272,11 +275,11 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
             valign: 'middle',
             halign: 'center',
             lineWidth: 0.1,
-            lineColor: [203, 213, 225],
+            lineColor: PDF_COLOR.borde,
           },
           headStyles: {
-            fillColor: [0, 175, 230],
-            textColor: 255,
+            fillColor: PDF_COLOR.verdeAgua,
+            textColor: PDF_COLOR.texto,
             fontStyle: 'bold',
             fontSize: tableLayoutCredito.headFontSize,
             cellPadding: tableLayoutCredito.cellPadding,
@@ -294,15 +297,15 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
             )),
           ]],
           footStyles: {
-            fillColor: [226, 232, 240],
-            textColor: 15,
+            fillColor: PDF_COLOR.fondo,
+            textColor: PDF_COLOR.marino,
             fontStyle: 'bold',
             fontSize: tableLayoutCredito.bodyFontSize,
             cellPadding: tableLayoutCredito.cellPadding,
             overflow: 'hidden',
           },
           columnStyles: buildColumnStyles(pageWidth, encabezadoCredito.length),
-          alternateRowStyles: { fillColor: [248, 250, 252] },
+          alternateRowStyles: { fillColor: PDF_COLOR.alterna },
         });
 
         startY = (doc as any).lastAutoTable?.finalY + 7;
@@ -322,13 +325,13 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
-      doc.setTextColor(220, 38, 38);
+      doc.setTextColor(...PDF_COLOR.celesteOscuro);
       doc.text(`Totalizador ${tab.label}`, margin, startY);
-      doc.setTextColor(0, 0, 0);
+      doc.setTextColor(...PDF_COLOR.texto);
 
       autoTable(doc, {
         startY: startY + 3,
-        margin: { left: margin, right: margin },
+        margin: { left: margin, right: margin, top: PDF_TOP, bottom: PDF_BOTTOM },
         tableWidth: pageWidth - margin * 2,
         head: [['Sección', 'Total']],
         body: totalesCredito.map((seccion) => [seccion.label, formatCurrency(seccion.total)]),
@@ -338,14 +341,14 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
           cellPadding: 1.5,
           halign: 'center',
           lineWidth: 0.1,
-          lineColor: [203, 213, 225],
+          lineColor: PDF_COLOR.borde,
         },
         columnStyles: {
           0: { halign: 'left', cellWidth: 90 },
           1: { halign: 'center' },
         },
-        headStyles: { fillColor: [0, 175, 230], textColor: 255, fontStyle: 'bold' },
-        footStyles: { fillColor: [226, 232, 240], textColor: 15, fontStyle: 'bold' },
+        headStyles: { fillColor: PDF_COLOR.verdeAgua, textColor: PDF_COLOR.texto, fontStyle: 'bold' },
+        footStyles: { fillColor: PDF_COLOR.fondo, textColor: PDF_COLOR.marino, fontStyle: 'bold' },
       });
 
       const finalYWithTotalizador = (doc as any).lastAutoTable?.finalY ?? startY;
@@ -388,7 +391,7 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
 
     autoTable(doc, {
       startY: nextReportY + 16,
-      margin: { left: margin, right: margin },
+      margin: { left: margin, right: margin, top: PDF_TOP, bottom: PDF_BOTTOM },
       tableWidth: pageWidth - margin * 2,
       head: [encabezado],
       body,
@@ -399,11 +402,11 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
         valign: 'middle',
         halign: 'center',
         lineWidth: 0.1,
-        lineColor: [203, 213, 225],
+        lineColor: PDF_COLOR.borde,
       },
       headStyles: {
-        fillColor: [0, 175, 230],
-        textColor: 255,
+        fillColor: PDF_COLOR.verdeAgua,
+        textColor: PDF_COLOR.texto,
         fontStyle: 'bold',
         fontSize: tableLayout.headFontSize,
         cellPadding: tableLayout.cellPadding,
@@ -420,8 +423,8 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
         formatCurrency(report.granTotal),
       ]],
       footStyles: {
-        fillColor: [226, 232, 240],
-        textColor: 15,
+        fillColor: PDF_COLOR.fondo,
+        textColor: PDF_COLOR.marino,
         fontStyle: 'bold',
         fontSize: tableLayout.bodyFontSize,
         cellPadding: tableLayout.cellPadding,
@@ -429,7 +432,7 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
       },
       columnStyles,
       alternateRowStyles: {
-        fillColor: [248, 250, 252],
+        fillColor: PDF_COLOR.alterna,
       },
       didParseCell: (cellData) => {
         if (cellData.section === 'head' && cellData.column.index > 0) {
@@ -453,6 +456,6 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
     nextReportY = placeSignatureBlock(doc, usuarioExporta, finalY);
   });
 
-  drawPageNumbers(doc);
-  window.open(URL.createObjectURL(doc.output('blob')), '_blank');
+  aplicarFormatoTancol(doc, datosPdf);
+  abrirPdfTancol(doc, 'Reporte General', generatedAt);
 }

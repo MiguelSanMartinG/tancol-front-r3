@@ -1,6 +1,9 @@
+import { ConstanciaFiscalDto } from '@shared/components/constancia-fiscal/constancia-fiscal';
 import { ChoferBase, ProductoBase, VehiculosBase } from "../../rutas/services/rutas.response";
 
 export interface ClienteResponse {
+    /** Constancia de situación fiscal (opcional, Buzón 15). */
+    constanciaFiscal?: ConstanciaFiscalDto | null;
   id: string;
   nombreComercial: string;
     noCliente: number;

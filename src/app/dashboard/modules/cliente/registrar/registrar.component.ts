@@ -1,3 +1,7 @@
+import { switchMap } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { constanciaDesdeResponse, constanciaFiscalGrupo, ConstanciaFiscalDto, prepararConstancia } from '@shared/components/constancia-fiscal/constancia-fiscal';
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
@@ -14,7 +18,7 @@ import { ClienteDTO } from '../services/cliente.dto';
 
 @Component({
   selector: 'app-registrar',
-  imports: [BotonCancelarComponent, 
+  imports: [FormPantallaComponent, BotonCancelarComponent, 
     AppPrimengModule, 
     ReactiveFormsModule, 
     MessageErrorComponent,  
@@ -28,12 +32,14 @@ import { ClienteDTO } from '../services/cliente.dto';
   styleUrl: './registrar.component.scss',
 })
 export class RegistrarComponent {
+  private readonly httpConstancia = inject(HttpClient);
   ClienteApiService = inject(ClienteApiService);
   fb = inject(FormBuilder);
     router = inject(Router);
     route = inject(ActivatedRoute);
   
   formulario = this.fb.group({
+    constanciaFiscal: constanciaFiscalGrupo(),
     nombre: ['', [Validators.required],[]],
     tipoContribuyente: ['', []],
     comentario:[''],
@@ -103,7 +109,8 @@ export class RegistrarComponent {
       }
     }
 
-    this.ClienteApiService.create(request)
+    prepararConstancia(this.httpConstancia, 'cliente', this.formulario.controls.constanciaFiscal)
+      .pipe(switchMap((constanciaFiscal) => this.ClienteApiService.create({ ...request, constanciaFiscal })))
       .subscribe((resp) => {
         console.log(resp);
         // this.display = false;

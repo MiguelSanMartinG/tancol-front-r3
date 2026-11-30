@@ -1,3 +1,4 @@
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,8 +16,10 @@ import { EquipoApiService } from '../services/equipo.api.service';
 import { EquipoDto } from '../services/equipo.dto';
 import { EquipoResponse } from '../services/equipo.response';
 
-@Component({ selector: 'app-equipo-editar', templateUrl: './editar.component.html', styleUrl: './editar.component.scss', imports: [ImagePickerComponent, BotonCancelarComponent, AppPrimengModule, ReactiveFormsModule, AppSharedModule, HeaderComponent, MessageErrorComponent] })
+@Component({ selector: 'app-equipo-editar', templateUrl: './editar.component.html', styleUrl: './editar.component.scss', imports: [FormPantallaComponent, ImagePickerComponent, BotonCancelarComponent, AppPrimengModule, ReactiveFormsModule, AppSharedModule, HeaderComponent, MessageErrorComponent] })
 export class EquipoEditarComponent implements OnInit {
+  /** Abierto desde «Ver detalle» (ruta detalle/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   api = inject(EquipoApiService); tipoApi = inject(TipoEquipoApiService); uploadApi = inject(UploadFileApiService); fb = inject(FormBuilder); router = inject(Router); route = inject(ActivatedRoute); messageService = inject(MessageService);
   tipos: any[] = []; archivo: File | null = null; id = '';
   clienteAsignado: EquipoResponse['clienteAsignado'] = null;

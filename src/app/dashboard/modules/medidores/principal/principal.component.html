@@ -5,6 +5,7 @@
   </div>
   <div class="catalog-table">
     <tc-native-table
+      #tablaMedidores
       storageKey="medidores-v1"
       [rowHeight]="52"
       [columns]="columns"
@@ -26,6 +27,7 @@
         <p-button label="Capturar medición" severity="contrast" (onClick)="openCapturaMedicionDialog()" />
         <p-button label="Ver árbol" severity="secondary" icon="pi pi-sitemap" (onClick)="displayArbol()" />
         <p-button label="Reporte anomalías" severity="warn" (onClick)="openAnomaliasDialog()" />
+        <p-button label="Flujo de volumen" icon="pi pi-chart-bar" severity="info" [outlined]="true" (onClick)="showFlujoDialog = true" />
         <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="page.clearQuery()" />
         <p-iconfield iconPosition="left">
           <p-inputicon><i class="pi pi-search"></i></p-inputicon>
@@ -37,10 +39,15 @@
         <span class="flex min-w-0 items-center gap-1.5">
           <span class="cell-text">{{ row.nombre }}</span>
           @if (row.reemplazadoPor) {
-            <span
-              class="shrink-0 rounded-full bg-slate-200 px-2 py-px text-[11px] font-medium text-slate-600 whitespace-nowrap"
-              [title]="'Reemplazado por ' + row.reemplazadoPor.nombre"
-            >Reemplazado</span>
+            <i
+              class="fa-solid fa-arrows-rotate shrink-0 text-slate-500"
+              role="img"
+              [attr.aria-label]="'Medidor reemplazado por ' + row.reemplazadoPor.nombre"
+              [pTooltip]="'Medidor reemplazado · lo reemplazó ' + row.reemplazadoPor.nombre"
+              tooltipPosition="top"
+              appendTo="body"
+              tooltipStyleClass="tancol-tooltip"
+            ></i>
           }
         </span>
       </ng-template>
@@ -57,6 +64,7 @@
       <ng-template tcNativeTableCell="updatedAt" let-row><span class="cell-text">{{ row.updatedAt | datetime }}</span></ng-template>
       <ng-template tcNativeTableCell="acciones" let-row>
         <div class="flex gap-2 justify-center">
+          <p-button icon="fa-solid fa-eye" severity="secondary" variant="outlined" pTooltip="Ver detalle" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="ver(row)" />
           <p-button icon="fa-solid fa-pen" severity="info" variant="outlined" pTooltip="Editar" (onClick)="displayUpdate(row)" appendTo="body" tooltipStyleClass="tancol-tooltip" />
           <p-button icon="fa-solid fa-book" severity="help" variant="outlined" pTooltip="Bitácora" (onClick)="displayBitacora(row)" appendTo="body" tooltipStyleClass="tancol-tooltip" />
           <p-button icon="fa-solid fa-diagram-project" severity="secondary" variant="outlined" pTooltip="Agregar medidores" (onClick)="displayHijos(row)" appendTo="body" tooltipStyleClass="tancol-tooltip" />
@@ -173,59 +181,62 @@
   header="Reporte de anomalías de medición"
   [(visible)]="showAnomaliasDialog"
   [modal]="true"
-  [style]="{ width: '62rem', maxWidth: '98vw' }"
+  appendTo="body"
+  [style]="{ width: '72rem', maxWidth: '98vw' }"
   [breakpoints]="{ '1200px': '95vw', '640px': '98vw' }"
   [draggable]="false"
   [resizable]="false"
   (onHide)="closeAnomaliasDialog()"
 >
-  <div class="mb-4 text-sm text-gray-500">
-    Se reportan los medidores padre cuya lectura no coincide con la suma de sus medidores hijos.
+  <div class="anomalias-head">
+    <p>Se reportan los medidores padre cuya lectura no coincide con la suma de sus medidores hijos.</p>
+    <p-button label="Exportar" icon="pi pi-file-excel" severity="success" [outlined]="true" [disabled]="!reporteAnomalias().length" (onClick)="exportAnomaliasExcel()" />
   </div>
 
-  <ng-container *ngIf="reporteAnomalias().length > 0; else withoutAnomalias">
-    <p-table
-      [value]="reporteAnomalias()"
-      [paginator]="true"
-      [rows]="10"
-      [rowsPerPageOptions]="[5, 10, 20]"
-      paginatorDropdownAppendTo="body"
-    >
-      <ng-template #header>
-        <tr>
-          <th class="!font-bold !text-left">Medidor padre</th>
-          <th class="!font-bold !text-left"># Hijos</th>
-          <th class="!font-bold !text-left">Medición padre (LTS)</th>
-          <th class="!font-bold !text-left">Suma hijos (LTS)</th>
-          <th class="!font-bold !text-left">Diferencia (LTS)</th>
-        </tr>
-      </ng-template>
-      <ng-template #body let-item>
-        <tr>
-          <td class="!text-left">{{ item.nombrePadre }}</td>
-          <td class="!text-left">{{ item.totalHijos }}</td>
-          <td class="!text-left">{{ item.medicionPadre }}</td>
-          <td class="!text-left">{{ item.sumaMedidoresHijos }}</td>
-          <td class="!text-left" [ngClass]="item.diferencia > 0 ? 'text-orange-600' : 'text-red-600'">
-            {{ item.diferencia }}
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </ng-container>
-
-  <ng-template #withoutAnomalias>
-    <div class="text-center py-8">
-      <p class="text-base font-medium text-green-700">No se detectaron anomalías.</p>
-      <p class="text-sm text-gray-500 mt-2">La medición de los padres coincide con la suma de sus hijos.</p>
+  @if (showAnomaliasDialog) {
+    <div class="anomalias-tabla">
+      <tc-native-table
+        #tablaAnomalias
+        storageKey="medidores-anomalias-v1"
+        [columns]="anomaliasColumns"
+        [rows]="anomaliasPage.rows()"
+        [total]="anomaliasPage.total()"
+        [loading]="anomaliasPage.loading()"
+        [pageSize]="anomaliasPage.pageSize()"
+        [sort]="anomaliasPage.sort()"
+        [filters]="anomaliasPage.filters()"
+        [selectedIndex]="anomaliasPage.selectedIndex()"
+        (sortChange)="anomaliasPage.onSort($event)"
+        (filtersChange)="anomaliasPage.onFilters($event)"
+        (pageSizeChange)="anomaliasPage.onPageSize($event)"
+        (visibleRangeChange)="anomaliasPage.onVisibleRange($event)"
+        (selectedIndexChange)="anomaliasPage.selectedIndex.set($event)"
+      >
+        <ng-template tcNativeTableCell="nombrePadre" let-row><span class="cell-text">{{ row.nombrePadre }}</span></ng-template>
+        <ng-template tcNativeTableCell="totalHijos" let-row><span class="cell-text">{{ row.totalHijos }}</span></ng-template>
+        <ng-template tcNativeTableCell="medicionPadre" let-row><span class="cell-text">{{ row.medicionPadre | number }}</span></ng-template>
+        <ng-template tcNativeTableCell="sumaMedidoresHijos" let-row><span class="cell-text">{{ row.sumaMedidoresHijos | number }}</span></ng-template>
+        <ng-template tcNativeTableCell="diferencia" let-row>
+          <span class="cell-text font-semibold" [class.text-orange-600]="row.diferencia > 0" [class.text-red-600]="row.diferencia <= 0">{{ row.diferencia | number }}</span>
+        </ng-template>
+        <ng-template tcNativeTableEmpty>
+          <span class="text-green-700 font-medium">No se detectaron anomalías: la medición de los padres coincide con la suma de sus hijos.</span>
+        </ng-template>
+      </tc-native-table>
     </div>
-  </ng-template>
-
-  <ng-template pTemplate="footer">
-    <div class="flex justify-end gap-2">
-      <p-button label="Exportar Excel" severity="success" [outlined]="true" (onClick)="exportAnomaliasExcel()" />
-      <p-button label="Cerrar" [outlined]="true" (onClick)="closeAnomaliasDialog()" />
-    </div>
-  </ng-template>
+  }
+</p-dialog>
+<p-dialog
+  header="Flujo de volumen registrado"
+  [(visible)]="showFlujoDialog"
+  [modal]="true"
+  appendTo="body"
+  [style]="{ width: '72rem', maxWidth: '98vw' }"
+  [draggable]="false"
+  [resizable]="false"
+>
+  @if (showFlujoDialog) {
+    <app-flujo-volumen [medidores]="medidorApi.listAll()" />
+  }
 </p-dialog>
 <app-eliminar-medidor (deleted)="onMedidorDeleted()"></app-eliminar-medidor>

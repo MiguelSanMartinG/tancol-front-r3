@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Concepto de venta - Editar"
+  icono="fa-solid fa-receipt"
+  header="Editar concepto de venta"
+  subheader="Concepto que se usa al registrar ventas."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

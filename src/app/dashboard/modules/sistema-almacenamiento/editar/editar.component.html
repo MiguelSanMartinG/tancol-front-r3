@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Sistema de almacenamiento - Editar"
+  icono="fa-solid fa-boxes-stacked"
+  header="Editar sistema de almacenamiento"
+  subheader="Dónde se guarda el agua (cisterna, tinaco…)."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

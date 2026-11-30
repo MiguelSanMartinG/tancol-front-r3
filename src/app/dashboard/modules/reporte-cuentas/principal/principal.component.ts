@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -167,7 +168,7 @@ export class PrincipalComponent implements OnInit {
     this.buscar();
   }
 
-  exportar(): void {
+  exportar(formato: FormatoExportacion = 'excel'): void {
     if (!this.listaRegistros.length) return;
     const exportRows = this.listaRegistros.map((item) => ({
       ...item,
@@ -177,7 +178,7 @@ export class PrincipalComponent implements OnInit {
       cuentaA: this.formatMoney(item.cuentaA),
       cuentaB: this.formatMoney(item.cuentaB),
     }));
-    ExcelExportService.exportAsExcelFile(exportRows, this.configurationExport.columns, this.configurationExport.titleDownload);
+    void exportarTabla(formato, 'Reporte de Cuentas', exportRows, this.configurationExport.columns, this.configurationExport.titleDownload);
   }
 
   getTipoPagoLabel(value: string | null | undefined): string {

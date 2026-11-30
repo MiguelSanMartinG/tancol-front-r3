@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -73,7 +74,7 @@ export class PrincipalComponent implements OnInit {
     this.busquedaRealizada = false;
   }
 
-  exportar(): void {
+  exportar(formato: FormatoExportacion = 'excel'): void {
     if (!this.filas.length) return;
     const columns: ExportColumn[] = [
       { header: 'Empleado', key: 'empleadoNombre', width: 30 },
@@ -90,7 +91,7 @@ export class PrincipalComponent implements OnInit {
       alcanceObjetivo: fila.alcanceObjetivo ?? 0,
       comisionSugerida: fila.comisionSugerida ?? 0,
     }));
-    ExcelExportService.exportAsExcelFile(filasExportacion, columns, 'reporte-ventas-empleados-metas');
+    void exportarTabla(formato, 'Reporte Ventas contra Metas', filasExportacion, columns, 'reporte-ventas-empleados-metas');
   }
 
   formatoCantidad(value: number | null): string {

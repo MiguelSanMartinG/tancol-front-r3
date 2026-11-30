@@ -1,3 +1,9 @@
+import { ConstanciaFiscalComponent } from '@shared/components/constancia-fiscal/constancia-fiscal.component';
+import { switchMap } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { constanciaDesdeResponse, constanciaFiscalGrupo, ConstanciaFiscalDto, prepararConstancia } from '@shared/components/constancia-fiscal/constancia-fiscal';
+import { TelefonoDirective } from '@shared/directive/telefono.directive';
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { CodigoPostalService } from '@core/services/codigo-postal.service';
 import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
 import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
@@ -24,7 +30,7 @@ import { CommonService } from '@shared/services/common.service';
 
 @Component({
   selector: 'app-editar',
-  imports: [CpHintComponent, BotonCancelarComponent, 
+  imports: [ConstanciaFiscalComponent, TelefonoDirective, FormPantallaComponent, CpHintComponent, BotonCancelarComponent, 
     AppPrimengModule, 
     ReactiveFormsModule, 
     MessageErrorComponent,  
@@ -36,6 +42,9 @@ import { CommonService } from '@shared/services/common.service';
   styleUrl: './editar.component.scss',
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle» (ruta detalle/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+  private readonly httpConstancia = inject(HttpClient);
   /** Sugerencias a partir del código postal (catálogo SEPOMEX). */
   cpAuto: AutollenadoCodigoPostal | null = null;
   private readonly codigoPostalService = inject(CodigoPostalService);
@@ -46,8 +55,8 @@ export class EditarComponent {
   readonly tab = signal<string>('general');
   readonly tabs: TabFormulario[] = [
     { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombreComercial', 'idsTipoProveedor', 'condicionPago', 'correo', 'telefono'] },
-    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: ['tipoContribuyente', 'razonSocial', 'rfc'] },
-    { id: 'domicilio', label: 'Domicilio fiscal', icono: 'pi pi-map-marker', campos: CAMPOS_DOMICILIO_FISCAL },
+    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: [...['tipoContribuyente', 'razonSocial', 'rfc'], ...CAMPOS_DOMICILIO_FISCAL] },
+    { id: 'documentos', label: 'Documentos', icono: 'pi pi-file-pdf', campos: ['constanciaFiscal'] },
   ];
 
   tabIncompleta(campos: string[]): boolean {
@@ -60,6 +69,7 @@ export class EditarComponent {
 
   fb = inject(FormBuilder);
   formulario = this.fb.group({
+    constanciaFiscal: constanciaFiscalGrupo(),
     id:[''],
     nombreComercial: ['', [Validators.required]],
     // nombreComercial: ['', [Validators.required],[alreadyTaken(this.proveedorApiService,'?nombreComercial=')]],
@@ -120,6 +130,7 @@ export class EditarComponent {
       console.log(resp);
 
       this.formulario.patchValue({
+        constanciaFiscal: constanciaDesdeResponse(resp.constanciaFiscal),
         nombreComercial:resp.nombreComercial,
         idsTipoProveedor: resp.tiposProveedor?.map(tipo => tipo.id) ?? (resp.idTipoProveedor ? [resp.idTipoProveedor] : []),
         condicionPago:resp.condicionPago?.toUpperCase(),
@@ -198,7 +209,8 @@ export class EditarComponent {
 
     }
 
-    this.proveedorApiService.update(request,this.formulario.getRawValue().id as string).subscribe((resp)=>{
+    prepararConstancia(this.httpConstancia, 'proveedor', this.formulario.controls.constanciaFiscal)
+      .pipe(switchMap((constanciaFiscal) => this.proveedorApiService.update({ ...request, constanciaFiscal },this.formulario.getRawValue().id as string))).subscribe((resp)=>{
       console.log(resp);
         this.formulario.reset();
         this.router.navigate(['../../'], { relativeTo: this.route });

@@ -57,7 +57,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, filter: { type: 'select', options: ESTADO }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 120, minWidth: 112, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 164, minWidth: 156, sortable: false, tooltip: false, align: 'center' },
   ];
 
   /** Última lista recibida del servidor; los diálogos de registrar/editar/eliminar cambian `listAll` y se recarga. */
@@ -100,6 +100,14 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   displayUpdate(item: TipoImpuestoResponseDto): void {
+    this.editarComponent.soloLectura.set(false);
+    this.editarComponent.itemDto.set({ ...item });
+    this.editarComponent.display = true;
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(item: TipoImpuestoResponseDto): void {
+    this.editarComponent.soloLectura.set(true);
     this.editarComponent.itemDto.set({ ...item });
     this.editarComponent.display = true;
   }

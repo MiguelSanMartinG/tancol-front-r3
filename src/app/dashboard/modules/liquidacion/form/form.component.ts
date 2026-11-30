@@ -1,3 +1,4 @@
+import { cargarLogoTancol } from '@shared/utils/pdf-tancol';
 import { CommonModule } from '@angular/common';
 import { Component, Input, Output, EventEmitter, OnInit, ViewChild, inject, AfterViewInit, OnChanges, SimpleChanges, ChangeDetectorRef, Signal, computed } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, Validators } from '@angular/forms';
@@ -116,7 +117,8 @@ export class FormComponent implements OnInit, AfterViewInit, OnChanges {
   async generarliquidacionPdf() {
     const jsPDF = (await import('jspdf')).default;
     const doc = new jsPDF();
-    const logoDataUrl = await this.loadLogoDataUrl();
+    // Logo de letras blancas para la franja azul marino del formato Tancol.
+    const logoDataUrl = await cargarLogoTancol();
     exportLiquidacionPdf(doc, {
       formulario: this.formulario?.getRawValue?.() || {},
       listadoChoferes: this.listadoChoferes || [],

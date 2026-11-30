@@ -1,6 +1,8 @@
+@use '../../producto/registrar/registrar.component.scss';
+
 .money-input {
   position: relative;
-  width: 7rem;
+  width: 100%;
 }
 
 .money-prefix {

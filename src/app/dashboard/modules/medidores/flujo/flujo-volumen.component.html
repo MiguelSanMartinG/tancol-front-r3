@@ -1,0 +1,21 @@
+<div class="flujo">
+  <div class="flujo__barra">
+    <p-selectbutton [options]="periodos" optionLabel="label" optionValue="value" [ngModel]="periodo()" (ngModelChange)="periodo.set($event)" [allowEmpty]="false" />
+    <p-select class="flujo__alcance" [options]="opcionesAlcance()" optionLabel="label" optionValue="value" [ngModel]="alcance()" (ngModelChange)="alcance.set($event)" [filter]="true" filterPlaceholder="Buscar medidor" appendTo="body" />
+    <p-button label="Exportar PDF" icon="pi pi-file-pdf" severity="danger" [outlined]="true" [disabled]="cargando() || error()" (onClick)="exportarPdf()" />
+  </div>
+
+  <div class="flujo__kpis">
+    <div><span>Total del periodo</span><strong>{{ resumen().total | number: '1.0-0' }} L</strong><small>{{ litrosAM3(resumen().total) | number: '1.0-1' }} m³</small></div>
+    <div><span>Promedio por {{ periodo() === 'dia' ? 'día' : periodo() === 'semana' ? 'semana' : periodo() === 'mes' ? 'mes' : 'año' }}</span><strong>{{ resumen().promedio | number: '1.0-0' }} L</strong></div>
+    <div><span>Mayor volumen</span><strong>{{ resumen().maximo ? (resumen().maximo!.total | number: '1.0-0') + ' L' : '—' }}</strong><small>{{ resumen().maximo?.etiqueta ?? '' }}</small></div>
+  </div>
+
+  <div class="flujo__grafica">
+    <div #lienzo class="flujo__lienzo"></div>
+    @if (cargando()) { <div class="flujo__estado"><i class="pi pi-spin pi-spinner"></i> Cargando bitácoras…</div> }
+    @else if (error()) { <div class="flujo__estado">No se pudieron cargar las bitácoras de medición.</div> }
+    @else if (!resumen().total) { <div class="flujo__estado">Sin volumen registrado en este periodo.</div> }
+  </div>
+  <p class="flujo__nota">Volumen = lectura final − lectura inicial de cada bitácora. «Entrada al sistema» suma solo los medidores de origen; sumar todos duplicaría el agua que pasa de un medidor padre a sus hijos.</p>
+</div>

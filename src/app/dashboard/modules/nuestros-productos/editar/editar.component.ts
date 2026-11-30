@@ -1,3 +1,4 @@
+import { environment } from '../../../../../environments/environment';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
 import { Component, computed, effect, EventEmitter, inject, OnInit, Output, Signal, signal, untracked } from '@angular/core';
@@ -28,6 +29,10 @@ import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida
   styleUrl: './editar.component.scss'
 })
 export class EditarComponent implements OnInit  {
+  /** Abierto desde «Ver detalle»: solo consulta. */
+  readonly soloLectura = signal(false);
+  /** Categorías activas de productos Tancol para el selector. */
+  readonly categorias = signal<{ idCategoriaComercial: string; nombre: string }[]>([]);
   @Output() saved = new EventEmitter<void>();
   display = false;
   isUpload = false;
@@ -58,8 +63,13 @@ export class EditarComponent implements OnInit  {
     uploadFileApi = inject(UploadFileApiService);
   
   listaCategoriaProductoSelecccionar: Signal<SelectModel[]> = computed(() => {
-      if(this.categoriaProductoApiService.listAll().length > 0){
-        return this.categoriaProductoApiService.listAll().map((row) => ({
+      // Incluye la categoría guardada aunque esté inactiva, para que no se vea vacía al editar.
+      const actual = this.itemDto()?.categoriaProductoComercial;
+      const lista = actual && !this.categorias().some((c) => c.idCategoriaComercial === actual.idCategoriaComercial)
+        ? [...this.categorias(), actual]
+        : this.categorias();
+      if (lista.length > 0) {
+      return lista.map((row) => ({
           label: row.nombre,
           value: row.idCategoriaComercial,
         }));
@@ -98,7 +108,8 @@ export class EditarComponent implements OnInit  {
             nombre:this.itemDto()!.nombre,
             sku: this.itemDto()!.sku,
             alias: this.itemDto()!.alias,
-            categoriaProducto:categoria?.value ?? '',
+            // Por id: antes se buscaba por nombre en una lista que a veces aún no llegaba y quedaba vacía.
+            categoriaProducto: this.itemDto()!.categoriaProductoComercial?.idCategoriaComercial ?? categoria?.value ?? '',
             descripcion: this.itemDto()!.descripcion,
             precio:this.itemDto()!.precio,
             enabled:this.itemDto()!.enabled,
@@ -107,7 +118,7 @@ export class EditarComponent implements OnInit  {
 
             image: {
               file: null,
-              url: <any> 'https://tancol-backend-production.up.railway.app/api/v1/images/'+this.itemDto()!.idImagen
+              url: <any> (environment.apiUrl + 'images/' + this.itemDto()!.idImagen)
             },
           })
 
@@ -132,7 +143,8 @@ export class EditarComponent implements OnInit  {
   }
   ngOnInit(): void {
     // this.categoriaProductoApiService.getAll().subscribe();
-        this.categoriaProductoApiService.getAllFilter('?enabled=true').subscribe();
+        // La lista se guarda aquí: getAllFilter no actualiza listAll del servicio.
+    this.categoriaProductoApiService.getAllFilter('?enabled=true').subscribe((lista) => this.categorias.set(lista));
 
               this.unidadMedidaApiService.getAll().subscribe();
 
@@ -220,5 +232,15 @@ export class EditarComponent implements OnInit  {
         this.isUpload = true;
       }
     }
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+  }
+
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (file && ['image/png', 'image/jpeg'].includes(file.type)) this.uploadFile({ target: { files: [file] } });
   }
 }

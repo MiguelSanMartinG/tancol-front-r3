@@ -14,6 +14,7 @@ const routes: Routes = [
     path:'actualizar/:id',
     loadComponent: () => import('./editar/editar.component').then(comp => comp.EditarComponent)
   },
+  { path: 'detalle/:id', loadComponent: () => import('./editar/editar.component').then(comp => comp.EditarComponent), data: { soloLectura: true } },
   {
     path: 'metas-ventas/:idEmpleado',
     loadComponent: () => import('../metas-ventas/principal/principal.component').then((comp) => comp.PrincipalComponent),

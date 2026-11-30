@@ -18,6 +18,12 @@ const routes: Routes = [
       loadComponent: () =>
       import('./editar/editar.component').then((comp) => comp.EditarComponent),
       },
+      {
+      path: 'ver/:id',
+      loadComponent: () =>
+      import('./editar/editar.component').then((comp) => comp.EditarComponent),
+      data: { soloLectura: true },
+      },
     ],
   },
   {

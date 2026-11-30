@@ -25,6 +25,8 @@ import { ModuloCreateDto } from '../services/dtos/modulo.create.dto';
   ],
 })
 export class EditarModuloComponent implements OnInit {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   moduloApiService = inject(ModuloApiService);
   fb = inject(FormBuilder);
   router = inject(Router);

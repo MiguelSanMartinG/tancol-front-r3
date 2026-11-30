@@ -35,7 +35,7 @@ export class PrincipalRolComponent implements OnInit, OnDestroy {
   readonly columns: NativeColumn<RolResponseDto>[] = [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'name', label: 'Nombre', field: 'name', width: 320, filter: { type: 'text' }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 160, minWidth: 150, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 204, minWidth: 194, sortable: false, tooltip: false, align: 'center' },
   ];
 
   /** Última lista recibida del servidor; si el servicio cambia `listAll` (p. ej. al eliminar), se recarga. */
@@ -81,5 +81,10 @@ export class PrincipalRolComponent implements OnInit, OnDestroy {
   displayDelete(item: RolResponseDto): void {
     this.eliminarComponent.itemDto.set({ ...item });
     this.eliminarComponent.display = true;
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(item: RolResponseDto): void {
+    this.router.navigate(['ver', item.id], { relativeTo: this.route });
   }
 }

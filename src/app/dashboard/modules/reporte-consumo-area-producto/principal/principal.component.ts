@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { RangoFechasDirective } from '@shared/directive/rango-fechas.directive';
 import { CommonModule } from '@angular/common';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
@@ -131,14 +132,14 @@ export class PrincipalComponent implements OnInit {
     this.totalesPorEmpleado = [];
   }
 
-  exportar() {
+  exportar(formato: FormatoExportacion = 'excel'): void {
     if (!this.filas.length) return;
     const columnas: ExportColumn[] = [
       { header: 'Fecha', key: 'fecha', width: 22 }, { header: 'Empleado', key: 'empleado', width: 28 },
       { header: 'Insumo', key: 'insumo', width: 28 }, { header: 'Cantidad solicitada', key: 'cantidadSolicitada', width: 20 },
       { header: 'Comentario de partida', key: 'comentarioPartida', width: 40 },
     ];
-    ExcelExportService.exportAsExcelFile(this.filas.map((fila) => ({ ...fila, fecha: this.formatearFecha(fila.fecha) })), columnas, 'reporte-consumo-area-producto');
+    void exportarTabla(formato, 'Reporte Consumo por Área y Producto', this.filas.map((fila) => ({ ...fila, fecha: this.formatearFecha(fila.fecha) })), columnas, 'reporte-consumo-area-producto');
   }
 
   formatearFecha(fecha: string): string {

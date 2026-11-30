@@ -1,7 +1,11 @@
 <app-form-dialog
-  header="Almacén - Editar"
+  icono="fa-solid fa-warehouse"
+  header="Editar almacén"
+  subheader="Nombre del almacén y quién es su responsable."
   width="28rem"
   [(visible)]="display"
+  [soloLectura]="soloLectura()"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="!formulario.valid"
   saveLabel="Actualizar"

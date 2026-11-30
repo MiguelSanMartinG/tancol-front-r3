@@ -21,8 +21,10 @@
 
     <div class="grid grid-cols-12 gap-3 mb-4">
       <div class="col-span-12 md:col-span-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
-        <p class="text-xs uppercase tracking-wide text-slate-500">Total de nodos</p>
-        <p class="text-2xl font-semibold text-slate-900 mt-1">{{ totalNodos() }}</p>
+        <p class="text-xs uppercase tracking-wide text-slate-500">Medidores activos</p>
+        <p class="text-2xl font-semibold text-slate-900 mt-1">{{ totalNodos() }}
+          @if (nodosReemplazados()) { <span class="text-sm font-normal text-slate-500">+ {{ nodosReemplazados() }} reemplazado{{ nodosReemplazados() === 1 ? '' : 's' }}</span> }
+        </p>
       </div>
       <div class="col-span-12 md:col-span-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
         <p class="text-xs uppercase tracking-wide text-emerald-700">Con bitácora hoy</p>
@@ -45,11 +47,11 @@
       />
       <p-button icon="pi pi-times" [outlined]="true" pTooltip="Limpiar búsqueda" (onClick)="clearSearch()" />
       <p-button icon="pi pi-search-minus" [outlined]="true" pTooltip="Alejar" (onClick)="zoomOut()" />
-      <p-button icon="pi pi-search-plus" [outlined]="true" pTooltip="Acercar" (onClick)="zoomIn()" />
+      <p-button icon="pi pi-search-plus" [outlined]="true" pTooltip="Acercar (hasta 250 %)" [disabled]="zoomLevel() >= 2.5" (onClick)="zoomIn()" />
       <p-button label="100%" [outlined]="true" pTooltip="Restablecer zoom" (onClick)="resetZoom()" />
       <p-button icon="pi pi-refresh" [outlined]="true" pTooltip="Restablecer vista" (onClick)="resetView()" />
       <span class="ml-auto text-xs text-slate-500">
-        Zoom: {{ (zoomLevel() * 100).toFixed(0) }}% | Vista: {{ (effectiveScale() * 100).toFixed(0) }}%
+        Ctrl + rueda para acercar · Zoom: {{ (zoomLevel() * 100).toFixed(0) }}% | Vista: {{ (effectiveScale() * 100).toFixed(0) }}%
       </span>
     </div>
 
@@ -67,13 +69,22 @@
     <ng-container *ngIf="arbolMedidores().length > 0; else noTreeData">
       <div
         #diagramViewport
-        class="h-[72vh] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 select-none"
+        class="relative h-[72vh] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 select-none"
         [ngClass]="isPanning() ? 'cursor-grabbing' : 'cursor-grab'"
         (mousedown)="startPan($event)"
         (mousemove)="movePan($event)"
         (mouseup)="endPan()"
         (mouseleave)="endPan()"
+        (wheel)="alRueda($event)"
       >
+        @if (nodoHover(); as n) {
+          <div class="pointer-events-none absolute right-3 top-3 z-10 max-w-xs rounded-xl border border-cyan-200 bg-white/95 px-3 py-2 text-xs shadow-md">
+            <p class="font-semibold text-slate-800">{{ n.nombre }}</p>
+            <p class="mt-0.5 text-slate-500">{{ caminoTexto() }}</p>
+            <p class="mt-1 text-slate-700">Última medición: <strong>{{ n.ultimaMedicionLitros | number:'1.0-2' }} LTS</strong></p>
+            <p class="text-slate-700">{{ n.fechaUltimaMedicion ? (n.fechaUltimaMedicion | date:'dd/MM/yyyy HH:mm') : 'Sin mediciones' }}</p>
+          </div>
+        }
         <div
           class="relative mx-auto"
           [style.width.px]="arbolCanvas().width * effectiveScale()"
@@ -104,7 +115,7 @@
                   class="fill-slate-500"
                   style="font-size: 12px; font-weight: 700; letter-spacing: 0.5px;"
                 >
-                  NIVEL {{ level }}
+                  {{ nombreNivel(level) }}
                 </text>
               </g>
 
@@ -114,15 +125,20 @@
                 [attr.y1]="edge.y1"
                 [attr.x2]="edge.x2"
                 [attr.y2]="edge.y2"
-                stroke="#334155"
-                stroke-width="1.5"
+                [attr.stroke]="enCamino(edge) ? '#0891b2' : '#334155'"
+                [attr.stroke-width]="enCamino(edge) ? 3 : 1.5"
+                [attr.opacity]="caminoIds().size && !enCamino(edge) ? 0.25 : 1"
                 marker-end="url(#meterArrowPage)"
               ></line>
             </svg>
 
             <div
               *ngFor="let node of arbolCanvas().nodes"
-              class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer group"
+              class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer group transition-opacity"
+              [attr.data-medidor]="node.id"
+              [class.opacity-30]="caminoIds().size && !caminoIds().has(node.id)"
+              (mouseenter)="hoverId.set(node.id)"
+              (mouseleave)="hoverId.set(null)"
               [style.left.px]="node.x"
               [style.top.px]="node.y"
               (click)="onNodeClick(node.id)"
@@ -156,12 +172,15 @@
                   </span>
                   <span class="text-slate-500">{{ node.ultimaMedicionLitros | litrosAM3 }}</span>
                   @if (node.reemplazadoPor) {
-                    <span
-                      class="rounded-full bg-slate-200 px-1.5 py-0.5 font-medium text-slate-600"
-                      [title]="'Reemplazado por ' + node.reemplazadoPor"
-                    >
-                      Reemplazado
-                    </span>
+                    <i
+                      class="fa-solid fa-arrows-rotate text-[11px] text-slate-500"
+                      role="img"
+                      [attr.aria-label]="'Medidor reemplazado por ' + node.reemplazadoPor"
+                      [pTooltip]="'Medidor reemplazado · lo reemplazó ' + node.reemplazadoPor"
+                      tooltipPosition="top"
+                      appendTo="body"
+                      tooltipStyleClass="tancol-tooltip"
+                    ></i>
                   } @else {
                     <span
                       class="rounded-full px-1.5 py-0.5 font-medium"

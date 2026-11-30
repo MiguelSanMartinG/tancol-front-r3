@@ -15,6 +15,11 @@ const routes: Routes = [
       path: 'actualizar/:id',
       loadComponent: () => import('./editar/editar.component').then(component => component.TipoEquipoEditarComponent),
       },
+      {
+      path: 'ver/:id',
+      loadComponent: () => import('./editar/editar.component').then(component => component.TipoEquipoEditarComponent),
+      data: { soloLectura: true },
+      },
     ],
   },
   { path: '', pathMatch: 'full', redirectTo: 'principal' },

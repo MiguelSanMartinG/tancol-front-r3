@@ -1,0 +1,50 @@
+/* Mismo diseño que «Nuevo insumo» y «Producto Tancol». */
+.tc-fp {
+  position: fixed; inset: 0; z-index: 990;
+  display: flex; flex-direction: column;
+  background: var(--tcb-ffffff, #ffffff); color: var(--tct-142e50, #142e50);
+}
+.tc-fp__header { display: flex; align-items: center; gap: 16px; padding: 24px 34px 20px; border-bottom: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+.tc-fp__header-icon { display: grid; place-items: center; flex: 0 0 auto; width: 60px; height: 60px; border-radius: 14px; color: var(--tct-079dcc, #079dcc); background: var(--tcb-e3f7fb, #e3f7fb); font-size: 27px; }
+.tc-fp__header-text { min-width: 0; }
+.tc-fp__header h2 { margin: 0; color: var(--tct-142e50, #142e50); font-size: 25px; font-weight: 700; }
+.tc-fp__header p { margin: 3px 0 0; color: var(--tct-61738b, #61738b); font-size: 16px; }
+.tc-fp__close { margin-left: auto; padding: 8px; border: 0; background: transparent; color: var(--tct-647892, #647892); cursor: pointer; font-size: 25px; }
+.tc-fp__close:focus-visible { outline: 2px solid rgb(7 157 204 / 40%); border-radius: 8px; }
+
+.tc-fp__body { flex: 1 1 auto; overflow: auto; }
+.tc-fp__body.con-imagen { display: grid; grid-template-columns: 305px minmax(0, 1fr); align-items: start; }
+.tc-fp__imagen { position: sticky; top: 0; padding: 30px 34px; border-right: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+.tc-fp__imagen h3 { margin: 0 0 18px; color: var(--tct-142e50, #142e50); font-size: 20px; font-weight: 700; }
+.tc-fp__detalles { width: 100%; max-width: 1280px; margin-inline: auto; padding: 26px 34px 32px; }
+.con-imagen .tc-fp__detalles { max-width: none; margin: 0; }
+
+.tc-fp__footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 34px; border-top: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+.tc-fp__required { color: var(--tct-70829a, #70829a); font-size: 14px; }
+.tc-fp__required b { color: var(--tct-079dcc, #079dcc); }
+.tc-fp__actions { display: flex; gap: 14px; }
+
+/* Campos proyectados: etiquetas como en insumos. */
+:host ::ng-deep .tc-fp__detalles label.font-medium,
+:host ::ng-deep .tc-fp__detalles .form-grid > div > label:first-child { color: var(--tct-263f60, #263f60); font-size: 15px; font-weight: 600; }
+:host ::ng-deep .tc-fp__detalles .p-inputtext,
+:host ::ng-deep .tc-fp__detalles .p-select,
+:host ::ng-deep .tc-fp__detalles .p-multiselect,
+:host ::ng-deep .tc-fp__detalles .p-datepicker-input,
+:host ::ng-deep .tc-fp__detalles textarea { border-color: var(--tcl-cbd8e7, #cbd8e7); border-radius: 8px; }
+/* Título de sección reutilizable dentro del formulario. */
+:host ::ng-deep .tc-fp-seccion { display: flex; align-items: center; gap: 13px; margin: 4px 0 20px; }
+:host ::ng-deep .tc-fp-seccion > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; color: var(--tct-079dcc, #079dcc); background: var(--tcb-e3f7fb, #e3f7fb); font-size: 20px; }
+:host ::ng-deep .tc-fp-seccion h3 { margin: 0; color: var(--tct-142e50, #142e50); font-size: 19px; font-weight: 700; }
+
+@media (max-width: 760px) {
+  .tc-fp__header { padding: 16px; }
+  .tc-fp__header-icon { width: 46px; height: 46px; font-size: 21px; }
+  .tc-fp__header h2 { font-size: 20px; }
+  .tc-fp__header p { font-size: 14px; }
+  .tc-fp__body.con-imagen { grid-template-columns: 1fr; }
+  .tc-fp__imagen { position: static; padding: 20px 16px; border-right: 0; border-bottom: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
+  .tc-fp__detalles { padding: 20px 16px; }
+  .tc-fp__footer { flex-direction: column; align-items: stretch; padding: 14px 16px; }
+  .tc-fp__actions { justify-content: flex-end; }
+}

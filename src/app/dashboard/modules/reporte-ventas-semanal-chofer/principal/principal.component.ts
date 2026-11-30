@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -187,7 +188,7 @@ export class PrincipalComponent implements OnInit {
   totalChoferes(): number { return new Set(this.registros.map((item) => this.normalize(item.nombre))).size; }
   totalProductos(): number { return new Set(this.registros.map((item) => item.producto)).size; }
 
-  exportar(): void {
+  exportar(formato: FormatoExportacion = 'excel'): void {
     const columns: ExportColumn[] = [
       { header: 'Semana', key: 'semana', width: 24 },
       { header: 'Ruta', key: 'ruta', width: 24 },
@@ -203,7 +204,7 @@ export class PrincipalComponent implements OnInit {
         return [day.label, crew.join('\n') || '—'];
       })),
     })));
-    if (rows.length) ExcelExportService.exportAsExcelFile(rows, columns, 'reporte-ventas-semanal-por-chofer');
+    if (rows.length) void exportarTabla(formato, 'Reporte Ventas Semanal por Chofer', rows, columns, 'reporte-ventas-semanal-por-chofer');
   }
 
   formatNumber(value: number): string { return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(value); }

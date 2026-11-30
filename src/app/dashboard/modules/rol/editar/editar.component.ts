@@ -25,6 +25,8 @@ import { alreadyTaken } from '@core/common/already-taken.validator';
   ],
 })
 export class EditarRolComponent {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   rolApiService = inject(RolApiService);
   fb = inject(FormBuilder);
   router = inject(Router);

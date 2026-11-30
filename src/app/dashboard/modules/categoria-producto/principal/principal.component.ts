@@ -71,7 +71,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'createdAt', label: 'Creado', width: 170, sortable: false, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, sortable: false, filter: { type: 'date' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, sortable: false, filter: { type: 'select', options: ESTADO }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 270, minWidth: 260, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 314, minWidth: 304, sortable: false, tooltip: false, align: 'center' },
   ];
 
   /** Lista pedida al servidor una vez; después se reconstruye el árbol desde `listAll` (que actualizan los diálogos). */
@@ -160,6 +160,14 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   displayUpdate(itemDto: CategoriaProductoResponseDto): void {
+    this.editarComponent.soloLectura.set(false);
+    this.editarComponent.itemDto.set({ ...itemDto });
+    this.editarComponent.display = true;
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(itemDto: CategoriaProductoResponseDto): void {
+    this.editarComponent.soloLectura.set(true);
     this.editarComponent.itemDto.set({ ...itemDto });
     this.editarComponent.display = true;
   }

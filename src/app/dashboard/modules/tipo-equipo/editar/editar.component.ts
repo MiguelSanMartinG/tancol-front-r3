@@ -18,6 +18,8 @@ import { TipoEquipoApiService } from '../services/tipo-equipo.api.service';
     FormDialogComponent,BotonCancelarComponent, AppPrimengModule, ReactiveFormsModule, AppSharedModule, HeaderComponent, MessageErrorComponent],
 })
 export class TipoEquipoEditarComponent {
+  /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
+  readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
   api = inject(TipoEquipoApiService);
   fb = inject(FormBuilder);
   router = inject(Router);

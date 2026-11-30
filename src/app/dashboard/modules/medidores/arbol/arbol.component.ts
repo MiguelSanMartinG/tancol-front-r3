@@ -23,6 +23,7 @@ type MedidorHierarchyNode = {
   medidoHoy: boolean;
   /** Nombre del medidor que lo reemplazó (null = activo). */
   reemplazadoPor: string | null;
+  fechaUltimaMedicion: string | null;
   children: MedidorHierarchyNode[];
 };
 
@@ -33,11 +34,15 @@ type MedidorTreeCanvasNode = {
   ultimaMedicionLitros: number;
   medidoHoy: boolean;
   reemplazadoPor: string | null;
+  fechaUltimaMedicion: string | null;
+  parentId: string | null;
   x: number;
   y: number;
 };
 
 type MedidorTreeCanvasEdge = {
+  fromId: string;
+  toId: string;
   x1: number;
   y1: number;
   x2: number;
@@ -52,6 +57,9 @@ type MedidorTreeCanvas = {
   nodes: MedidorTreeCanvasNode[];
   edges: MedidorTreeCanvasEdge[];
 };
+
+/** Zoom máximo del árbol (250 %). */
+const ZOOM_MAXIMO = 2.5;
 
 @Component({
   selector: 'app-medidor-arbol',
@@ -127,8 +135,10 @@ export class ArbolComponent implements OnInit {
     return Math.min(1, scaleByWidth, scaleByHeight);
   });
   effectiveScale = computed<number>(() => this.fitScale() * this.zoomLevel());
-  totalNodos = computed<number>(() => this.arbolCanvas().nodes.length);
-  nodosMedidosHoy = computed<number>(() => this.arbolCanvas().nodes.filter((node) => node.medidoHoy).length);
+  /** Medidores activos (los reemplazados se cuentan aparte para que cuadre con medidos + pendientes). */
+  totalNodos = computed<number>(() => this.arbolCanvas().nodes.filter((node) => !node.reemplazadoPor).length);
+  nodosReemplazados = computed<number>(() => this.arbolCanvas().nodes.filter((node) => !!node.reemplazadoPor).length);
+  nodosMedidosHoy = computed<number>(() => this.arbolCanvas().nodes.filter((node) => node.medidoHoy && !node.reemplazadoPor).length);
   nodosPendientes = computed<number>(
     () => this.arbolCanvas().nodes.filter((node) => !node.medidoHoy && !node.reemplazadoPor).length
   );
@@ -193,14 +203,78 @@ export class ArbolComponent implements OnInit {
   onSearchInput(event: Event) {
     const target = event.target as HTMLInputElement | null;
     this.searchTerm.set((target?.value ?? '').trim().toLowerCase());
+    clearTimeout(this.temporizadorBusqueda);
+    if (this.searchTerm()) this.temporizadorBusqueda = setTimeout(() => this.centrarBusqueda(), 350);
   }
 
   clearSearch() {
     this.searchTerm.set('');
   }
 
+  // ===== Camino al origen al pasar el cursor =====
+  readonly hoverId = signal<string | null>(null);
+  /** Medidor bajo el cursor y todos sus padres hasta el origen. */
+  readonly caminoIds = computed<Set<string>>(() => {
+    const id = this.hoverId();
+    const ids = new Set<string>();
+    if (!id) return ids;
+    const porId = new Map(this.arbolCanvas().nodes.map((n) => [n.id, n]));
+    let actual = porId.get(id);
+    while (actual && !ids.has(actual.id)) {
+      ids.add(actual.id);
+      actual = actual.parentId ? porId.get(actual.parentId) : undefined;
+    }
+    return ids;
+  });
+  readonly nodoHover = computed(() => this.arbolCanvas().nodes.find((n) => n.id === this.hoverId()) ?? null);
+  /** «Origen › … › Medidor» del medidor bajo el cursor. */
+  readonly caminoTexto = computed<string>(() => {
+    const porId = new Map(this.arbolCanvas().nodes.map((n) => [n.id, n]));
+    const nombres: string[] = [];
+    let actual = this.nodoHover();
+    const vistos = new Set<string>();
+    while (actual && !vistos.has(actual.id)) {
+      vistos.add(actual.id);
+      nombres.unshift(actual.nombre);
+      actual = actual.parentId ? porId.get(actual.parentId) ?? null : null;
+    }
+    return nombres.join(' › ');
+  });
+
+  enCamino(edge: MedidorTreeCanvasEdge): boolean {
+    const camino = this.caminoIds();
+    return camino.has(edge.fromId) && camino.has(edge.toId);
+  }
+
+  nombreNivel(nivel: number): string {
+    return nivel === 0 ? 'ORIGEN' : `DISTRIBUCIÓN · NIVEL ${nivel}`;
+  }
+
+  /** Ctrl (o ⌘) + rueda del ratón: acerca o aleja. Sin la tecla, la página se desplaza normal. */
+  alRueda(event: WheelEvent) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    if (event.deltaY < 0) this.zoomIn();
+    else this.zoomOut();
+  }
+
+  private temporizadorBusqueda?: ReturnType<typeof setTimeout>;
+
+  /** Centra en pantalla el primer medidor que coincide con la búsqueda. */
+  private centrarBusqueda() {
+    const viewport = this.diagramViewport?.nativeElement;
+    const nodo = this.arbolCanvas().nodes.find((n) => this.nodeMatchesSearch(n));
+    if (!viewport || !nodo) return;
+    const elemento = viewport.querySelector<HTMLElement>(`[data-medidor="${nodo.id}"]`);
+    if (!elemento) return;
+    const vp = viewport.getBoundingClientRect();
+    const el = elemento.getBoundingClientRect();
+    this.panX.update((x) => x + (vp.left + vp.width / 2) - (el.left + el.width / 2));
+    this.panY.update((y) => y + (vp.top + vp.height / 2) - (el.top + el.height / 2));
+  }
+
   zoomIn() {
-    this.zoomLevel.update((value) => Math.min(1.4, +(value + 0.1).toFixed(2)));
+    this.zoomLevel.update((value) => Math.min(ZOOM_MAXIMO, +(value + 0.1).toFixed(2)));
   }
 
   zoomOut() {
@@ -428,6 +502,7 @@ export class ArbolComponent implements OnInit {
       ultimaMedicion: medidor.ultimaMedicion ?? 0,
       medidoHoy: this.isFechaHoy(medidor.fechaUltimaMedicion),
       reemplazadoPor: medidor.reemplazadoPor?.nombre ?? null,
+      fechaUltimaMedicion: medidor.fechaUltimaMedicion ?? null,
       children,
     };
   }
@@ -461,6 +536,7 @@ export class ArbolComponent implements OnInit {
       ultimaMedicionLitros: number;
       medidoHoy: boolean;
       reemplazadoPor: string | null;
+      fechaUltimaMedicion: string | null;
       level: number;
       parentId: string | null;
       order: number;
@@ -484,6 +560,7 @@ export class ArbolComponent implements OnInit {
         ultimaMedicionLitros: this.toLitros(node.ultimaMedicion),
         medidoHoy: node.medidoHoy,
         reemplazadoPor: node.reemplazadoPor,
+        fechaUltimaMedicion: node.fechaUltimaMedicion,
         level,
         parentId,
         order: order++,
@@ -557,6 +634,8 @@ export class ArbolComponent implements OnInit {
           ultimaMedicionLitros: this.toLitros(onlyNode.ultimaMedicion),
           medidoHoy: onlyNode.medidoHoy,
           reemplazadoPor: onlyNode.reemplazadoPor,
+          fechaUltimaMedicion: onlyNode.fechaUltimaMedicion,
+          parentId: onlyNode.parentId,
           x: centerX,
           y,
         });
@@ -576,6 +655,8 @@ export class ArbolComponent implements OnInit {
           ultimaMedicionLitros: this.toLitros(entry.ultimaMedicion),
           medidoHoy: entry.medidoHoy,
           reemplazadoPor: entry.reemplazadoPor,
+          fechaUltimaMedicion: entry.fechaUltimaMedicion,
+          parentId: entry.parentId,
           x,
           y,
         });
@@ -594,6 +675,8 @@ export class ArbolComponent implements OnInit {
         }
 
         return {
+          fromId: entry.parentId!,
+          toId: entry.id,
           x1: from.x,
           y1: from.y + nodeRadius,
           x2: to.x,

@@ -14,6 +14,29 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.5.1',
+    fecha: '2026-11-30',
+    cambios: [
+      'Medidores: en un medidor reemplazado, el botón «Ir a la bitácora de…» ya lleva a la bitácora del medidor nuevo (y «Reemplaza a…» a la del anterior).',
+    ],
+  },
+  {
+    version: '1.5.0',
+    fecha: '2026-11-30',
+    cambios: [
+      'Todos los formularios de catálogos tienen el mismo diseño: de 1 a 4 campos en una ventana sobre la lista; con más campos, a pantalla completa.',
+      'Botón «Ver detalle» (ojo) en todos los catálogos: abre el registro en modo consulta, sin poder modificarlo.',
+      'Empleados, equipos, insumos y productos Tancol muestran la foto en miniatura en la tabla; al hacer clic se ve en grande.',
+      'Clientes y proveedores: pestaña «Documentos» para la constancia de situación fiscal (opcional), con fecha de emisión y vigencia; los datos fiscales y el domicilio fiscal van juntos.',
+      'Teléfonos con formato (555) 123 4567 mientras se escriben.',
+      'Notificaciones: la campana abre un panel del lado derecho.',
+      'Medidores: gráfica de flujo de volumen por día, semana, mes o año, con PDF; reporte de anomalías con la tabla de los catálogos; los medidores reemplazados se marcan con un ícono.',
+      'Árbol de medidores: zoom hasta 250 % (también con Ctrl + rueda), el camino al origen se resalta al pasar el cursor y los niveles tienen nombre.',
+      'Todos los reportes se pueden exportar a PDF, y todos los PDF tienen el formato Tancol: encabezado con logo, quién y cuándo lo descargó, y «Página X de Y».',
+      'Se quitó el botón de ayuda de la barra superior.',
+    ],
+  },
+  {
     version: '1.4.0',
     fecha: '2026-11-29',
     cambios: [

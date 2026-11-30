@@ -1,3 +1,4 @@
+import { exportarTabla, FormatoExportacion } from '@shared/utils/exportar-reporte';
 import { Component, DoCheck, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -207,9 +208,9 @@ export class PrincipalComponent implements OnInit, DoCheck {
     this.buscar();
   }
 
-  exportar(): void {
+  exportar(formato: FormatoExportacion = 'excel'): void {
     if (!this.listaRegistros?.filas?.length) return;
-    ExcelExportService.exportAsExcelFile(
+    void exportarTabla(formato, 'Reporte Salida de Material', 
       this.listaRegistros.filas,
       this.configurationExport.columns,
       this.configurationExport.titleDownload

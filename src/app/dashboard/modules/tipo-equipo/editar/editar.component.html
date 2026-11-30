@@ -1,6 +1,10 @@
 <app-form-dialog
-  header="Tipo de equipo - Editar"
+  icono="fa-solid fa-toolbox"
+  header="Editar tipo de equipo"
+  subheader="Clasificación de los equipos."
   [routed]="true"
+  [soloLectura]="soloLectura"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"

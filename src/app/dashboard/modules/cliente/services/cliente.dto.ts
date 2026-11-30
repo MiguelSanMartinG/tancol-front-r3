@@ -1,4 +1,7 @@
+import { ConstanciaFiscalDto } from '@shared/components/constancia-fiscal/constancia-fiscal';
 export interface ClienteDTO {
+    /** Constancia de situación fiscal (opcional, Buzón 15). */
+    constanciaFiscal?: ConstanciaFiscalDto | null;
     comentario:string;
     correo?: string;
     diasDeCredito?: number;

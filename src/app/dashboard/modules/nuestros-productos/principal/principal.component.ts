@@ -1,3 +1,4 @@
+import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import { Component, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -24,7 +25,7 @@ const ESTADO = [
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [MiniaturaComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -53,6 +54,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
 
   readonly columns: NativeColumn<NuestrosProductosResponse>[] = [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
+    { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'sku', label: 'SKU', field: 'sku', width: 140, filter: { type: 'text' }, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 200, filter: { type: 'text' }, align: 'left' },
     { id: 'alias', label: 'Alias', field: 'alias', width: 150, filter: { type: 'text' }, align: 'left' },
@@ -61,7 +63,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, filter: { type: 'select', options: ESTADO }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 160, minWidth: 152, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 204, minWidth: 196, sortable: false, tooltip: false, align: 'center' },
   ];
 
   ngOnInit(): void {
@@ -86,6 +88,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   displayUpdate(item: NuestrosProductosResponse): void {
+    this.editarComponent.soloLectura.set(false);
+    this.editarComponent.formulario.enable({ emitEvent: false });
     this.editarComponent.itemDto.set({ ...item });
     this.editarComponent.display = true;
   }
@@ -93,5 +97,12 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   displayDelete(item: NuestrosProductosResponse): void {
     this.eliminarComponent.itemDto.set({ ...item });
     this.eliminarComponent.display = true;
+  }
+
+  /** Abre el registro en modo consulta (formulario deshabilitado, sin Actualizar). */
+  ver(item: NuestrosProductosResponse): void {
+    this.displayUpdate(item);
+    this.editarComponent.soloLectura.set(true);
+    this.editarComponent.formulario.disable({ emitEvent: false });
   }
 }

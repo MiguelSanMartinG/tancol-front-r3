@@ -1,3 +1,5 @@
+import { ConstanciaFiscalComponent } from '@shared/components/constancia-fiscal/constancia-fiscal.component';
+import { TelefonoDirective } from '@shared/directive/telefono.directive';
 import { CodigoPostalService } from '@core/services/codigo-postal.service';
 import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
 import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
@@ -20,7 +22,7 @@ import { CommonService } from '@shared/services/common.service';
   selector: 'app-form',
   templateUrl: './form.component.html',
     styleUrl: './form.component.scss',
-  imports: [CpHintComponent, 
+  imports: [ConstanciaFiscalComponent, TelefonoDirective, CpHintComponent, 
     MessageErrorComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -39,8 +41,8 @@ export class FormComponent implements OnInit {
   readonly tab = signal<string>('general');
   readonly tabs: TabFormulario[] = [
     { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombre', 'tipoCliente', 'condicionPago', 'ruta', 'diasCredito', 'correo', 'telefono', 'clienteDesde', 'comentario'] },
-    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: ['tipoContribuyenteInfofiscal', 'razonSocial', 'rfc'] },
-    { id: 'domicilio', label: 'Domicilio fiscal', icono: 'pi pi-map-marker', campos: CAMPOS_DOMICILIO_FISCAL },
+    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: [...['tipoContribuyenteInfofiscal', 'razonSocial', 'rfc'], ...CAMPOS_DOMICILIO_FISCAL] },
+    { id: 'documentos', label: 'Documentos', icono: 'pi pi-file-pdf', campos: ['constanciaFiscal'] },
   ];
 
   tabIncompleta(campos: string[]): boolean {

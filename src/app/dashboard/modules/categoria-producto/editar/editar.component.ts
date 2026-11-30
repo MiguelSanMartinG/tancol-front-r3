@@ -24,6 +24,8 @@ import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
   styleUrl: './editar.component.scss',
 })
 export class EditarComponent {
+  /** Abierto desde «Ver detalle»: solo consulta. */
+  readonly soloLectura = signal(false);
   display = false;
   categoriaProductoApiService = inject(CategoriaProductoApiService);
   itemDto = signal<CategoriaProductoResponseDto | null>(null);

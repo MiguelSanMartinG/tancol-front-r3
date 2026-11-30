@@ -1,3 +1,4 @@
+import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -33,7 +34,7 @@ const ESTADO = [
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [MiniaturaComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -62,6 +63,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
 
   readonly columns: NativeColumn<EmpleadoResponseDto>[] = [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
+    { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'nombreCompleto', label: 'Nombre completo', width: 240, filter: { type: 'text' }, align: 'left' },
     { id: 'tipoEmpleado', label: 'Tipo de empleado', width: 180, filter: { type: 'text' }, align: 'left' },
     { id: 'departamento', label: 'Departamento', width: 180, filter: { type: 'text' }, align: 'left' },
@@ -71,7 +73,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'createdAt', label: 'Creado', width: 170, minWidth: 156, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, minWidth: 156, filter: { type: 'date' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, minWidth: 104, filter: { type: 'select', options: ESTADO }, align: 'left' },
-    { id: 'acciones', label: 'Acciones', width: 210, minWidth: 196, sortable: false, tooltip: false, align: 'center' },
+    { id: 'acciones', label: 'Acciones', width: 254, minWidth: 240, sortable: false, tooltip: false, align: 'center' },
   ];
 
   ngOnInit(): void {
@@ -141,5 +143,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       this.revisionMetas.set(resultado);
       this.dialogRevisionVisible = true;
     });
+  }
+
+  /** Abre el registro en modo consulta. */
+  ver(item: EmpleadoResponseDto): void {
+    this.router.navigate(['../detalle', item.idEmpleado], { relativeTo: this.route });
   }
 }

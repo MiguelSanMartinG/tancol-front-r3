@@ -136,7 +136,7 @@
                 type="text"
                 pInputText
                 class="w-full"
-                placeholder="--"
+                appTelefono
                 formControlName="telefono"
                 [readonly]="readonly"
               />
@@ -230,11 +230,7 @@
               [control]="formulario.get('rfc')"
             ></app-message-error>
           </div>
-        </div>
-      </p-tabpanel>
-
-      <p-tabpanel value="domicilio">
-        <div class="grid grid-cols-12 form-grid">
+          <div class="col-span-12 tc-form-tabs__subtitulo"><i class="pi pi-map-marker"></i> Domicilio fiscal</div>
           <div class="col-span-4">
             <label class="block font-medium">Código postal</label>
             <input
@@ -419,6 +415,9 @@
             ></app-message-error>
           </div>
         </div>
+      </p-tabpanel>
+      <p-tabpanel value="documentos">
+        <app-constancia-fiscal [grupo]="$any(formulario.get('constanciaFiscal'))" base="cliente" [readonly]="readonly" />
       </p-tabpanel>
     </p-tabpanels>
   </p-tabs>

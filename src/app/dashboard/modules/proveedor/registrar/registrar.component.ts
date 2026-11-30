@@ -1,3 +1,9 @@
+import { ConstanciaFiscalComponent } from '@shared/components/constancia-fiscal/constancia-fiscal.component';
+import { switchMap } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { constanciaDesdeResponse, constanciaFiscalGrupo, ConstanciaFiscalDto, prepararConstancia } from '@shared/components/constancia-fiscal/constancia-fiscal';
+import { TelefonoDirective } from '@shared/directive/telefono.directive';
+import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { CodigoPostalService } from '@core/services/codigo-postal.service';
 import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
 import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
@@ -21,7 +27,7 @@ import { CommonService } from '@shared/services/common.service';
 
 @Component({
   selector: 'app-registrar-proveedor',
-  imports: [CpHintComponent, BotonCancelarComponent, 
+  imports: [ConstanciaFiscalComponent, TelefonoDirective, FormPantallaComponent, CpHintComponent, BotonCancelarComponent, 
     AppPrimengModule, 
     ReactiveFormsModule, 
     MessageErrorComponent,  
@@ -33,6 +39,7 @@ import { CommonService } from '@shared/services/common.service';
   styleUrl: './registrar.component.scss',
 })
 export class RegistrarProveedorComponent implements OnInit {
+  private readonly httpConstancia = inject(HttpClient);
   /** Sugerencias a partir del código postal (catálogo SEPOMEX). */
   cpAuto: AutollenadoCodigoPostal | null = null;
   private readonly codigoPostalService = inject(CodigoPostalService);
@@ -43,8 +50,8 @@ export class RegistrarProveedorComponent implements OnInit {
   readonly tab = signal<string>('general');
   readonly tabs: TabFormulario[] = [
     { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombreComercial', 'idsTipoProveedor', 'condicionPago', 'correo', 'telefono'] },
-    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: ['tipoContribuyente', 'razonSocial', 'rfc'] },
-    { id: 'domicilio', label: 'Domicilio fiscal', icono: 'pi pi-map-marker', campos: CAMPOS_DOMICILIO_FISCAL },
+    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: [...['tipoContribuyente', 'razonSocial', 'rfc'], ...CAMPOS_DOMICILIO_FISCAL] },
+    { id: 'documentos', label: 'Documentos', icono: 'pi pi-file-pdf', campos: ['constanciaFiscal'] },
   ];
 
   tabIncompleta(campos: string[]): boolean {
@@ -58,6 +65,7 @@ export class RegistrarProveedorComponent implements OnInit {
   
   fb = inject(FormBuilder);
   formulario = this.fb.group({
+    constanciaFiscal: constanciaFiscalGrupo(),
     nombreComercial: ['', [Validators.required]],
     // nombreComercial: ['', [Validators.required],[alreadyTaken(this.proveedorApiService,'?nombreComercial=')]],
     tipoContribuyente: ['' ],
@@ -143,7 +151,8 @@ export class RegistrarProveedorComponent implements OnInit {
 
     }
 
-    this.proveedorApiService.create(request).subscribe((resp)=>{
+    prepararConstancia(this.httpConstancia, 'proveedor', this.formulario.controls.constanciaFiscal)
+      .pipe(switchMap((constanciaFiscal) => this.proveedorApiService.create({ ...request, constanciaFiscal }))).subscribe((resp)=>{
       console.log(resp);
         this.formulario.reset();
         this.router.navigate(['../'], { relativeTo: this.route });

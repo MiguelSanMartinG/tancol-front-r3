@@ -1,7 +1,11 @@
 <app-form-dialog
-  header="Tipo de impuesto - Editar"
+  icono="fa-solid fa-percent"
+  header="Editar tipo de impuesto"
+  subheader="Nombre y porcentaje del impuesto."
   width="28rem"
   [(visible)]="display"
+  [soloLectura]="soloLectura()"
+  [formulario]="formulario"
   [dirty]="formulario.dirty"
   [saveDisabled]="!formulario.valid"
   saveLabel="Actualizar"

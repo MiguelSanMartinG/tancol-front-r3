@@ -1,6 +1,6 @@
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
-import { Component, computed, EventEmitter, inject, OnInit, Output, Signal } from '@angular/core';
+import { Component, computed, EventEmitter, inject, OnInit, Output, Signal, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { MessageService } from 'primeng/api';
@@ -28,6 +28,8 @@ import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida
   styleUrl: './registrar.component.scss',
 })
 export class RegistrarProductoComponent implements OnInit {
+  /** Categorías activas de productos Tancol para el selector. */
+  readonly categorias = signal<{ idCategoriaComercial: string; nombre: string }[]>([]);
   @Output() saved = new EventEmitter<void>();
   display = false;
   isUpload = false;
@@ -55,8 +57,8 @@ export class RegistrarProductoComponent implements OnInit {
   });
   messageService = inject(MessageService);
   listaCategoriaProductoSelecccionar: Signal<SelectModel[]> = computed(() => {
-    if (this.categoriaNuestroProductoApiService.listAll().length > 0) {
-      return this.categoriaNuestroProductoApiService.listAll().map((row) => ({
+    if (this.categorias().length > 0) {
+      return this.categorias().map((row) => ({
         label: row.nombre,
         value: row.idCategoriaComercial,
       }));
@@ -76,7 +78,8 @@ export class RegistrarProductoComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.categoriaNuestroProductoApiService.getAllFilter('?enabled=true').subscribe();
+    // La lista se guarda aquí: getAllFilter no actualiza listAll del servicio.
+    this.categoriaNuestroProductoApiService.getAllFilter('?enabled=true').subscribe((lista) => this.categorias.set(lista));
           this.unidadMedidaApiService.getAll().subscribe();
 
   }
@@ -146,5 +149,15 @@ export class RegistrarProductoComponent implements OnInit {
         this.isUpload = true;
       };
     }
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+  }
+
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (file && ['image/png', 'image/jpeg'].includes(file.type)) this.uploadFile({ target: { files: [file] } });
   }
 }
