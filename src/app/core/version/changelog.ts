@@ -14,6 +14,21 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.4.0',
+    fecha: '2026-11-29',
+    cambios: [
+      'Empleados, clientes y proveedores: el formulario se divide en pestañas; la que tiene datos obligatorios pendientes se marca con un aviso.',
+      'Empleados: la foto de perfil es más chica y va junto a los datos generales.',
+      'Empleados: los documentos se eligen en una lista (gris sin archivo, verde con palomita cargado) y a la derecha se ve el PDF o la imagen, con «Reemplazar» y «Quitar».',
+      'Documentos del empleado: casilla «Tiene vigencia» en todos; los vencidos se marcan en rojo y los que vencen en 30 días o menos en ámbar.',
+      'Empleados: rol y contraseña son opcionales; sin ellos el empleado queda registrado pero no puede iniciar sesión.',
+      'Dirección: al capturar el código postal se sugieren estado, municipio, localidad y colonia (cuando el servicio esté disponible).',
+      'Catálogos de 1 a 4 campos (tipos, categorías, unidades, departamentos, almacenes, roles, módulos y más) se capturan en una ventana sobre la lista.',
+      'Insumos y productos Tancol se capturan a pantalla completa.',
+      'Las columnas de fecha de los catálogos se llaman igual en todos: «Creado» y «Actualizado».',
+    ],
+  },
+  {
     version: '1.3.0',
     fecha: '2026-11-27',
     cambios: [

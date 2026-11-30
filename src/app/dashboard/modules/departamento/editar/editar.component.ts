@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,7 +18,8 @@ import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-
 @Component({
   selector: 'app-editar',
   templateUrl: './editar.component.html',
-  imports: [BotonCancelarComponent, 
+  imports: [
+    FormDialogComponent,BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
       MessageErrorComponent,  

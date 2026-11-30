@@ -54,7 +54,8 @@ export class EditarComponent {
       nombre: ['', [Validators.required]],
       primerApellido: ['', [Validators.required]],
     segundoApellido: ['', [Validators.required]],
-    rol: ['', [Validators.required]],
+    // Acceso al sistema opcional (Buzón 13): rol null = sin acceso.
+    rol: [null as number | null],
     tipoEmpleado: ['', [Validators.required]],
       correo: ['', [Validators.required]],
       enabled:[false],
@@ -161,7 +162,7 @@ export class EditarComponent {
         enabled: formValue.enabled ?? true,
         fechaNacimiento: formValue.fechaNacimiento,
         idDepartamento: formValue.departamento,
-        idRol: formValue.rol,
+        idRol: formValue.rol ?? null,
         idTipoEmpleado: formValue.tipoEmpleado,
         nombre: formValue.nombre,
         telefono: formValue.telefono,
@@ -220,6 +221,8 @@ this.messageService.add({
         const password = form.get('pass')?.value;
         const confirmPassword = form.get('confirmPassword')?.value;
       
-        return password === confirmPassword ? null : { passwordMismatch: true };
+        // Las contraseñas son opcionales; si se escribe alguna, deben coincidir.
+    if (!password && !confirmPassword) return null;
+    return password === confirmPassword ? null : { passwordMismatch: true };
       }
 }

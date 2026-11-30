@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
@@ -16,7 +17,8 @@ import { ConceptoVentaCreateDto } from '../services/dtos/concepto-venta.create.d
 @Component({
   selector: 'app-editar-concepto-venta',
   templateUrl: './editar.component.html',
-  imports: [BotonCancelarComponent, 
+  imports: [
+    FormDialogComponent,BotonCancelarComponent, 
     AppPrimengModule,
     ReactiveFormsModule,
     MessageErrorComponent,

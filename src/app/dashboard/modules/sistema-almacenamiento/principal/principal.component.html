@@ -45,3 +45,5 @@
 </div>
 <app-eliminar></app-eliminar>
 <app-import-file #importFile [service]="api" [configuration]="configurationImport" (imported)="reload()"></app-import-file>
+<!-- Crear / editar: ventana flotante sobre la lista; al cerrarla se recarga. -->
+<router-outlet (deactivate)="reload()" />

@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject } from '@angular/core';
 import { TipoProveedorApiService } from '../services/tipo-proveedor.api.service';
@@ -14,7 +15,8 @@ import { AppSharedModule } from '@shared/app-shared.module';
 @Component({
   selector: 'app-editar',
   templateUrl: './editar.component.html',
-  imports: [BotonCancelarComponent, 
+  imports: [
+    FormDialogComponent,BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
       MessageErrorComponent,  

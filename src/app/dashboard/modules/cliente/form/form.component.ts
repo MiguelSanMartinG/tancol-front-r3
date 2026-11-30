@@ -1,5 +1,9 @@
+import { CodigoPostalService } from '@core/services/codigo-postal.service';
+import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
+import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
+import { CAMPOS_DOMICILIO_FISCAL, TabFormulario, tabConErrores } from '@shared/utils/form-tabs.util';
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, Input, OnInit, Signal } from '@angular/core';
+import { Component, computed, inject, Input, OnInit, Signal, signal, DestroyRef } from '@angular/core';
 import { FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { SelectModel } from '@core/common/select.model';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -16,7 +20,7 @@ import { CommonService } from '@shared/services/common.service';
   selector: 'app-form',
   templateUrl: './form.component.html',
     styleUrl: './form.component.scss',
-  imports:[
+  imports: [CpHintComponent, 
     MessageErrorComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -25,6 +29,28 @@ import { CommonService } from '@shared/services/common.service';
   ],
 })
 export class FormComponent implements OnInit {
+  /** Sugerencias a partir del código postal (catálogo SEPOMEX). */
+  cpAuto: AutollenadoCodigoPostal | null = null;
+  private readonly codigoPostalService = inject(CodigoPostalService);
+  private readonly destroyCp = inject(DestroyRef);
+
+
+  // ===================== Pestañas =====================
+  readonly tab = signal<string>('general');
+  readonly tabs: TabFormulario[] = [
+    { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombre', 'tipoCliente', 'condicionPago', 'ruta', 'diasCredito', 'correo', 'telefono', 'clienteDesde', 'comentario'] },
+    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: ['tipoContribuyenteInfofiscal', 'razonSocial', 'rfc'] },
+    { id: 'domicilio', label: 'Domicilio fiscal', icono: 'pi pi-map-marker', campos: CAMPOS_DOMICILIO_FISCAL },
+  ];
+
+  tabIncompleta(campos: string[]): boolean {
+    return tabConErrores(this.formulario, campos);
+  }
+
+  /** El aviso del valor anterior solo se muestra cuando hay uno. */
+  mostrarAnterior(valor: string | null | undefined): boolean {
+    return !!valor && valor.trim() !== '' && valor.trim() !== '-';
+  }
 
   @Input() formulario!:FormGroup;
   @Input() readonly:boolean = false;
@@ -70,6 +96,7 @@ export class FormComponent implements OnInit {
     });
 
     ngOnInit(): void {
+      this.cpAuto = autollenarCodigoPostal(this.formulario, { cp: 'cp', colonia: 'colonia', localidad: 'localidad', municipio: 'municipio', estado: 'entidadFederativa' }, this.codigoPostalService, this.destroyCp);
       this.tipoCliente.getAll().subscribe();
       this.ruta.getAll().subscribe();
       const diasCtrl = this.formulario.get('diasCredito');

@@ -104,7 +104,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       align: 'left',
     },
     { id: 'createdAt', label: 'Creado', field: 'createdAt', width: 170, filter: { type: 'date' }, align: 'left' },
-    { id: 'updatedAt', label: 'Modificado', field: 'updatedAt', width: 170, filter: { type: 'date' }, align: 'left' },
+    { id: 'updatedAt', label: 'Actualizado', field: 'updatedAt', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 120, sortable: false, filter: undefined, tooltip: false, align: 'center' },
   ]);
 configurationImport = {

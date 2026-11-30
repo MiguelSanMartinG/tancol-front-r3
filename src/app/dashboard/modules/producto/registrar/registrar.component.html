@@ -1,11 +1,11 @@
-<p-dialog
+<p-dialog appendTo="body"
   pFocusTrap
   [(visible)]="display"
   [modal]="true"
   [draggable]="false"
   [closable]="false"
-  [style]="{ width: 'min(1120px, 94vw)' }"
-  styleClass="insumo-dialog"
+  [style]="{ width: '100vw', height: '100vh', maxHeight: '100vh' }"
+  styleClass="insumo-dialog tc-dialog-pantalla"
   [contentStyle]="{ padding: '0' }"
   (onHide)="handleHide()"
 >

@@ -1,6 +1,13 @@
+import { CodigoPostalService } from '@core/services/codigo-postal.service';
+import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
+import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
 import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, Input, OnInit, Signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, Input, OnInit, Signal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { SKIP_LOADING } from '@core/auth.interceptor';
+import { ActivatedRoute } from '@angular/router';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { requiereVigencia, TIPOS_CONTRATACION } from '../services/dtos/empleado.create.dto';
 import { OBSERVACIONES_MAX } from './datos-laborales';
@@ -18,6 +25,8 @@ import {
   documentoTieneArchivo,
   DocumentoConfig,
   DocumentoGrupo,
+  DIAS_POR_VENCER,
+  estadoVigencia,
   ESTADOS_CIVILES,
   NACIONALIDADES,
   NIVELES_ESTUDIOS,
@@ -34,10 +43,27 @@ import { TipoEmpleadoApiService } from '../../tipo-empleado/services/tipo-emplea
 import { DepartamentoApiService } from '../../departamento/services/departamento.api.service';
 import { RolApiService } from '../../rol/services/rol.api.service';
 
+type TabEmpleado = 'general' | 'laboral' | 'acceso' | 'domicilio' | 'contactos' | 'documentos';
+
+function tabInicial(valor: string | null): TabEmpleado {
+  const tabs: TabEmpleado[] = ['general', 'laboral', 'acceso', 'domicilio', 'contactos', 'documentos'];
+  return tabs.includes(valor as TabEmpleado) ? (valor as TabEmpleado) : 'general';
+}
+
+const CAMPOS_POR_TAB: Record<TabEmpleado, string[]> = {
+  general: ['nombre', 'primerApellido', 'segundoApellido', 'fechaNacimiento', 'correo', 'telefono', 'nacionalidad', 'sexo', 'estadoCivil', 'tipoSangre'],
+  laboral: ['tipoEmpleado', 'departamento', 'enabled', 'tipoContratacion', 'fechaVigencia', 'fechaIngreso', 'fechaEgreso', 'nss', 'rfc', 'curp', 'observaciones'],
+  acceso: ['rol', 'pass', 'confirmPassword'],
+  domicilio: ['domicilio'],
+  contactos: ['contactosEmergencia'],
+  documentos: ['documentos'],
+};
+
 @Component({
   selector: 'app-form',
   templateUrl: './form.component.html',
-  imports:[
+  styleUrl: './form.component.scss',
+  imports: [CpHintComponent, 
     MessageErrorComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -49,6 +75,11 @@ import { RolApiService } from '../../rol/services/rol.api.service';
   // host: { class: 'contents' },
 })
 export class FormComponent implements OnInit {
+  /** Sugerencias a partir del código postal (catálogo SEPOMEX). */
+  cpAuto: AutollenadoCodigoPostal | null = null;
+  private readonly codigoPostalService = inject(CodigoPostalService);
+  private readonly destroyCp = inject(DestroyRef);
+
 
   @Input() formulario!:FormGroup;
   tipoEmpleadoApiService = inject(TipoEmpleadoApiService)
@@ -90,16 +121,44 @@ export class FormComponent implements OnInit {
 
 
     
+    // ===================== Pestañas =====================
+    /** Pestaña inicial: `?tab=documentos` (p. ej. desde la notificación de un documento vencido). */
+    readonly tab = signal<TabEmpleado>(tabInicial(inject(ActivatedRoute).snapshot.queryParamMap.get('tab')));
+    readonly tabs: { id: TabEmpleado; label: string; icono: string; contador?: () => number }[] = [
+      { id: 'general', label: 'General', icono: 'pi pi-user' },
+      { id: 'laboral', label: 'Laboral', icono: 'pi pi-briefcase' },
+      { id: 'acceso', label: 'Acceso', icono: 'pi pi-lock' },
+      { id: 'domicilio', label: 'Domicilio', icono: 'pi pi-home' },
+      { id: 'contactos', label: 'Contactos de emergencia', icono: 'pi pi-phone', contador: () => this.contactos?.length ?? 0 },
+      { id: 'documentos', label: 'Documentos', icono: 'pi pi-file', contador: () => this.documentos?.controls.filter((d) => this.tieneArchivo(d)).length ?? 0 },
+    ];
+
+    /** La pestaña tiene campos obligatorios vacíos o inválidos: se marca para que se sepa dónde falta. */
+    tabIncompleta(id: TabEmpleado): boolean {
+      const f = this.formulario;
+      if (!f) return false;
+      if (id === 'acceso' && f.hasError('passwordMismatch')) return true;
+      return CAMPOS_POR_TAB[id].some((nombre) => !!f.get(nombre)?.invalid);
+    }
+
     // Datos laborales
     private readonly destroyRef = inject(DestroyRef);
     readonly tiposContratacion = TIPOS_CONTRATACION;
     readonly observacionesMax = OBSERVACIONES_MAX;
 
     ngOnInit(): void {
+      this.cpAuto = autollenarCodigoPostal(this.formulario.get('domicilio')!, { cp: 'codigoPostal', colonia: 'colonia', localidad: 'localidad', municipio: 'municipio', estado: 'entidadFederativa' }, this.codigoPostalService, this.destroyCp);
       this.tipoEmpleadoApiService.getAll().subscribe();
       this.departamentoApiService.getAll().subscribe();
       this.rolApiService.getAll().subscribe();
       this.vincularDatosLaborales();
+      // En edición los documentos llegan después: se refresca el visor cuando cambian.
+      this.documentos?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.actualizarVista());
+      this.actualizarVista();
+      this.destroyRef.onDestroy(() => {
+        if (this.urlNuevo) URL.revokeObjectURL(this.urlNuevo.url);
+        this.guardados.forEach((g) => URL.revokeObjectURL(g.url));
+      });
     }
 
     /** Muestra la vigencia solo para Temporal / Practicante. */
@@ -176,11 +235,136 @@ export class FormComponent implements OnInit {
     alElegirArchivo(grupo: DocumentoGrupo, archivo: File | null): void {
       grupo.controls.archivoNuevo.setValue(archivo);
       grupo.markAsDirty();
+      this.actualizarVista();
     }
 
     alQuitarArchivoGuardado(grupo: DocumentoGrupo): void {
       grupo.controls.archivo.setValue(null);
       grupo.markAsDirty();
+      this.actualizarVista();
+    }
+
+    // ===================== Documentos: lista + visor =====================
+    private readonly http = inject(HttpClient);
+    private readonly sanitizer = inject(DomSanitizer);
+    /** Documento elegido en la lista de la izquierda. */
+    readonly docSel = signal(0);
+    readonly errorArchivo = signal<string | null>(null);
+    readonly vista = signal<{ url: string; segura: SafeResourceUrl; tipo: 'pdf' | 'img' | 'otro'; nombre: string } | null>(null);
+    /** Archivos guardados ya descargados (nombre → URL local), para no volver a pedirlos. */
+    private readonly guardados = new Map<string, { url: string; tipo: string }>();
+    private urlNuevo: { file: File; url: string } | null = null;
+    private turnoVista = 0;
+
+    readonly diasPorVencer = DIAS_POR_VENCER;
+
+    vigenciaDe(grupo: DocumentoGrupo): 'vencido' | 'porVencer' | 'vigente' | null {
+      return estadoVigencia(grupo.getRawValue());
+    }
+
+    documentosVencidos(): number {
+      return this.documentos?.controls.filter((d) => this.vigenciaDe(d) === 'vencido').length ?? 0;
+    }
+
+    iconoDocumento(grupo: DocumentoGrupo): string {
+      const vigencia = this.vigenciaDe(grupo);
+      if (vigencia === 'vencido') return 'pi pi-times-circle';
+      if (vigencia === 'porVencer') return 'pi pi-clock';
+      if (this.tieneArchivo(grupo)) return 'pi pi-check-circle';
+      return this.sinArchivo(grupo) ? 'pi pi-exclamation-circle' : 'pi pi-circle';
+    }
+
+    estadoDocumento(grupo: DocumentoGrupo): string {
+      const vigencia = this.vigenciaDe(grupo);
+      if (vigencia === 'vencido') return 'Vencido';
+      if (vigencia === 'porVencer') return 'Por vencer';
+      if (this.tieneArchivo(grupo)) return 'Cargado';
+      return this.sinArchivo(grupo) ? 'Falta archivo' : 'Sin archivo';
+    }
+
+    /** Al desmarcar «Tiene vigencia» se borra la fecha. */
+    alCambiarVigencia(grupo: DocumentoGrupo): void {
+      if (!grupo.controls.tieneVigencia.value) grupo.controls.fechaVigencia.setValue(null);
+      grupo.updateValueAndValidity();
+    }
+
+    documentosCargados(): number {
+      return this.documentos?.controls.filter((d) => this.tieneArchivo(d)).length ?? 0;
+    }
+
+    elegirDocumento(indice: number): void {
+      this.docSel.set(indice);
+      this.errorArchivo.set(null);
+      this.actualizarVista();
+    }
+
+    /** Quita el archivo nuevo; si no hay, el guardado. */
+    quitarArchivo(grupo: DocumentoGrupo): void {
+      this.errorArchivo.set(null);
+      if (grupo.controls.archivoNuevo.value) this.alElegirArchivo(grupo, null);
+      else this.alQuitarArchivoGuardado(grupo);
+    }
+
+    alReemplazar(grupo: DocumentoGrupo, event: Event): void {
+      const input = event.target as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) return;
+      const nombre = file.name.toLowerCase();
+      const valido = /\.(pdf|png|jpe?g)$/.test(nombre) || ['application/pdf', 'image/png', 'image/jpeg'].includes(file.type);
+      if (!valido) {
+        this.errorArchivo.set(`Formato no permitido. Usa ${this.documentoAcceptLabel}.`);
+        return;
+      }
+      if (file.size > this.documentoMaxMb * 1024 * 1024) {
+        this.errorArchivo.set(`El archivo pesa más de ${this.documentoMaxMb} MB.`);
+        return;
+      }
+      this.errorArchivo.set(null);
+      this.alElegirArchivo(grupo, file);
+    }
+
+    /** Arma la vista previa del documento elegido: el archivo nuevo o, si no hay, el guardado. */
+    actualizarVista(): void {
+      const turno = ++this.turnoVista;
+      const grupo = this.documentos?.at(this.docSel());
+      const nuevo = grupo?.controls.archivoNuevo.value ?? null;
+      const guardado = grupo?.controls.archivo.value ?? null;
+      if (nuevo) {
+        if (this.urlNuevo?.file !== nuevo) {
+          if (this.urlNuevo) URL.revokeObjectURL(this.urlNuevo.url);
+          this.urlNuevo = { file: nuevo, url: URL.createObjectURL(nuevo) };
+        }
+        this.ponerVista(this.urlNuevo.url, nuevo.type, nuevo.name);
+        return;
+      }
+      if (!guardado) {
+        this.vista.set(null);
+        return;
+      }
+      const enCache = this.guardados.get(guardado);
+      if (enCache) {
+        this.ponerVista(enCache.url, enCache.tipo, guardado);
+        return;
+      }
+      this.vista.set(null);
+      const url = this.urlArchivos + encodeURIComponent(guardado);
+      this.http.get(url, { responseType: 'blob', context: new HttpContext().set(SKIP_LOADING, true) }).subscribe({
+        next: (blob) => {
+          const local = { url: URL.createObjectURL(blob), tipo: blob.type };
+          this.guardados.set(guardado, local);
+          if (turno === this.turnoVista) this.ponerVista(local.url, local.tipo, guardado);
+        },
+        error: () => {
+          if (turno === this.turnoVista) this.vista.set({ url: '', segura: '', tipo: 'otro', nombre: guardado });
+        },
+      });
+    }
+
+    private ponerVista(url: string, mime: string, nombre: string): void {
+      const n = nombre.toLowerCase();
+      const tipo = mime === 'application/pdf' || n.endsWith('.pdf') ? 'pdf' : mime.startsWith('image/') || /\.(png|jpe?g)$/.test(n) ? 'img' : 'otro';
+      this.vista.set({ url, segura: this.sanitizer.bypassSecurityTrustResourceUrl(url), tipo, nombre });
     }
 
     /** Deja solo dígitos en la CLABE mientras se captura. */

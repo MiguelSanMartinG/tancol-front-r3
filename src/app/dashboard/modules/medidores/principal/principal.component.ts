@@ -148,7 +148,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'alias', label: 'Alias', field: 'alias', width: 150, filter: { type: 'text' }, align: 'left' },
     { id: 'tipoAgua', label: 'Tipo de agua', width: 170, filter: { type: 'select', options: this.aguaOptions }, align: 'left' },
     { id: 'ultimaMedicion', label: 'Últimas mediciones (LTS)', width: 180, filter: { type: 'number' }, align: 'left' },
-    { id: 'fechaUltimaMedicion', label: 'Fecha última medición', width: 190, filter: { type: 'date' }, align: 'left' },
+    { id: 'fechaUltimaMedicion', label: 'Última medición', width: 190, filter: { type: 'date' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 210, minWidth: 196, sortable: false, tooltip: false, align: 'center' },
@@ -265,7 +265,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     const sheetAnomalias = workbook.getWorksheet('Anomalias')!;
     sheetAnomalias.columns = [
       { header: 'Medidor padre', key: 'nombrePadre', width: 28 },
-      { header: 'Fecha ultima medicion', key: 'fechaUltimaMedicion', width: 18 },
+      { header: 'Última medición', key: 'fechaUltimaMedicion', width: 18 },
       { header: '# Hijos', key: 'totalHijos', width: 10 },
       { header: 'Medicion padre (LTS)', key: 'medicionPadre', width: 18 },
       { header: 'Suma hijos (LTS)', key: 'sumaMedidoresHijos', width: 18 },

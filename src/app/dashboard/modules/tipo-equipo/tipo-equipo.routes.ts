@@ -5,14 +5,17 @@ const routes: Routes = [
   {
     path: 'principal',
     loadComponent: () => import('./principal/principal.component').then(component => component.TipoEquipoPrincipalComponent),
-  },
-  {
-    path: 'crear',
-    loadComponent: () => import('./registrar/registrar.component').then(component => component.TipoEquipoRegistrarComponent),
-  },
-  {
-    path: 'actualizar/:id',
-    loadComponent: () => import('./editar/editar.component').then(component => component.TipoEquipoEditarComponent),
+    // Los formularios abren como ventana flotante sobre la lista.
+    children: [
+      {
+      path: 'crear',
+      loadComponent: () => import('./registrar/registrar.component').then(component => component.TipoEquipoRegistrarComponent),
+      },
+      {
+      path: 'actualizar/:id',
+      loadComponent: () => import('./editar/editar.component').then(component => component.TipoEquipoEditarComponent),
+      },
+    ],
   },
   { path: '', pathMatch: 'full', redirectTo: 'principal' },
 ];

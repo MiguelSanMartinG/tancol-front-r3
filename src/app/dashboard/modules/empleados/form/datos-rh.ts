@@ -82,29 +82,29 @@ export interface DocumentoConfig {
   tipo: TipoDocumentoEmpleado;
   label: string;
   campos: CampoDocumento[];
-  /** Etiqueta del campo `fecha` (cambia según el documento). */
+  /** Etiqueta del campo `fecha` (cambia según el documento; por defecto «Fecha de emisión»). */
   etiquetaFecha?: string;
 }
 
 /** Un renglón por tipo de documento, en el orden en que se muestran. */
 export const DOCUMENTOS: DocumentoConfig[] = [
-  { tipo: 'INE', label: 'INE', campos: ['fecha', 'fechaVigencia'], etiquetaFecha: 'Fecha de emisión' },
-  { tipo: 'ACTA_NACIMIENTO', label: 'Acta de nacimiento', campos: [] },
-  { tipo: 'CURP', label: 'CURP', campos: [] },
-  { tipo: 'CONSTANCIA_SITUACION_FISCAL', label: 'Constancia de situación fiscal', campos: ['mes'] },
-  { tipo: 'COMPROBANTE_DOMICILIO', label: 'Comprobante de domicilio', campos: ['mes'] },
+  { tipo: 'INE', label: 'INE', campos: ['fecha', 'fechaVigencia'] },
+  { tipo: 'ACTA_NACIMIENTO', label: 'Acta de nacimiento', campos: ['fecha', 'fechaVigencia'] },
+  { tipo: 'CURP', label: 'CURP', campos: ['fecha', 'fechaVigencia'] },
+  { tipo: 'CONSTANCIA_SITUACION_FISCAL', label: 'Constancia de situación fiscal', campos: ['mes', 'fecha', 'fechaVigencia'] },
+  { tipo: 'COMPROBANTE_DOMICILIO', label: 'Comprobante de domicilio', campos: ['mes', 'fecha', 'fechaVigencia'] },
   {
     tipo: 'IMSS',
     label: 'Hoja de asignación o vigencia IMSS',
     campos: ['fecha', 'fechaVigencia'],
     etiquetaFecha: 'Fecha de inicio',
   },
-  { tipo: 'CARATULA_BANCARIA', label: 'Carátula bancaria', campos: ['banco', 'clabe'] },
-  { tipo: 'COMPROBANTE_ESTUDIOS', label: 'Comprobante de estudios', campos: ['nivelEstudios'] },
-  { tipo: 'EXPERIENCIA_LABORAL', label: 'Experiencia laboral', campos: [] },
+  { tipo: 'CARATULA_BANCARIA', label: 'Carátula bancaria', campos: ['banco', 'clabe', 'fecha', 'fechaVigencia'] },
+  { tipo: 'COMPROBANTE_ESTUDIOS', label: 'Comprobante de estudios', campos: ['nivelEstudios', 'fecha', 'fechaVigencia'] },
+  { tipo: 'EXPERIENCIA_LABORAL', label: 'Experiencia laboral', campos: ['fecha', 'fechaVigencia'] },
   { tipo: 'CONTRATO', label: 'Contrato', campos: ['fecha', 'fechaVigencia'], etiquetaFecha: 'Fecha de inicio' },
-  { tipo: 'LICENCIA_CONDUCIR', label: 'Licencia de conducir', campos: ['fechaVigencia'] },
-  { tipo: 'ANTECEDENTES_NO_PENALES', label: 'Antecedentes no penales', campos: ['fechaVigencia'] },
+  { tipo: 'LICENCIA_CONDUCIR', label: 'Licencia de conducir', campos: ['fecha', 'fechaVigencia'] },
+  { tipo: 'ANTECEDENTES_NO_PENALES', label: 'Antecedentes no penales', campos: ['fecha', 'fechaVigencia'] },
 ];
 
 /** Formatos y tamaño aceptados para los archivos de documentos. */
@@ -158,6 +158,8 @@ export type ContactoEmergenciaGrupo = ReturnType<typeof contactoEmergenciaGrupo>
 /** Grupo de un documento. `archivo` = nombre ya guardado; `archivoNuevo` = archivo elegido sin subir. */
 export function documentoGrupo(tipo: TipoDocumentoEmpleado) {
   return new FormGroup({
+    /** Casilla «Tiene vigencia»: habilita la fecha de vigencia (solo vive en el front). */
+    tieneVigencia: new FormControl<boolean>(false, { nonNullable: true }),
     tipo: new FormControl<TipoDocumentoEmpleado>(tipo, { nonNullable: true }),
     archivo: new FormControl<string | null>(null),
     archivoNuevo: new FormControl<File | null>(null),
@@ -167,7 +169,38 @@ export function documentoGrupo(tipo: TipoDocumentoEmpleado) {
     nivelEstudios: new FormControl<NivelEstudios | null>(null),
     banco: new FormControl<string | null>(null),
     clabe: new FormControl<string | null>(null, [clabeOpcionalValidator]),
-  });
+  }, { validators: vigenciaRequeridaValidator });
+}
+
+/** Con «Tiene vigencia» marcado, la fecha de vigencia es obligatoria. */
+export const vigenciaRequeridaValidator: ValidatorFn = (grupo: AbstractControl): ValidationErrors | null => {
+  const tiene = grupo.get('tieneVigencia')?.value;
+  const fecha = grupo.get('fechaVigencia')?.value;
+  return tiene && !fecha ? { vigenciaRequerida: true } : null;
+};
+
+/** Días para considerar un documento «por vencer». */
+export const DIAS_POR_VENCER = 30;
+
+function inicioDelDia(fecha: Date): number {
+  return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime();
+}
+
+function aFecha(valor: Date | string | null | undefined): Date | null {
+  if (!valor) return null;
+  if (valor instanceof Date) return isNaN(valor.getTime()) ? null : valor;
+  return parsearFechaApi(valor);
+}
+
+/** Estado de la vigencia: vencido (la fecha ya pasó), por vencer (dentro de DIAS_POR_VENCER) o vigente. */
+export function estadoVigencia(doc: DocumentoFormValue | null | undefined, hoy = new Date()): 'vencido' | 'porVencer' | 'vigente' | null {
+  if (!doc?.tieneVigencia) return null;
+  const fecha = aFecha(doc.fechaVigencia);
+  if (!fecha) return null;
+  const dias = Math.round((inicioDelDia(fecha) - inicioDelDia(hoy)) / 86_400_000);
+  if (dias < 0) return 'vencido';
+  if (dias <= DIAS_POR_VENCER) return 'porVencer';
+  return 'vigente';
 }
 
 export type DocumentoGrupo = ReturnType<typeof documentoGrupo>;
@@ -190,6 +223,7 @@ export function datosRhControles() {
 
 export interface DocumentoFormValue {
   tipo?: TipoDocumentoEmpleado;
+  tieneVigencia?: boolean;
   archivo?: string | null;
   archivoNuevo?: File | null;
   fecha?: Date | string | null;
@@ -272,7 +306,7 @@ export function datosRhParaRequest(valor: DatosRhFormValue, subidos: ArchivosSub
       tipo: config.tipo,
       archivo,
       fecha: usa('fecha') ? formatearFechaApi(doc.fecha) : null,
-      fechaVigencia: usa('fechaVigencia') ? formatearFechaApi(doc.fechaVigencia) : null,
+      fechaVigencia: usa('fechaVigencia') && doc.tieneVigencia ? formatearFechaApi(doc.fechaVigencia) : null,
       mes: usa('mes') ? formatearMesApi(doc.mes) : null,
       nivelEstudios: usa('nivelEstudios') ? doc.nivelEstudios ?? null : null,
       banco: usa('banco') ? textoONulo(doc.banco) : null,
@@ -312,6 +346,7 @@ export function datosRhDesdeResponse(resp: EmpleadoResponseDto) {
       tipo: config.tipo,
       archivo: guardado?.archivo ?? null,
       archivoNuevo: null,
+      tieneVigencia: !!guardado?.fechaVigencia,
       fecha: parsearFechaApi(guardado?.fecha),
       fechaVigencia: parsearFechaApi(guardado?.fechaVigencia),
       mes: parsearMesApi(guardado?.mes),

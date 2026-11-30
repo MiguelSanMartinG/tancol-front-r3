@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
 import { Component, computed, EventEmitter, inject, Output } from '@angular/core';
 import { EmpleadoApiService } from '../../empleados/services/empleado.api.service';
@@ -12,7 +13,7 @@ import { alreadyTaken } from '@core/common/already-taken.validator';
 
 @Component({
   selector: 'app-registrar-almacen',
-  imports: [RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent,  NgTemplateOutlet],
+  imports: [FormDialogComponent, RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent,  NgTemplateOutlet],
   templateUrl: './registrar.component.html',
   styleUrl: './registrar.component.scss',
 })

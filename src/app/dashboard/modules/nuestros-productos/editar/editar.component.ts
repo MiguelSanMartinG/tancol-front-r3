@@ -1,3 +1,4 @@
+import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
 import { Component, computed, effect, EventEmitter, inject, OnInit, Output, Signal, signal, untracked } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -18,7 +19,7 @@ import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida
 
 @Component({
   selector: 'app-editar',
-    imports: [RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent, NgTemplateOutlet, 
+    imports: [BotonCancelarComponent, RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent, NgTemplateOutlet, 
       RegistrarCategoriaProductoComponent,
     StatusBinaryReadOnlyComponent,
     CommonModule

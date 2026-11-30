@@ -19,3 +19,15 @@
 @media (max-width: 760px) {
   .image-upload { min-height: 220px; }
 }
+
+/* Versión chica: foto de perfil junto a un formulario. */
+:host(.is-compact) .image-upload { min-height: 0; aspect-ratio: 1; gap: 6px; padding: 12px; }
+:host(.is-compact) .image-upload strong { font-size: 13px; white-space: normal; }
+:host(.is-compact) .image-upload > span:not(.image-upload__icon):not(.image-upload__button) { display: none; }
+:host(.is-compact) .image-upload__icon { width: 48px; height: 48px; font-size: 18px; }
+:host(.is-compact) .image-upload__button { margin-top: 6px; padding: 6px 12px; font-size: 13px; }
+:host(.is-compact) .image-upload.has-image { padding: 6px; }
+:host(.is-compact) .image-upload__preview { height: 100%; object-fit: cover; }
+:host(.is-compact) .image-upload__meta { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 8px; font-size: 12px; }
+:host(.is-compact) .image-upload__remove { justify-content: center; }
+:host(.is-compact) .image-upload__hint { margin-top: 8px; font-size: 12px; text-align: left; }

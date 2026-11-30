@@ -45,3 +45,5 @@
   </div>
 </div>
 <app-eliminar (deleted)="page.resetAndLoad()"></app-eliminar>
+<!-- Crear / editar: ventana flotante sobre la lista; al cerrarla se recarga. -->
+<router-outlet (deactivate)="reload()" />

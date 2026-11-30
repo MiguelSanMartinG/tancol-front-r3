@@ -1,3 +1,4 @@
+import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
@@ -12,7 +13,7 @@ import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
 
 @Component({
   selector: 'app-editar',
-  imports: [RequiredMarkerDirective, 
+  imports: [FormDialogComponent, RequiredMarkerDirective, 
     AppPrimengModule,
     ReactiveFormsModule,
     MessageErrorComponent,

@@ -543,3 +543,41 @@ html.app-dark .p-datatable .p-datatable-tbody > tr > td.p-editable-column:not(.p
   border-color: #33507a;
   background: #0f1d31;
 }
+
+/* ===== Formularios con pestañas (empleado, cliente, proveedor) ===== */
+.tc-form-tabs { display: block; }
+.tc-form-tabs .p-tab { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 14px; }
+.tc-form-tabs .p-tabpanels { padding: 20px 0 0; }
+.tc-form-tabs__count {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; background: var(--tcb-e4f8fb, #e4f8fb); color: var(--tct-078eb8, #078eb8);
+  font-size: 12px; font-weight: 600;
+}
+.tc-form-tabs__alert { color: var(--tct-d97706, #d97706); font-size: 13px; }
+.tc-form-tabs__nota {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; padding: 10px 12px;
+  border-radius: 8px; background: var(--tcb-f5fcfe, #f5fcfe); color: var(--tct-657995, #657995); font-size: 13px;
+}
+.tc-form-tabs__nota i { margin-top: 2px; color: var(--tct-079dcc, #079dcc); }
+
+/* ===== Ventana flotante de catálogos chicos (app-form-dialog) ===== */
+.tc-form-dialog.p-dialog { border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 14px; overflow: hidden; }
+.tc-form-dialog .p-dialog-header { padding: 18px 22px 14px; border-bottom: 1px solid var(--tcl-e3eaf2, #e3eaf2); }
+.tc-form-dialog__head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tc-form-dialog__title { color: var(--tct-1a3557, #1a3557); font-size: 18px; font-weight: 600; }
+.tc-form-dialog__sub { color: var(--tct-657995, #657995); font-size: 13px; }
+.tc-form-dialog .p-dialog-content { padding: 20px 22px 8px; }
+.tc-form-dialog__body .form-grid { row-gap: 0.875rem; }
+.tc-form-dialog .p-dialog-footer { padding: 14px 22px 18px; }
+.tc-form-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; width: 100%; }
+.tc-form-dialog__actions .form-save-button { min-width: 8rem; }
+@media (max-width: 639px) {
+  .tc-form-dialog__actions > * { flex: 1 1 auto; }
+  .tc-form-dialog__actions .p-button { width: 100%; }
+}
+
+/* ===== Catálogos de más de 4 campos que se capturan en un diálogo: pantalla completa ===== */
+.p-dialog.tc-dialog-pantalla { margin: 0; border-radius: 0 !important; display: flex; flex-direction: column; }
+.p-dialog.tc-dialog-pantalla .p-dialog-content { flex: 1 1 auto; overflow: auto; }
+.p-dialog.tc-dialog-pantalla .p-dialog-content > form,
+.p-dialog.tc-dialog-pantalla .p-dialog-content > .tc-dialog-pantalla__body { max-width: 1280px; margin-inline: auto; }

@@ -9,11 +9,14 @@ import { Component, DestroyRef, computed, inject, input, output, signal } from '
   selector: 'app-image-picker',
   templateUrl: './image-picker.component.html',
   styleUrl: './image-picker.component.scss',
+  host: { '[class.is-compact]': 'compact()' },
 })
 export class ImagePickerComponent {
   readonly accept = input('image/png,image/jpeg');
   readonly hint = input('PNG o JPG · Máximo 5 MB');
   readonly maxSizeMb = input(5);
+  /** Versión chica (p. ej. foto de perfil al lado de un formulario). */
+  readonly compact = input(false);
   /** URL de la imagen ya guardada (en edición). */
   readonly existingUrl = input<string | null>(null);
 

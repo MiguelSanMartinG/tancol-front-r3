@@ -1,5 +1,5 @@
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
@@ -28,6 +28,7 @@ const ESTADO = [
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
   imports: [
+    RouterOutlet,
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -51,7 +52,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 260, filter: { type: 'text' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
-    { id: 'updatedAt', label: 'Modificado', width: 170, filter: { type: 'date' }, align: 'left' },
+    { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, filter: { type: 'select', options: ESTADO }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 120, minWidth: 112, sortable: false, tooltip: false, align: 'center' },
   ];
@@ -86,17 +87,17 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     this.page.destroy();
   }
 
-  private reload(): void {
+  reload(): void {
     this.source.invalidate();
     this.page.resetAndLoad();
   }
 
   displayCreate(): void {
-    this.router.navigate(['../crear'], { relativeTo: this.route });
+    this.router.navigate(['crear'], { relativeTo: this.route });
   }
 
   displayUpdate(item: CategoriaNuestrosProductosResponse): void {
-    this.router.navigate(['../actualizar/', item.idCategoriaComercial], { relativeTo: this.route });
+    this.router.navigate(['actualizar', item.idCategoriaComercial], { relativeTo: this.route });
   }
 
   displayDelete(item: CategoriaNuestrosProductosResponse): void {

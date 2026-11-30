@@ -69,7 +69,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'tipoContratacion', label: 'Contratación', width: 130, minWidth: 110, sortable: false, filter: undefined, align: 'left' },
     { id: 'fechaVigencia', label: 'Vigencia', width: 120, minWidth: 104, sortable: false, filter: undefined, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, minWidth: 156, filter: { type: 'date' }, align: 'left' },
-    { id: 'updatedAt', label: 'Modificado', width: 170, minWidth: 156, filter: { type: 'date' }, align: 'left' },
+    { id: 'updatedAt', label: 'Actualizado', width: 170, minWidth: 156, filter: { type: 'date' }, align: 'left' },
     { id: 'enabled', label: 'Estado', width: 120, minWidth: 104, filter: { type: 'select', options: ESTADO }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 210, minWidth: 196, sortable: false, tooltip: false, align: 'center' },
   ];

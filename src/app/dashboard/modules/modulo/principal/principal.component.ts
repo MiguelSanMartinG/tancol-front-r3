@@ -1,5 +1,5 @@
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
@@ -20,7 +20,8 @@ import { ModuloApiService } from '../services/modulo.api.service';
   selector: 'app-modulo-principal',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [BotonRegresarComponent, HeaderComponent, AppPrimengModule, EliminarComponent, ...NATIVE_TABLE_IMPORTS],
+  imports: [
+    RouterOutlet,BotonRegresarComponent, HeaderComponent, AppPrimengModule, EliminarComponent, ...NATIVE_TABLE_IMPORTS],
 })
 export class PrincipalModuloComponent implements OnInit, OnDestroy {
   private readonly api = inject(ModuloApiService);
@@ -64,17 +65,17 @@ export class PrincipalModuloComponent implements OnInit, OnDestroy {
     this.page.destroy();
   }
 
-  private reload(): void {
+  reload(): void {
     this.source.invalidate();
     this.page.resetAndLoad();
   }
 
   displayCreate(): void {
-    this.router.navigate(['../crear'], { relativeTo: this.route });
+    this.router.navigate(['crear'], { relativeTo: this.route });
   }
 
   displayUpdate(item: ModuloResponseDto): void {
-    this.router.navigate(['../actualizar', item.idModulo], { relativeTo: this.route });
+    this.router.navigate(['actualizar', item.idModulo], { relativeTo: this.route });
   }
 
   displayDelete(item: ModuloResponseDto): void {

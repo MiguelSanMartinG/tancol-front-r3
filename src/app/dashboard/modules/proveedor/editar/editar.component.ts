@@ -1,5 +1,9 @@
+import { CodigoPostalService } from '@core/services/codigo-postal.service';
+import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
+import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
+import { CAMPOS_DOMICILIO_FISCAL, TabFormulario, tabConErrores } from '@shared/utils/form-tabs.util';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, effect, inject, signal, untracked, DestroyRef } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { MessageErrorComponent } from '@shared/components/message-error/message-error.component';
@@ -20,7 +24,7 @@ import { CommonService } from '@shared/services/common.service';
 
 @Component({
   selector: 'app-editar',
-  imports: [BotonCancelarComponent, 
+  imports: [CpHintComponent, BotonCancelarComponent, 
     AppPrimengModule, 
     ReactiveFormsModule, 
     MessageErrorComponent,  
@@ -32,6 +36,23 @@ import { CommonService } from '@shared/services/common.service';
   styleUrl: './editar.component.scss',
 })
 export class EditarComponent {
+  /** Sugerencias a partir del código postal (catálogo SEPOMEX). */
+  cpAuto: AutollenadoCodigoPostal | null = null;
+  private readonly codigoPostalService = inject(CodigoPostalService);
+  private readonly destroyCp = inject(DestroyRef);
+
+
+  // ===================== Pestañas =====================
+  readonly tab = signal<string>('general');
+  readonly tabs: TabFormulario[] = [
+    { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombreComercial', 'idsTipoProveedor', 'condicionPago', 'correo', 'telefono'] },
+    { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: ['tipoContribuyente', 'razonSocial', 'rfc'] },
+    { id: 'domicilio', label: 'Domicilio fiscal', icono: 'pi pi-map-marker', campos: CAMPOS_DOMICILIO_FISCAL },
+  ];
+
+  tabIncompleta(campos: string[]): boolean {
+    return tabConErrores(this.formulario, campos);
+  }
   display = true;
   proveedorApiService = inject(ProveedorApiService);
   tipoProveedorApiService = inject(TipoProveedorApiService);
@@ -133,6 +154,7 @@ export class EditarComponent {
 
 
   ngOnInit(): void {
+      this.cpAuto = autollenarCodigoPostal(this.formulario, { cp: 'cp', colonia: 'colonia', localidad: 'localidad', municipio: 'municipio', estado: 'entidadFederativa' }, this.codigoPostalService, this.destroyCp);
     this.tipoProveedorApiService.getAll().subscribe();
   }
 

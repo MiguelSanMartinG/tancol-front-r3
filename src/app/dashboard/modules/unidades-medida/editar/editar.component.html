@@ -1,21 +1,10 @@
-
-
-<div>
-  <!-- <div>
-    <app-boton-regresar router="../principal" />
-  </div> -->
-  <div>
-    <app-header label="Unidad de medida - Editar"></app-header>
-  </div>
-
-  <div class="bg-white mt-5 rounded-2xl p-5 form-card">
-    <h2 class="text-xl pb-5">Información general</h2>
-    <app-form [formulario]="formulario"></app-form>
-  </div>
-
-  <div class="form-actions">
-    <app-boton-cancelar [route]="['../../']" />
-    <!-- <p-button label="Borrado" severity="secondary" styleClass="!text-2xl !w-96"  (onClick)="submit('BORRADOR')"></p-button> -->
-    <p-button [disabled]="formulario.invalid" icon="pi pi-save" styleClass="form-save-button" label="Actualizar" severity="primary" (onClick)="validarRegistros()"></p-button>
-  </div>
-</div>
+<app-form-dialog
+  header="Unidad de medida - Editar"
+  [routed]="true"
+  [dirty]="formulario.dirty"
+  [saveDisabled]="formulario.invalid"
+  saveLabel="Actualizar"
+  (save)="validarRegistros()"
+>
+  <app-form [formulario]="formulario"></app-form>
+</app-form-dialog>
