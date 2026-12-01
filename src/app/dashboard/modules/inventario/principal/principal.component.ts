@@ -5,7 +5,6 @@ import { catchError, forkJoin, map, of } from 'rxjs';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
 import { ExcelExportService, ExportColumn } from '@shared/services/excel.export.service';
 import {
   CatalogTableState,
@@ -33,7 +32,6 @@ interface InventarioExportRow {
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
-    ImportFileComponent,
     DecimalPipe,
     ...NATIVE_TABLE_IMPORTS,
   ],
@@ -53,25 +51,11 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   readonly eliminando = signal(false);
   dialogoEliminar = false;
   confirmoIrreversible = false;
-  @ViewChild(ImportFileComponent) importFile?: ImportFileComponent;
   @ViewChild(NativeTableComponent)
   set nativeTable(table: NativeTableComponent | undefined) {
     this.page.table = table;
   }
 
-  readonly configurationImport = {
-    properties: [
-      { nameProperty: 'id', label: 'id', column: '', id: true },
-      { nameProperty: 'nombre', label: 'Nombre', column: '', unique: true, id: false },
-      { nameProperty: 'status', label: 'Estado', column: '', id: false, update: true },
-    ],
-    columns: [
-      { header: 'id', key: 'id', width: 10 },
-      { header: 'Nombre', key: 'nombre', width: 20 },
-      { header: 'Estado', key: 'status', width: 20 },
-    ],
-    titleDownload: 'almacenes',
-  };
 
   readonly columns: NativeColumn<InventarioResponse>[] = [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },

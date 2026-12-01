@@ -21,7 +21,6 @@
       (selectedIndexChange)="page.selectedIndex.set($event)"
     >
       <div tcNativeTableToolbar>
-        <p-button label="Importar" [outlined]="true" severity="success" icon="pi pi-upload" (onClick)="importFile.display = true" />
         <p-button label="Exportar" [outlined]="true" severity="warn" icon="pi pi-download" (onClick)="exportar()" />
         @if (seleccionados().size > 0) {
           <p-button [label]="'Eliminar (' + seleccionados().size + ')'" [outlined]="true" severity="danger" icon="fa-solid fa-trash" (onClick)="abrirEliminar()" />
@@ -47,12 +46,6 @@
     </tc-native-table>
   </div>
 </div>
-<app-import-file
-  #importFile
-  [service]="almacenApiService"
-  [configuration]="configurationImport"
-  (imported)="recargar()"
-></app-import-file>
 
 <p-dialog
   header="Eliminar registros de inventario"

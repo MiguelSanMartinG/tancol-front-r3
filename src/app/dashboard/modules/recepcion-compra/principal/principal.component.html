@@ -22,7 +22,6 @@
       (selectedIndexChange)="page.selectedIndex.set($event)"
     >
       <div tcNativeTableToolbar>
-        <p-button label="Importar" [outlined]="true" severity="success" icon="pi pi-upload" (onClick)="importFile.display = true" />
         <p-button label="Exportar" [outlined]="true" severity="warn" icon="pi pi-download" (click)="exportar()" />
         @if (selectedIds().length > 0) {
           <p-button label="Eliminar" [outlined]="true" severity="danger" icon="fa-solid fa-trash" (click)="modalEliminarTodo.onDisplay(selectedIds().length)" />
