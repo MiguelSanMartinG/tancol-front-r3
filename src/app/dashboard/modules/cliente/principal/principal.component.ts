@@ -14,6 +14,8 @@ import { TipoClienteDto } from '../../tipo-cliente/services/tipo-cliente-dto';
 import { TipoClienteResponse } from '../../tipo-cliente/services/tipo-cliente-response';
 import { DateTimeFormatService } from '@shared/services/date-time-format.service';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
+import { RutasApiService } from '../../rutas/services/rutas-api.service';
+import { ImportacionLote } from '@shared/components/import-file/import-file.component';
 import { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import {
@@ -58,6 +60,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   clienteService = inject(ClienteApiService)
   catalogoService = inject(CatalogoService)
   tipoClienteApiService = inject(TipoClienteApiService);
+  rutasApiService = inject(RutasApiService);
   @ViewChild(EliminarComponent) eliminarComponent!: EliminarComponent;
   @ViewChild(NativeTableComponent) nativeTable?: NativeTableComponent;
   @ViewChild('importFile') importFile!: ImportFileComponent;
@@ -101,10 +104,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   globalFields: string[] = [];
 configurationImport = {
   service:null,
+  // Importación por lotes: miles de clientes sin una llamada por fila.
+  lote: {
+    llave: 'nombreComercial',
+    permiteActualizar: true,
+    existentes: (nombres: string[]) => this.clienteService.importacionExistentes(nombres),
+    importar: (lote: any) => this.clienteService.importar(lote),
+  } as ImportacionLote,
   properties: [
     {
       nameProperty: 'nombreComercial',
       label: 'Nombre comercial',
+      aliases: ['Nombre', 'Cliente', 'Nombre del cliente'],
       column: '',
       unique: true,
       id: false,
@@ -114,6 +125,7 @@ configurationImport = {
     {
       nameProperty: 'tipoPago',
       label: 'Tipo de pago',
+      aliases: ['Forma de pago', 'Condición de pago', 'Pago'],
       column: '',
       unique: false,
       id: false,
@@ -124,6 +136,7 @@ configurationImport = {
     {
       nameProperty: 'fechaAlta',
       label: 'Fecha alta',
+      aliases: ['Fecha de alta', 'Alta', 'Fecha'],
       column: '',
       unique: false,
       id: false,
@@ -133,6 +146,7 @@ configurationImport = {
     {
       nameProperty: 'idTipoDeCliente',
       label: 'Tipo cliente',
+      aliases: ['Tipo de cliente', 'Tipo'],
       column: '',
       id: true,
       unique: false,
@@ -149,6 +163,7 @@ configurationImport = {
     {
       nameProperty: 'correo',
       label: 'Correo',
+      aliases: ['Email', 'Correo electrónico', 'E-mail'],
       column: '',
       required: false,
       id: false,
@@ -157,6 +172,7 @@ configurationImport = {
     {
       nameProperty: 'telefono',
       label: 'Teléfono',
+      aliases: ['Tel', 'Celular', 'Teléfono de contacto'],
       column: '',
       required: false,
       id: false,
@@ -165,8 +181,9 @@ configurationImport = {
     {
       nameProperty: 'diasDeCredito',
       label: 'Días de crédito',
+      aliases: ['Dias credito', 'Crédito (días)'],
       column: '',
-      required: true,
+      required: false,
       id: false,
       type: 'number',
     },
@@ -219,6 +236,7 @@ configurationImport = {
     {
       nameProperty: 'codigoPostal',
       label: 'Código postal',
+      aliases: ['CP', 'C.P.'],
       column: '',
       required: false,
       id: false,
@@ -237,6 +255,7 @@ configurationImport = {
     {
       nameProperty: 'entidadFederativa',
       label: 'Entidad federativa',
+      aliases: ['Estado'],
       column: '',
       required: false,
       id: false,
@@ -273,6 +292,7 @@ configurationImport = {
     {
       nameProperty: 'numeroExterior',
       label: 'Número exterior',
+      aliases: ['No. exterior', 'Num ext', 'Número ext'],
       column: '',
       required: false,
       id: false,
@@ -282,6 +302,7 @@ configurationImport = {
     {
       nameProperty: 'numeroInterior',
       label: 'Número interior',
+      aliases: ['No. interior', 'Num int', 'Número int'],
       column: '',
       required: false,
       id: false,
@@ -296,6 +317,27 @@ configurationImport = {
       id: false,
       type: 'text',
        parentProperty: 'informacionFiscal'
+    },
+    {
+      nameProperty: 'idRuta',
+      label: 'Ruta',
+      aliases: ['Ruta asociada', 'Ruta de reparto'],
+      column: '',
+      required: false,
+      id: false,
+      serviceName: 'rutas',
+      type: 'catalog',
+      // Sin service/createField: una ruta que no existe es error (no se crea desde el importador).
+      catalogValues: [] as { label: string; value: string }[],
+    },
+    {
+      nameProperty: 'comentario',
+      label: 'Comentario',
+      aliases: ['Comentarios', 'Observaciones', 'Notas'],
+      column: '',
+      required: false,
+      id: false,
+      type: 'text',
     }
   ],
   columns: [
@@ -354,6 +396,10 @@ catalogoClienteService:any
   }
 });
   this.configurationImport.service = <any> this.clienteService
+  this.rutasApiService.getAllFilter('?enabled=true').subscribe((rutas: any[]) => {
+    const propiedadRuta: any = this.configurationImport.properties.find(p => p.nameProperty === 'idRuta');
+    if (propiedadRuta) propiedadRuta.catalogValues = rutas.map((r) => ({ label: r.nombre, value: r.id }));
+  });
   }
 
 

@@ -151,6 +151,20 @@
             }}
           </p>
         }
+        @if (lote?.permiteActualizar) {
+          <div class="opcion-actualizar">
+            <p-checkbox
+              inputId="actualizarExistentes"
+              [binary]="true"
+              [(ngModel)]="actualizarExistentes"
+              (onChange)="cambiarActualizarExistentes()"
+            />
+            <label for="actualizarExistentes">
+              Actualizar existentes
+              <span class="ayuda">Los registros que ya existen se actualizan con los datos del archivo; las celdas vacías no borran lo que ya tienen.</span>
+            </label>
+          </div>
+        }
         @if (yaExisten.length) {
           <p class="ayuda">Las filas que ya existen en el sistema se omitirán.</p>
         }
@@ -175,6 +189,9 @@
       } @else {
         <div class="resumen">
           <div class="dato dato-ok"><strong>{{ importados }}</strong> importados</div>
+          @if (actualizados) {
+            <div class="dato dato-ok"><strong>{{ actualizados }}</strong> actualizados</div>
+          }
           <div class="dato" [class.dato-existe]="yaExisten.length"><strong>{{ yaExisten.length }}</strong> ya existían</div>
           <div class="dato" [class.dato-error]="conErrores.length"><strong>{{ conErrores.length }}</strong> con errores</div>
         </div>
@@ -237,7 +254,7 @@
                     }
                   </ul>
                 } @else {
-                  Lista para importar
+                  {{ registro.aviso || 'Lista para importar' }}
                 }
               </td>
             </tr>

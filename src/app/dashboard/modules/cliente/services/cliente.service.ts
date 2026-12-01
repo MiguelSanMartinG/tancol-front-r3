@@ -5,6 +5,7 @@ import { ClienteDTO } from './cliente.dto';
 import { map, Observable, tap } from 'rxjs';
 import { NativeFilters, NativeSort, filtersToParams, sortToParams } from '@shared/ui/native-table';
 import { SKIP_LOADING } from '@core/auth.interceptor';
+import type { ResultadoImportacion } from '@shared/components/import-file/import-file.component';
 
 export interface ClientePageQuery {
   page: number;
@@ -46,6 +47,20 @@ export class ClienteApiService {
         this.listAll.update((list) => [resp, ...list]);
       })
     );
+  }
+
+  /** Importación por lotes: de los nombres comerciales dados, los que ya existen. */
+  importacionExistentes(nombres: string[]): Observable<{ valor: string; id: string }[]> {
+    return this.http.post<{ valor: string; id: string }[]>('cliente/importacion/existentes', nombres, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
+  /** Importación por lotes: crea (o actualiza, si se pide) y devuelve el resultado de cada fila. */
+  importar(lote: { actualizarExistentes: boolean; filas: { fila: number; datos: any }[] }): Observable<ResultadoImportacion[]> {
+    return this.http.post<ResultadoImportacion[]>('cliente/importacion', lote, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
   }
 
   getAll(): Observable<ClienteResponse[]> {

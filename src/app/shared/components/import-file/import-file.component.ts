@@ -12,7 +12,7 @@ import { MenuItem, MessageService } from 'primeng/api';
 import { StepsModule } from 'primeng/steps';
 import ExcelJS from 'exceljs';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
 
 interface ColumnaExcel {
@@ -51,7 +51,36 @@ interface Registro {
   existe: boolean;
   /** Valores que no existen en su catálogo y se crearán al importar. */
   porCrear: { property: any; label: string }[];
+  /** Nota sin error (p. ej. «ya existe: se actualizará»). */
+  aviso?: string;
 }
+
+/**
+ * Importación por lotes (opcional en la configuración): el servidor revisa los existentes y guarda
+ * cientos de filas por llamada, en lugar de una consulta y un alta por fila.
+ */
+export interface ImportacionLote {
+  /** Campo que identifica al registro (p. ej. 'nombreComercial'). */
+  llave: string;
+  /** Devuelve, de los valores dados, los que ya existen. */
+  existentes: (valores: string[]) => Observable<{ valor: string; id: string }[]>;
+  importar: (lote: {
+    actualizarExistentes: boolean;
+    filas: { fila: number; datos: any }[];
+  }) => Observable<ResultadoImportacion[]>;
+  /** Muestra la casilla «Actualizar existentes» (apagada por defecto). */
+  permiteActualizar?: boolean;
+}
+
+export interface ResultadoImportacion {
+  fila: number;
+  estado: 'CREADO' | 'ACTUALIZADO' | 'OMITIDO' | 'ERROR';
+  motivo?: string | null;
+  id?: string | null;
+}
+
+const FILAS_POR_LOTE = 500;
+const VALORES_POR_CONSULTA = 5000;
 
 /** Celda de Excel con error (#N/A, #REF!, ...). */
 class ErrorDeCelda {
@@ -110,7 +139,14 @@ export class ImportFileComponent {
   verificando = false;
   importando = false;
   importados = 0;
+  actualizados = 0;
+  /** Con la casilla marcada, los que ya existen se actualizan con los datos del archivo. */
+  actualizarExistentes = false;
   progress: { current: number; total: number } = { current: 0, total: 0 };
+
+  get lote(): ImportacionLote | null {
+    return this.configuration()?.lote ?? null;
+  }
 
   get ocupado(): boolean {
     return this.verificando || this.importando;
@@ -143,6 +179,7 @@ export class ImportFileComponent {
   handleHide() {
     this.display = false;
     this.isUpdate = false;
+    this.actualizarExistentes = false;
     this.reiniciar();
   }
 
@@ -173,6 +210,7 @@ export class ImportFileComponent {
     this.filasTabla = [];
     this.catalogosPorCrear = [];
     this.importados = 0;
+    this.actualizados = 0;
     this.progress = { current: 0, total: 0 };
   }
 
@@ -369,22 +407,85 @@ export class ImportFileComponent {
             registro.errores.push(
               `Repetido en el archivo: mismo ${this.etiquetasUnicos(unicos)} que la fila ${primera}.`
             );
+          } else if (this.lote) {
+            // Con lote, los existentes se consultan todos juntos al terminar.
+            if (unicos.length) vistos.set(clave, registro.numero);
           } else {
             const error = await this.errorSiExiste(registro);
             if (error) registro.errores.push(error);
             else if (unicos.length) vistos.set(clave, registro.numero);
           }
         }
-        this.progress.current++;
+        if (!this.lote) this.progress.current++;
       }
 
-      this.validos = this.registros.filter((r) => !r.errores.length);
-      this.separarNoImportables();
-      this.mostrarEnTabla([...this.conErrores, ...this.yaExisten, ...this.validos]);
+      if (this.lote) await this.marcarExistentes(this.lote);
+      this.agrupar();
       this.resumirCatalogos();
     } finally {
       this.verificando = false;
     }
+  }
+
+  /** Una consulta por cada bloque de valores (no una por fila) para saber cuáles ya existen. */
+  private async marcarExistentes(lote: ImportacionLote) {
+    const llave = this.campos.find((c) => c.property.nameProperty === lote.llave)?.property;
+    if (!llave) return;
+    const porValor = new Map<string, Registro[]>();
+    for (const registro of this.registros) {
+      if (registro.errores.length) continue;
+      const valor = this.leer(registro.objeto, llave);
+      if (this.vacio(valor)) continue;
+      const clave = this.normalizarLlave(String(valor));
+      porValor.set(clave, [...(porValor.get(clave) ?? []), registro]);
+    }
+    const valores = [...porValor.values()].map((registros) => String(this.leer(registros[0].objeto, llave)));
+    this.progress = { current: 0, total: valores.length };
+    for (let i = 0; i < valores.length; i += VALORES_POR_CONSULTA) {
+      const bloque = valores.slice(i, i + VALORES_POR_CONSULTA);
+      try {
+        const existentes = await firstValueFrom(lote.existentes(bloque));
+        for (const existente of existentes ?? []) {
+          for (const registro of porValor.get(this.normalizarLlave(existente.valor)) ?? []) {
+            registro.existe = true;
+          }
+        }
+      } catch (error: any) {
+        const motivo = 'No se pudo revisar si ya existe: ' + this.mensajeDe(error);
+        for (const valor of bloque) {
+          for (const registro of porValor.get(this.normalizarLlave(valor)) ?? []) registro.errores.push(motivo);
+        }
+      }
+      this.progress.current += bloque.length;
+    }
+  }
+
+  /** Igual que el servidor: sin espacios a los lados y sin mayúsculas. */
+  private normalizarLlave(valor: string): string {
+    return valor.trim().toLowerCase();
+  }
+
+  /** Reparte los registros verificados; con «Actualizar existentes» los existentes se importan. */
+  private agrupar() {
+    const actualizar = !!this.lote && this.actualizarExistentes;
+    for (const registro of this.registros) {
+      if (this.lote && registro.existe && !registro.errores.length) {
+        registro.aviso = actualizar
+          ? 'Ya existe: se actualizará con los datos del archivo.'
+          : 'Ya existe: se omitirá.';
+      }
+    }
+    this.validos = this.registros.filter((r) => !r.errores.length && (!r.existe || actualizar));
+    this.yaExisten = this.registros.filter((r) => r.existe && !actualizar);
+    this.conErrores = this.registros.filter((r) => r.errores.length && !r.existe);
+    this.filtro = null;
+    this.mostrarEnTabla([...this.conErrores, ...this.yaExisten, ...this.validos]);
+    this.resumirCatalogos();
+  }
+
+  /** La casilla cambia qué se importa sin volver a verificar. */
+  cambiarActualizarExistentes() {
+    if (this.active === 2 && !this.ocupado) this.agrupar();
   }
 
   private separarNoImportables() {
@@ -638,7 +739,9 @@ export class ImportFileComponent {
     try {
       await this.crearCatalogos(registros);
 
-      for (const registro of registros) {
+      if (this.lote) {
+        await this.importarPorLotes(this.lote, registros);
+      } else for (const registro of registros) {
         if (!registro.errores.length) {
           // Se revisa otra vez: pudo crearse después de la verificación o por una fila anterior.
           const existe = await this.errorSiExiste(registro);
@@ -662,21 +765,64 @@ export class ImportFileComponent {
       this.importando = false;
     }
 
-    const existentes = this.yaExisten.length ? `, ${this.yaExisten.length} ya existían` : '';
+    const existentes =
+      (this.actualizados ? `, ${this.actualizados} actualizados` : '') +
+      (this.yaExisten.length ? `, ${this.yaExisten.length} ya existían` : '');
     if (!this.conErrores.length) {
       this.messageService.add({
-        severity: this.importados ? 'success' : 'info',
-        summary: this.importados ? 'Importación completa' : 'No se importó ningún registro',
+        severity: this.importados || this.actualizados ? 'success' : 'info',
+        summary: this.importados || this.actualizados ? 'Importación completa' : 'No se importó ningún registro',
         detail: `${this.importados} registros importados${existentes}`,
       });
     } else {
       this.messageService.add({
-        severity: this.importados ? 'warn' : 'error',
-        summary: this.importados ? 'Importación parcial' : 'No se importó ningún registro',
+        severity: this.importados || this.actualizados ? 'warn' : 'error',
+        summary: this.importados || this.actualizados ? 'Importación parcial' : 'No se importó ningún registro',
         detail: `${this.importados} importados${existentes}, ${this.conErrores.length} con errores. Revisa el detalle por fila.`,
       });
     }
     this.imported.emit();
+  }
+
+  /** Manda los registros en bloques; el servidor responde el resultado de cada fila. */
+  private async importarPorLotes(lote: ImportacionLote, registros: Registro[]) {
+    const pendientes = registros.filter((r) => !r.errores.length);
+    this.progress.current = registros.length - pendientes.length;
+    for (let i = 0; i < pendientes.length; i += FILAS_POR_LOTE) {
+      const bloque = pendientes.slice(i, i + FILAS_POR_LOTE);
+      const porFila = new Map(bloque.map((r) => [r.numero, r]));
+      try {
+        const resultados = await firstValueFrom(
+          lote.importar({
+            actualizarExistentes: this.actualizarExistentes,
+            filas: bloque.map((r) => ({ fila: r.numero, datos: r.objeto })),
+          })
+        );
+        for (const resultado of resultados ?? []) {
+          const registro = porFila.get(resultado.fila);
+          if (!registro) continue;
+          porFila.delete(resultado.fila);
+          if (resultado.estado === 'CREADO') {
+            this.importados++;
+          } else if (resultado.estado === 'ACTUALIZADO') {
+            this.actualizados++;
+            registro.existe = false;
+          } else if (resultado.estado === 'OMITIDO') {
+            registro.existe = true;
+            registro.aviso = resultado.motivo ?? 'Ya existe: se omitió.';
+          } else {
+            registro.existe = false;
+            registro.errores.push('No se importó: ' + (resultado.motivo ?? 'error desconocido.'));
+          }
+        }
+        for (const registro of porFila.values()) {
+          registro.errores.push('No se importó: el servidor no devolvió el resultado de esta fila.');
+        }
+      } catch (error: any) {
+        for (const registro of bloque) registro.errores.push('No se importó: ' + this.mensajeDe(error));
+      }
+      this.progress.current += bloque.length;
+    }
   }
 
   // ---------- Utilidades ----------
