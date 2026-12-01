@@ -24,7 +24,7 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 13 | [Empleado sin acceso al sistema](13-empleado-sin-acceso.md) | Alta | Terminado: rol y contraseña opcionales | **Hecho** en back `feat/mejoras-02`, sin publicar |
 | 14 | [Códigos postales: autollenado de la dirección](14-codigos-postales.md) | Media | Terminado; sin el endpoint se captura a mano | **Hecho** en back `feat/mejoras-02` (V29): falta subir el catálogo con `POST codigos-postales/importar` |
 | 15 | [Constancia de situación fiscal en clientes y proveedores](15-constancia-fiscal-clientes-proveedores.md) | Media | Terminado; opcional | **Hecho** en back `feat/constancia-fiscal` (V30), sin publicar |
-| 16 | [Importación por lotes: pendientes](16-importacion-por-lotes-pendientes.md) | Media | **Publicado** en 8 módulos; 16.1, 16.3 y 16.5 hechos | Decidir 16.4 (departamento de sistemas); subir catálogo de CP (16.7) |
+| 16 | [Importación por lotes: pendientes](16-importacion-por-lotes-pendientes.md) | Media | **Publicado**; 16.1, 16.3, 16.4 y 16.5 hechos | Subir catálogo de CP (16.7); 16.6 pendiente |
 
 ## Convenciones
 

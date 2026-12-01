@@ -24,7 +24,7 @@ Lo que sigue quedó pendiente para revisar después.
 | 16.1 | Desplegar back y front juntos | **Hecho** (Julio, 01-12) |
 | 16.2 | Prueba en producción con un Excel chico, con y sin «Actualizar existentes» | Pendiente (Julio) |
 | 16.3 | Exportar en compras salía con columnas de almacenes | **Hecho**: exporta las columnas visibles de la tabla; «Almacén» no se ve en ninguna, así que no sale |
-| 16.4 | El alta de sistemas de almacenamiento no guarda el departamento | **Por decidir**: ver el detalle y la propuesta abajo |
+| 16.4 | El alta de sistemas de almacenamiento no guarda el departamento | **Hecho** (opción A): alta, edición, tabla e importador |
 | 16.5 | Proveedores sin días de crédito | **Hecho**: alta, edición, consulta e importador |
 | 16.6 | Importar compras o inventario por Excel | Pendiente: es una función nueva por diseñar |
 | 16.7 | Subir el catálogo de códigos postales | Pendiente (admin): ver los pasos abajo |
@@ -47,7 +47,18 @@ columnas de selección ni de acciones. Ninguna de estas tablas muestra «Almacé
 
 Se probó en local con 3 órdenes, comparando el Excel descargado contra la tabla.
 
-### 16.4 Sistemas de almacenamiento sin departamento (detalle y propuesta)
+### 16.4 Sistemas de almacenamiento sin departamento (hecho, opción A)
+
+Julio eligió la opción A (usarlo). Queda así:
+- **Back:** el alta ya guarda el departamento.
+- **Front:** alta y edición tienen el selector «Departamento» (opcional) y el campo «Capacidad». La edición
+  siempre manda los dos, así que ya no se borran al cambiar otro dato.
+- **Tabla:** tiene las columnas Capacidad y Departamento, con filtro.
+
+Probado en local: se dio de alta un sistema con «Producción» y 12000; luego se editó solo el alias y se
+conservaron el departamento y la capacidad.
+
+Contexto (antes del cambio):
 
 Qué pasa hoy:
 - **Back, alta (`POST sistemas-almacenamiento`):** el servicio busca el departamento si llega `idDepartamento`, pero
