@@ -60,10 +60,10 @@ interface Registro {
  * cientos de filas por llamada, en lugar de una consulta y un alta por fila.
  */
 export interface ImportacionLote {
-  /** Campo que identifica al registro (p. ej. 'nombreComercial'). */
-  llave: string;
-  /** Devuelve, de los valores dados, los que ya existen. */
-  existentes: (valores: string[]) => Observable<{ valor: string; id: string }[]>;
+  /** Campo que identifica al registro (p. ej. 'nombreComercial'). Sin llave no se buscan existentes. */
+  llave?: string;
+  /** Devuelve, de los valores dados, los que ya existen. Opcional: sin él, el servidor decide al importar. */
+  existentes?: (valores: string[]) => Observable<{ valor: string; id: string }[]>;
   importar: (lote: {
     actualizarExistentes: boolean;
     filas: { fila: number; datos: any }[];
@@ -429,6 +429,8 @@ export class ImportFileComponent {
 
   /** Una consulta por cada bloque de valores (no una por fila) para saber cuáles ya existen. */
   private async marcarExistentes(lote: ImportacionLote) {
+    if (!lote.llave || !lote.existentes) return;
+    const consultar = lote.existentes;
     const llave = this.campos.find((c) => c.property.nameProperty === lote.llave)?.property;
     if (!llave) return;
     const porValor = new Map<string, Registro[]>();
@@ -444,7 +446,7 @@ export class ImportFileComponent {
     for (let i = 0; i < valores.length; i += VALORES_POR_CONSULTA) {
       const bloque = valores.slice(i, i + VALORES_POR_CONSULTA);
       try {
-        const existentes = await firstValueFrom(lote.existentes(bloque));
+        const existentes = await firstValueFrom(consultar(bloque));
         for (const existente of existentes ?? []) {
           for (const registro of porValor.get(this.normalizarLlave(existente.valor)) ?? []) {
             registro.existe = true;
