@@ -38,6 +38,16 @@
         [control]="formulario.get('alias')"
       ></app-message-error>
     </div>
+    <div class="col-span-6">
+      <label class="block font-medium">Capacidad</label>
+      <input type="number" pInputText class="w-full" placeholder="--" min="0" step="0.01" formControlName="capacidad" />
+      <app-message-error [control]="formulario.get('capacidad')"></app-message-error>
+    </div>
+
+    <div class="col-span-6">
+      <label class="block font-medium">Departamento</label>
+      <p-select formControlName="idDepartamento" [options]="departamentos" optionLabel="label" optionValue="value" [filter]="true" [showClear]="true" placeholder="Sin departamento" appendTo="body" class="w-full" />
+    </div>
 
   </form>
 </app-form-dialog>

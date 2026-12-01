@@ -11,6 +11,7 @@ import { HeaderComponent } from '@shared/components/header/header.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AppSharedModule } from '@shared/app-shared.module';
 import { SistemaAlmacenamientoApiService } from '../services/sistema-almacenamiento.api.service';
+import { DepartamentoApiService } from '../../departamento/services/departamento.api.service';
 
 @Component({
   selector: 'app-registrar',
@@ -28,6 +29,14 @@ import { SistemaAlmacenamientoApiService } from '../services/sistema-almacenamie
 })
 export class RegistrarComponent {
   sistemaAlmacenamientoApiService = inject(SistemaAlmacenamientoApiService);
+  /** Departamentos para el selector. */
+  departamentos: { label: string; value: string }[] = [];
+
+  constructor() {
+    inject(DepartamentoApiService).getAll().subscribe((lista) => {
+      this.departamentos = lista.map((d) => ({ label: d.nombre, value: d.idDepartamento }));
+    });
+  }
 
   fb = inject(FormBuilder);
   router = inject(Router);
@@ -36,6 +45,8 @@ export class RegistrarComponent {
   formulario = this.fb.group({
     nombre: ['', [Validators.required], [alreadyTaken(this.sistemaAlmacenamientoApiService, '?nombre=')]],
     alias: ['', [Validators.required]],
+    capacidad: [<number | null>null, [Validators.min(0)]],
+    idDepartamento: [<string | null>null],
   });
   messageService = inject(MessageService);
 
@@ -54,6 +65,8 @@ export class RegistrarComponent {
       .create({
         nombre: this.formulario.getRawValue().nombre!,
         alias: this.formulario.getRawValue().alias!,
+        capacidad: this.formulario.getRawValue().capacidad ?? null,
+        idDepartamento: this.formulario.getRawValue().idDepartamento ?? null,
       })
       .subscribe(() => {
         this.formulario.reset();

@@ -90,6 +90,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 240, filter: { type: 'text' }, align: 'left' },
     { id: 'alias', label: 'Alias', field: 'alias', width: 200, filter: { type: 'text' }, align: 'left' },
+    { id: 'capacidad', label: 'Capacidad', field: 'capacidad', width: 140, filter: { type: 'number' }, align: 'left' },
+    { id: 'departamento', label: 'Departamento', width: 200, filter: { type: 'text' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'updatedAt', label: 'Actualizado', width: 170, filter: { type: 'date' }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 164, minWidth: 156, sortable: false, tooltip: false, align: 'center' },
@@ -100,7 +102,12 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   private readonly source = localPageSource<SistemaAlmacenamientoResponseDto>(
     () => this.api.getAll().pipe(tap((list) => (this.lastList = list))),
     this.columns,
-    { value: (row, key) => (key === 'updatedAt' ? row.updatedAt || row.createdAt : readPath(row, key)) },
+    {
+      value: (row, key) =>
+        key === 'updatedAt' ? row.updatedAt || row.createdAt
+        : key === 'departamento' ? row.departamento?.nombre ?? ''
+        : readPath(row, key),
+    },
   );
   readonly page = new CatalogTableState<SistemaAlmacenamientoResponseDto>(this.source.request);
 

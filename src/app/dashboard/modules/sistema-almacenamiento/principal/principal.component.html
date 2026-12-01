@@ -32,6 +32,8 @@
       <ng-template tcNativeTableCell="index" let-index="index"><span class="cell-text">{{ index + 1 }}</span></ng-template>
       <ng-template tcNativeTableCell="nombre" let-row><span class="cell-text">{{ row.nombre }}</span></ng-template>
       <ng-template tcNativeTableCell="alias" let-row><span class="cell-text">{{ row.alias }}</span></ng-template>
+      <ng-template tcNativeTableCell="capacidad" let-row><span class="cell-text">{{ row.capacidad ?? '—' }}</span></ng-template>
+      <ng-template tcNativeTableCell="departamento" let-row><span class="cell-text">{{ row.departamento?.nombre || '—' }}</span></ng-template>
       <ng-template tcNativeTableCell="createdAt" let-row><span class="cell-text">{{ row.createdAt | datetime }}</span></ng-template>
       <ng-template tcNativeTableCell="updatedAt" let-row><span class="cell-text">{{ (row.updatedAt || row.createdAt) | datetime }}</span></ng-template>
       <ng-template tcNativeTableCell="acciones" let-row>
