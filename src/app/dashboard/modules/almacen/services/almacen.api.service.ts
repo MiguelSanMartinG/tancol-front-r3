@@ -6,6 +6,7 @@ import { AlmacenCreateDto } from './dtos/almacen.create.dto';
 import { Observable, tap } from 'rxjs';
 import { AlmacenResponseDto } from './dtos/almacen.response.dto';
 import { AlmacenUpdateDto } from './dtos/almacen.update.dto';
+import type { ResultadoImportacion } from '@shared/components/import-file/import-file.component';
 
 @Injectable({
   providedIn: 'root',
@@ -44,6 +45,20 @@ export class AlmacenApiService {
       })
     );
   }
+  /** Importación por lotes: de los nombres dados, los que ya existen. */
+  importacionExistentes(nombres: string[]): Observable<{ valor: string; id: string }[]> {
+    return this.http.post<{ valor: string; id: string }[]>('almacen/importacion/existentes', nombres, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
+  /** Importación por lotes: crea (o actualiza, si se pide) y devuelve el resultado de cada fila. */
+  importar(lote: { actualizarExistentes: boolean; filas: { fila: number; datos: any }[] }): Observable<ResultadoImportacion[]> {
+    return this.http.post<ResultadoImportacion[]>('almacen/importacion', lote, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
   create(body: AlmacenCreateDto) {
     return this.http.post<AlmacenResponseDto>('almacen', body).pipe(
       tap((resp) => {

@@ -5,6 +5,7 @@ import { SKIP_LOADING } from '@core/auth.interceptor';
 import { CatalogPageQuery, CatalogPageResponse, catalogPageParams } from '@shared/ui/native-table';
 import { Observable, tap } from 'rxjs';
 import { InventarioInicialDTO } from './inventario-inicial.dto';
+import type { ResultadoImportacion } from '@shared/components/import-file/import-file.component';
 
 @Injectable({ providedIn: 'root' })
 export class InventarioInicialService {
@@ -23,6 +24,12 @@ export class InventarioInicialService {
   getPage(query: CatalogPageQuery): Observable<CatalogPageResponse<InventarioInicialResponse>> {
     return this.http.get<CatalogPageResponse<InventarioInicialResponse>>('inventario/page', {
       params: catalogPageParams(query),
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+  /** Importación por lotes: crea el inventario de cada fila; el existente (almacén+producto) se omite. */
+  importar(lote: { actualizarExistentes: boolean; filas: { fila: number; datos: any }[] }): Observable<ResultadoImportacion[]> {
+    return this.http.post<ResultadoImportacion[]>('inventario/importacion', lote, {
       context: new HttpContext().set(SKIP_LOADING, true),
     });
   }

@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
+import { ImportacionLote, ImportFileComponent } from '@shared/components/import-file/import-file.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { DateTimeFormatService } from '@shared/services/date-time-format.service';
 import {
@@ -61,10 +61,17 @@ export class PrincipalComponent implements OnInit, OnDestroy {
 
   readonly configurationImport = {
     service: this.api as any,
+    // Importación por lotes. La llave (almacén+producto) es compuesta: el servidor decide por fila y omite
+    // el inventario que ya existe. No se ofrece «Actualizar existentes» para no pisar la existencia.
+    lote: {
+      permiteActualizar: false,
+      importar: (lote: any) => this.api.importar(lote),
+    } as ImportacionLote,
     properties: [
       {
         nameProperty: 'idAlmacen',
-        label: 'Almacen',
+        label: 'Almacén',
+        aliases: ['Almacen', 'Bodega', 'Nombre del almacén'],
         column: '',
         id: true,
         unique: false,
@@ -80,6 +87,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'idProducto',
         label: 'Producto',
+        aliases: ['Nombre del producto', 'Insumo', 'Artículo', 'Articulo'],
         column: '',
         id: true,
         unique: false,
@@ -95,6 +103,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'cantidad',
         label: 'Cantidad',
+        aliases: ['Existencia', 'Stock', 'Inventario inicial', 'Cantidad inicial'],
         column: '',
         unique: false,
         id: false,
@@ -104,6 +113,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'unidadDeMedida',
         label: 'Unidad de medida',
+        aliases: ['Unidad', 'UM', 'U. de medida', 'Unidades de medida'],
         column: '',
         id: true,
         unique: false,
@@ -119,6 +129,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'idProveedor',
         label: 'Proveedor',
+        aliases: ['Nombre del proveedor', 'Nombre comercial del proveedor'],
         column: '',
         id: true,
         unique: false,
@@ -134,6 +145,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'precioProveedor',
         label: 'Precio',
+        aliases: ['Precio proveedor', 'Precio del proveedor', 'Precio de compra', 'Costo'],
         column: '',
         unique: false,
         id: false,
@@ -142,6 +154,16 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       },
     ],
     titleDownload: 'Inventario inicial',
+    // Encabezados de la exportación; coinciden con las etiquetas para poder reimportar lo exportado.
+    columns: [
+      { header: 'Almacén', key: 'almacenNombre', width: 25 },
+      { header: 'Producto', key: 'productoNombre', width: 30 },
+      { header: 'SKU', key: 'sku', width: 15 },
+      { header: 'Cantidad', key: 'cantidad', width: 12 },
+      { header: 'Unidad de medida', key: 'unidadNombre', width: 18 },
+      { header: 'Creado', key: 'createdAtStr', width: 20 },
+      { header: 'Actualizado', key: 'updatedAtStr', width: 20 },
+    ],
   };
 
   readonly columns: NativeColumn<InventarioInicialResponse>[] = [
@@ -217,6 +239,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   private exportarFilas(lista: InventarioInicialResponse[]): void {
     const filas = lista.map((row) => ({
       ...row,
+      almacenNombre: row.almacen?.nombre ?? '',
+      productoNombre: row.producto?.nombre ?? '',
+      sku: row.producto?.sku ?? '',
+      unidadNombre: row.unidadesMedida?.nombre ?? '',
       createdAt: new Date(row.createdAt),
       updatedAt: row.updatedAt ? new Date(row.updatedAt) : new Date(row.createdAt),
       createdAtStr: this.dateTimeFormatService.format(row.createdAt),

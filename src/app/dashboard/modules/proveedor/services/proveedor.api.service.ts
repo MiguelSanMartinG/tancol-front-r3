@@ -6,6 +6,7 @@ import { ProveedorResponseDto } from './dtos/proveedor.response.dto';
 import { ProveedorUpdateDto } from './dtos/proveedor.update.dto';
 import { NativeFilters, NativeSort, filtersToParams, sortToParams } from '@shared/ui/native-table';
 import { SKIP_LOADING } from '@core/auth.interceptor';
+import type { ResultadoImportacion } from '@shared/components/import-file/import-file.component';
 
 export interface ProveedorPageQuery {
   page: number;
@@ -44,6 +45,25 @@ export class ProveedorApiService {
         return resp;
       })
     );
+  }
+
+  /** Importación por lotes: de los nombres comerciales dados, los que ya existen. */
+  importacionExistentes(nombres: string[]): Observable<{ valor: string; id: string }[]> {
+    return this.http.post<{ valor: string; id: string }[]>('proveedor/importacion/existentes', nombres, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
+  /** Importación por lotes: crea (o actualiza, si se pide) y devuelve el resultado de cada fila. */
+  importar(lote: { actualizarExistentes: boolean; filas: { fila: number; datos: any }[] }): Observable<ResultadoImportacion[]> {
+    // El asistente da un solo tipo por celda; el back espera la lista idsTipoProveedor.
+    const filas = lote.filas.map(({ fila, datos }) => {
+      const { idTipoProveedor, ...resto } = datos ?? {};
+      return { fila, datos: idTipoProveedor ? { ...resto, idsTipoProveedor: [idTipoProveedor] } : resto };
+    });
+    return this.http.post<ResultadoImportacion[]>('proveedor/importacion', { ...lote, filas }, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
   }
 
   getPage(query: ProveedorPageQuery): Observable<ProveedorPageResponse> {

@@ -3,7 +3,8 @@ import { EmpleadoApiService } from '../../empleados/services/empleado.api.servic
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
+import { ImportFileComponent, ImportacionLote } from '@shared/components/import-file/import-file.component';
+import { getEmpleadoNombreCompleto } from '../../empleados/services/dtos/empleado.response';
 import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-read-only/status-binary-read-only.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import {
@@ -54,15 +55,41 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   readonly configurationImport = {
+    // Importación por lotes; llave: nombre (sin mayúsculas ni espacios extremos).
+    lote: {
+      llave: 'nombre',
+      permiteActualizar: true,
+      existentes: (nombres: string[]) => this.api.importacionExistentes(nombres),
+      importar: (lote: any) => this.api.importar(lote),
+    } as ImportacionLote,
     properties: [
-      { nameProperty: 'id', label: 'id', column: '', id: true },
-      { nameProperty: 'nombre', label: 'Nombre', column: '', unique: true, id: false },
-      { nameProperty: 'status', label: 'Estado', column: '', id: false, update: true },
+      {
+        nameProperty: 'nombre',
+        label: 'Nombre',
+        aliases: ['Almacén', 'Almacen', 'Nombre del almacén'],
+        column: '',
+        unique: true,
+        id: false,
+        required: true,
+        type: 'text',
+      },
+      {
+        nameProperty: 'idResponsable',
+        label: 'Responsable',
+        aliases: ['Empleado responsable', 'Encargado', 'Responsable del almacén'],
+        column: '',
+        unique: false,
+        id: false,
+        required: false,
+        type: 'catalog',
+        // Empleados activos por nombre completo; se llena al cargar los empleados.
+        catalogValues: [] as { label: string; value: string }[],
+      },
     ],
     columns: [
-      { header: 'id', key: 'id', width: 10 },
-      { header: 'Nombre', key: 'nombre', width: 20 },
-      { header: 'Estado', key: 'status', width: 20 },
+      { header: 'Nombre', key: 'nombre', width: 30 },
+      { header: 'Responsable', key: 'responsableNombre', width: 30 },
+      { header: 'Estado', key: 'status', width: 12 },
     ],
     titleDownload: 'almacenes',
   };
@@ -80,7 +107,15 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.page.resetAndLoad();
     // Los diálogos de registrar y editar leen los empleados de EmpleadoApiService.listAll.
-    this.empleadoApi.getAll().subscribe();
+    // También llenan el catálogo de responsables del importador.
+    this.empleadoApi.getAll().subscribe((empleados) => {
+      const responsable: any = this.configurationImport.properties.find((p) => p.nameProperty === 'idResponsable');
+      if (responsable) {
+        responsable.catalogValues = empleados
+          .filter((e) => e.enabled)
+          .map((e) => ({ label: getEmpleadoNombreCompleto(e), value: e.idEmpleado }));
+      }
+    });
   }
 
   ngOnDestroy(): void {

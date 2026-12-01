@@ -17,7 +17,7 @@ import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { ProveedorResponseDto } from '../services/dtos/proveedor.response.dto';
 import { EliminarComponent } from '../eliminar/eliminar.component';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
+import { ImportFileComponent, ImportacionLote } from '@shared/components/import-file/import-file.component';
 import { TipoClienteResponse } from '../../tipo-cliente/services/tipo-cliente-response';
 import { TipoProveedorResponseDto } from '../../tipo-proveedor/services/dtos/tipo-proveedor.response.dto';
 import { TipoProveedorApiService } from '../../tipo-proveedor/services/tipo-proveedor.api.service';
@@ -109,10 +109,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   ]);
 configurationImport = {
   service:null,
+  // Importación por lotes: sin una llamada por fila. La constancia fiscal no se importa.
+  lote: {
+    llave: 'nombreComercial',
+    permiteActualizar: true,
+    existentes: (nombres: string[]) => this.proveedorApiService.importacionExistentes(nombres),
+    importar: (lote: any) => this.proveedorApiService.importar(lote),
+  } as ImportacionLote,
   properties: [
     {
       nameProperty: 'nombreComercial',
       label: 'Nombre comercial',
+      aliases: ['Nombre', 'Proveedor', 'Nombre del proveedor'],
       column: '',
       unique: true,
       id: false,
@@ -120,27 +128,10 @@ configurationImport = {
       type: 'text',
     },
     {
-      nameProperty: 'tipoPago',
-      label: 'Tipo de pago',
-      column: '',
-      unique: false,
-      id: false,
-      required: true,
-      type: 'enum',
-      enumValues: ['CONTADO', 'CREDITO'], // Agrega aquí tus opciones válidas
-    },
-    {
-      nameProperty: 'fechaAlta',
-      label: 'Fecha alta',
-      column: '',
-      unique: false,
-      id: false,
-      required: true,
-      type: 'date',
-    },
-    {
+      // El servicio lo manda como idsTipoProveedor: [id].
       nameProperty: 'idTipoProveedor',
-      label: 'Tipo Proveedor',
+      label: 'Tipo de proveedor',
+      aliases: ['Tipo Proveedor', 'Tipo', 'Categoría'],
       column: '',
       id: true,
       unique: false,
@@ -148,15 +139,26 @@ configurationImport = {
       query: '?nombre=',
       required: true,
       type: 'catalog',
-        createField: 'nombre', // 👈 importante
-  catalogValues: [],
-  service:null,
-    getId: (result: TipoProveedorResponseDto) => result.id // 👈 aquí defines cómo extraer el id
-
+      createField: 'nombre',
+      catalogValues: [],
+      service:null,
+      getId: (result: TipoProveedorResponseDto) => result.id
+    },
+    {
+      nameProperty: 'condicionPago',
+      label: 'Condición de pago',
+      aliases: ['Tipo de pago', 'Forma de pago', 'Pago'],
+      column: '',
+      unique: false,
+      id: false,
+      required: true,
+      type: 'enum',
+      enumValues: ['CONTADO', 'CONTADO_FACTURA', 'CREDITO', 'VALE_EFECTIVO', 'VALE_TRANSFERENCIA', 'DONACION', 'OTRO'],
     },
     {
       nameProperty: 'correo',
       label: 'Correo',
+      aliases: ['Email', 'Correo electrónico', 'E-mail'],
       column: '',
       required: false,
       id: false,
@@ -165,27 +167,21 @@ configurationImport = {
     {
       nameProperty: 'telefono',
       label: 'Teléfono',
+      aliases: ['Tel', 'Celular', 'Teléfono de contacto'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-    },
-    {
-      nameProperty: 'diasDeCredito',
-      label: 'Días de crédito',
-      column: '',
-      required: true,
-      id: false,
-      type: 'number',
     },
     {
       nameProperty: 'razonSocial',
       label: 'Razón social',
+      aliases: ['Razon social', 'Nombre fiscal'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'rfc',
@@ -194,17 +190,18 @@ configurationImport = {
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'tipoContribuyente',
-      label: 'Tipo contribuyente',
+      label: 'Tipo de contribuyente',
+      aliases: ['Tipo contribuyente', 'Contribuyente'],
       column: '',
       required: false,
       id: false,
       type: 'enum',
-      enumValues: ['FISICA', 'MORAL'],
-       parentProperty: 'informacionFiscal'
+      enumValues: ['FISICA', 'MORAL', 'SIN_OBLIGACIONES'],
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'calle1',
@@ -213,7 +210,7 @@ configurationImport = {
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'calle2',
@@ -222,16 +219,17 @@ configurationImport = {
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'codigoPostal',
       label: 'Código postal',
+      aliases: ['CP', 'C.P.'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'colonia',
@@ -240,16 +238,17 @@ configurationImport = {
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'entidadFederativa',
       label: 'Entidad federativa',
+      aliases: ['Estado'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'localidad',
@@ -258,7 +257,7 @@ configurationImport = {
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'municipio',
@@ -267,55 +266,50 @@ configurationImport = {
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'nombreVialidad',
       label: 'Nombre vialidad',
+      aliases: ['Calle'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'numeroExterior',
       label: 'Número exterior',
+      aliases: ['No. exterior', 'Num ext', 'Número ext'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'numeroInterior',
       label: 'Número interior',
+      aliases: ['No. interior', 'Num int', 'Número int'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     },
     {
       nameProperty: 'tipoVialidad',
       label: 'Tipo vialidad',
+      aliases: ['Tipo de vialidad'],
       column: '',
       required: false,
       id: false,
       type: 'text',
-       parentProperty: 'informacionFiscal'
+      parentProperty: 'informacionFiscal'
     }
   ],
-  // columns: [
-  //   { header: 'id', key: 'id', width: 10 },
-  //   { header: 'Nombre comercial', key: 'nombreComercial', width: 30 },
-  //   { header: 'Correo', key: 'correo', width: 30 },
-  //   { header: 'Teléfono', key: 'telefono', width: 20 },
-  //   { header: 'Fecha alta', key: 'fechaAlta', width: 20 },
-  //   { header: 'Tipo cliente', key: 'idTipoDeCliente', width: 20 },
-  //   { header: 'Estado', key: 'enabled', width: 20 },
-  // ],
-  titleDownload: 'clientes',
+  titleDownload: 'proveedores',
 };
 catalogoProveedorService:any
   constructor(

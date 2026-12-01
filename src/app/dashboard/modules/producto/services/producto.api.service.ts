@@ -7,6 +7,7 @@ import { Observable, tap, throwError, timeout } from 'rxjs';
 import { ProductoResponseDto } from './dtos/producto.response.dto';
 import { ProductoUpdateDto } from './dtos/producto.update.dto';
 import { productoStockValido } from './producto-stock.validator';
+import type { ResultadoImportacion } from '@shared/components/import-file/import-file.component';
 
 @Injectable({
   providedIn: 'root',
@@ -72,6 +73,19 @@ export class ProductoApiService {
         });
       })
     );
+  }
+  /** Nombres de insumos que ya existen (para el asistente de importación). */
+  importacionExistentes(nombres: string[]): Observable<{ valor: string; id: string }[]> {
+    return this.http.post<{ valor: string; id: string }[]>('producto/importacion/existentes', nombres, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
+  /** Importa un lote de insumos; el servidor responde el resultado de cada fila. */
+  importar(lote: { actualizarExistentes: boolean; filas: { fila: number; datos: any }[] }): Observable<ResultadoImportacion[]> {
+    return this.http.post<ResultadoImportacion[]>('producto/importacion', lote, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
   }
   revisarStockMinimo() {
     return this.http.post<ProductoStockReviewResponse>('producto/revisar-stock-minimo', null).pipe(timeout({ first: 15000 }));

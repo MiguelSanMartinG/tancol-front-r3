@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
+import { ImportFileComponent, ImportacionLote } from '@shared/components/import-file/import-file.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import {
   CatalogTableState,
@@ -45,12 +45,22 @@ export class PrincipalComponent implements OnInit, OnDestroy {
 
   readonly configurationImport = {
     service: this.api as any,
+    // Importación por lotes; llave: nombre (sin mayúsculas ni espacios extremos).
+    lote: {
+      llave: 'nombre',
+      permiteActualizar: true,
+      existentes: (nombres: string[]) => this.api.importacionExistentes(nombres),
+      importar: (lote: any) => this.api.importar(lote),
+    } as ImportacionLote,
     properties: [
-      { nameProperty: 'nombre', label: 'Nombre', column: '', unique: true, id: false, required: true, type: 'text' },
-      { label: 'Alias', nameProperty: 'alias', required: false, type: 'text' },
+      { nameProperty: 'nombre', label: 'Nombre', aliases: ['Tipo', 'Tipo de cliente', 'Tipos de cliente'], column: '', unique: true, id: false, required: true, type: 'text' },
+      { nameProperty: 'alias', label: 'Alias', aliases: ['Clave', 'Abreviatura'], column: '', id: false, required: false, type: 'text' },
     ],
-    columns: [{ header: 'Nombre', key: 'nombre', width: 30 }],
-    titleDownload: 'clientes',
+    columns: [
+      { header: 'Nombre', key: 'nombre', width: 30 },
+      { header: 'Alias', key: 'alias', width: 20 },
+    ],
+    titleDownload: 'Tipos de cliente',
   };
 
   readonly columns: NativeColumn<TipoClienteResponse>[] = [

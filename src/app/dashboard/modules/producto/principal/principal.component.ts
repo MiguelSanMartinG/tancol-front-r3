@@ -19,7 +19,7 @@ import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-
 import { ProductoResponseDto } from '../services/dtos/producto.response.dto';
 import { EliminarComponent } from '../eliminar/eliminar.component';
 import { CommonModule } from '@angular/common';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
+import { ImportFileComponent, ImportacionLote } from '@shared/components/import-file/import-file.component';
 import { CategoriaProductoResponseDto } from '../../categoria-producto/services/dtos/categoria-producto.response.dto';
 import { CategoriaProductoApiService } from '../../categoria-producto/services/categoria-producto.api.service';
 import { CategoriaProductoCreateDto } from '../../categoria-producto/services/dtos/categoria-producto.create.dto';
@@ -103,11 +103,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   
   configurationImport = {
     service:null,
+    // Importación por lotes: cientos de insumos por llamada, sin un alta por fila.
+    lote: {
+      llave: 'nombre',
+      permiteActualizar: true,
+      existentes: (nombres: string[]) => this.productoApiService.importacionExistentes(nombres),
+      importar: (lote: any) => this.productoApiService.importar(lote),
+    } as ImportacionLote,
     properties: [
       {
         nameProperty: 'nombre',
         label: 'Nombre',
-        aliases: ['producto', 'insumo', 'nombre del producto'],
+        aliases: ['producto', 'insumo', 'nombre del producto', 'nombre del insumo'],
         column: '',
         unique: true,
         id: false,
@@ -117,6 +124,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'sku',
         label: 'SKU',
+        aliases: ['clave', 'codigo'],
         column: '',
         unique: false,
         id: false,
@@ -135,7 +143,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'categoriaProductoId',
         label: 'Categoria Insumo',
-        aliases: ['categoria', 'categoria de insumo', 'categoria del insumo'],
+        aliases: ['categoria', 'categoria de insumo', 'categoria del insumo', 'nombre categoria'],
         column: '',
         id: true,
         unique: false,
@@ -143,29 +151,27 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         query: '?nombre=',
         required: true,
         type: 'catalog',
-          createField: 'nombre', // 👈 importante
-    catalogValues: [],
-    service:null,
-      getId: (result: any) => result.idCategoria ?? result.id // 👈 aquí defines cómo extraer el id
-  
-      },
-            {
-            nameProperty: 'unidadMedidaDefault',
-            label: 'Unidad de medida',
-            aliases: ['unidad', 'unidad de medida', 'um'],
-            column: '',
-            id: true,
-            unique: false,
-            serviceName: 'UnidadMedidaService',
-            query: '?nombre=',
-            required: true,
-            type: 'catalog',
-            createField: 'nombre', // 👈 importante
+        createField: 'nombre',
         catalogValues: [],
         service:null,
-          getId: (result: UnidadMedidaResponse) => result.idUnidadDeMedida // 👈 aquí defines cómo extraer el id
-      
-          },
+        getId: (result: any) => result.idCategoria ?? result.id,
+      },
+      {
+        nameProperty: 'unidadMedidaDefault',
+        label: 'Unidad de medida',
+        aliases: ['unidad', 'unidad de medida', 'um', 'unidad medida default'],
+        column: '',
+        id: true,
+        unique: false,
+        serviceName: 'UnidadMedidaService',
+        query: '?nombre=',
+        required: true,
+        type: 'catalog',
+        createField: 'nombre',
+        catalogValues: [],
+        service:null,
+        getId: (result: UnidadMedidaResponse) => result.idUnidadDeMedida,
+      },
       {
         nameProperty: 'descripcion',
         label: 'Descripción',
@@ -173,7 +179,41 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         required: false,
         id: false,
         type: 'text',
-      }
+      },
+      {
+        nameProperty: 'marca',
+        label: 'Marca',
+        column: '',
+        required: false,
+        id: false,
+        type: 'text',
+      },
+      {
+        nameProperty: 'modelo',
+        label: 'Modelo',
+        column: '',
+        required: false,
+        id: false,
+        type: 'text',
+      },
+      {
+        nameProperty: 'stockMinimo',
+        label: 'Stock mínimo',
+        aliases: ['minimo', 'stock min'],
+        column: '',
+        required: false,
+        id: false,
+        type: 'number',
+      },
+      {
+        nameProperty: 'stockMaximo',
+        label: 'Stock máximo',
+        aliases: ['maximo', 'stock max'],
+        column: '',
+        required: false,
+        id: false,
+        type: 'number',
+      },
     ],
     titleDownload: 'Insumos',
   };

@@ -1,4 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SKIP_LOADING } from '@core/auth.interceptor';
+import type { ResultadoImportacion } from '@shared/components/import-file/import-file.component';
 import { Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { TipoProveedorCreateDto } from './dtos/tipo-proveedor.create.dto';
@@ -38,6 +40,20 @@ export class TipoProveedorApiService {
       }
     );
   }
+  /** Importación por lotes: de los nombres dados, los que ya existen. */
+  importacionExistentes(nombres: string[]): Observable<{ valor: string; id: string }[]> {
+    return this.http.post<{ valor: string; id: string }[]>('tipo-proveedor/importacion/existentes', nombres, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
+  /** Importación por lotes: crea (o actualiza, si se pide) y devuelve el resultado de cada fila. */
+  importar(lote: { actualizarExistentes: boolean; filas: { fila: number; datos: any }[] }): Observable<ResultadoImportacion[]> {
+    return this.http.post<ResultadoImportacion[]>('tipo-proveedor/importacion', lote, {
+      context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
   create(body: TipoProveedorCreateDto) {
     return this.http.post<any>('tipo-proveedor', body).pipe(
       tap((resp) => {
