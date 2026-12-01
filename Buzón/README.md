@@ -24,6 +24,7 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 13 | [Empleado sin acceso al sistema](13-empleado-sin-acceso.md) | Alta | Terminado: rol y contraseña opcionales | **Hecho** en back `feat/mejoras-02`, sin publicar |
 | 14 | [Códigos postales: autollenado de la dirección](14-codigos-postales.md) | Media | Terminado; sin el endpoint se captura a mano | **Hecho** en back `feat/mejoras-02` (V29): falta subir el catálogo con `POST codigos-postales/importar` |
 | 15 | [Constancia de situación fiscal en clientes y proveedores](15-constancia-fiscal-clientes-proveedores.md) | Media | Terminado; opcional | **Hecho** en back `feat/constancia-fiscal` (V30), sin publicar |
+| 16 | [Importación por lotes: pendientes](16-importacion-por-lotes-pendientes.md) | Media | **Publicado** (01-12) en 8 módulos; quedan 7 pendientes anotados | Desplegar back y front juntos; alta de sistemas sin departamento (16.4) |
 
 ## Convenciones
 
@@ -43,4 +44,4 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | Menú y acceso | `src/app/dashboard/navigation/funcionalidades.data.ts`, `src/app/core/guards/auth.guard.ts` |
 
 ---
-Última actualización: 2026-11-30 · versión del front 1.5.1
+Última actualización: 2026-12-01 · versión del front 1.5.1
