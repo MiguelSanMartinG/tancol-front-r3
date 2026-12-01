@@ -790,8 +790,14 @@ addPartida(): void {
     console.log('setVehiculo', item);
     const veh = this.vehiculosResponse.find((v) => v.id === item.vehiculo);
     item.capMax = veh?.capacidadMaxima ?? 0;
-    // item.saleCon = veh?.capacidadMaxima ?? 0;
-    // item.unidadMedida = <any>veh?.unidadMedida?.nombre ?? null;
+    // Al cambiar de vehículo, «Sale con producto» toma su capacidad (igual que al elegir chofer).
+    if (veh) {
+      const trayecto = this.ensureFirstVentaTrayecto(item);
+      trayecto.cantidadSalida = veh.capacidadMaxima ?? 0;
+      if (veh.unidadMedida?.idUnidadDeMedida) {
+        trayecto.idUnidadMedicion = veh.unidadMedida.idUnidadDeMedida;
+      }
+    }
     this.syncPartidaResumen(item);
     this.guardarPartida(item);
   }
