@@ -17,17 +17,103 @@ Endpoints: `POST <módulo>/importacion` y, donde hay llave única, `POST <módul
 
 Lo que sigue quedó pendiente para revisar después.
 
-## Pendientes
+## Pendientes (actualizado 01-12)
 
-| # | Pendiente | Dónde | Quién |
-|---|-----------|-------|-------|
-| 16.1 | **Desplegar back y front juntos**, primero el back. El front nuevo llama a endpoints que solo existen en el back nuevo. | Producción | Despliegue |
-| 16.2 | **Prueba en producción** con un Excel chico (unas 10 filas) en un módulo, por ejemplo tipos de cliente. Hay que probarlo dos veces: sin la casilla, y luego con «Actualizar existentes». | Producción | Julio |
-| 16.3 | **Exportar en compras sale con columnas de almacenes.** Órdenes, solicitudes y recepciones de compra exportan con la configuración copiada de almacenes (id, nombre, estado). Hay que darles sus propias columnas. | Front: `orden-compra`, `solicitud-compra`, `recepcion-compra` (`principal.component.ts`, `configurationImport.columns`) | Front |
-| 16.4 | **El alta de sistemas de almacenamiento no guarda el departamento.** El mapper lo descarta. La importación sí lo guarda. | Back: alta de `sistemas-almacenamiento` (mapper del RequestDTO) | Back |
-| 16.5 | **Proveedores sin días de crédito.** `ProveedorRequestDTO` no tiene `diasDeCredito`, aunque la tabla tiene la columna. Por eso la columna se quitó del importador. Hay que decidir si se agrega al DTO, al alta y al importador. | Back y front de proveedores | Decisión de Julio |
-| 16.6 | **Importar compras o inventario por Excel.** Se quitó el botón «Importar» de inventario, órdenes, solicitudes y recepciones de compra, porque importaba almacenes y fallaba. Si se quiere importar documentos con partidas, es una función nueva por diseñar. | Front y back | Decisión de Julio |
-| 16.7 | **Catálogo de códigos postales** (del punto 14): subir el ZIP de Correos de México con `POST codigos-postales/importar` (solo admin) después del despliegue. | Producción | Admin |
+| # | Pendiente | Estado |
+|---|-----------|--------|
+| 16.1 | Desplegar back y front juntos | **Hecho** (Julio, 01-12) |
+| 16.2 | Prueba en producción con un Excel chico, con y sin «Actualizar existentes» | Pendiente (Julio) |
+| 16.3 | Exportar en compras salía con columnas de almacenes | **Hecho**: exporta las columnas visibles de la tabla; «Almacén» no se ve en ninguna, así que no sale |
+| 16.4 | El alta de sistemas de almacenamiento no guarda el departamento | **Por decidir**: ver el detalle y la propuesta abajo |
+| 16.5 | Proveedores sin días de crédito | **Hecho**: alta, edición, consulta e importador |
+| 16.6 | Importar compras o inventario por Excel | Pendiente: es una función nueva por diseñar |
+| 16.7 | Subir el catálogo de códigos postales | Pendiente (admin): ver los pasos abajo |
+
+### 16.3 Exportar en compras (hecho)
+
+En cada pantalla, el Excel sale con las mismas columnas que muestra su tabla y en el mismo orden. No incluye las
+columnas de selección ni de acciones. Ninguna de estas tablas muestra «Almacén», así que no se exporta.
+
+| Pantalla | Columnas del Excel |
+|---|---|
+| Órdenes de compra | Solicitud, Proveedor, Folio externo, Total, Prioridad, Solicitado, Modificado, Estatus factura, Facturado |
+| Solicitudes de compra | Solicitud, Proveedor, Partidas, Total, Prioridad, Solicitado, Modificado, Estatus |
+| Recepciones de compra | Solicitud, Proveedor, Total partidas, Prioridad, Solicitado el, Recibido el, Estatus |
+
+- **Prioridad y estatus:** salen con la misma etiqueta que el chip de la tabla. Por ejemplo, en solicitudes PENDIENTE
+  sale «Por autorizar».
+- **Fechas:** salen con el formato de la pantalla.
+- **Total:** sale como número.
+
+Se probó en local con 3 órdenes, comparando el Excel descargado contra la tabla.
+
+### 16.4 Sistemas de almacenamiento sin departamento (detalle y propuesta)
+
+Qué pasa hoy:
+- **Back, alta (`POST sistemas-almacenamiento`):** el servicio busca el departamento si llega `idDepartamento`, pero
+  `SistemasDeAlmacenamientoValueMapper.SistemasDeAlmacenamientoRequestToEntity(dto, departamento)` no lo asigna,
+  así que se pierde.
+- **Back, edición (`PUT`):** sí lo asigna. Pero si no llega `idDepartamento`, lo pone en null y **borra el que
+  tenía**.
+- **Front:** las pantallas de alta y edición de sistemas **no tienen campo de departamento** y la tabla no lo
+  muestra. Hoy nadie lo captura ni lo ve.
+- **Uso:** ningún otro proceso del back (medidores, bitácora, inventario) usa el departamento del sistema. Solo
+  sale en la respuesta.
+- **Importación:** el importador nuevo sí guarda el departamento. Si después alguien edita ese sistema en
+  pantalla, el PUT lo borra, porque la pantalla no lo manda.
+
+Hay que elegir una opción:
+
+| Opción | Qué se hace | Cuándo conviene |
+|---|---|---|
+| **A. Usarlo** (recomendada si el sistema pertenece a un área) | Back: asignar el departamento en el alta (una línea en el mapper). Front: selector «Departamento» en alta y edición, columna en la tabla, y la edición lo manda siempre. | Si se quiere filtrar o reportar sistemas, tanques y medidores por área |
+| **B. Quitarlo** | Quitar la columna «Departamento» del importador y dejar el campo sin uso | Si el departamento no aporta nada a la operación |
+| **C. Mínima** | Back: asignar el departamento en el alta y no borrarlo en la edición cuando no llega | Solo para no perder datos mientras se decide A o B |
+
+Con A o C no hace falta migrar datos: los sistemas que ya existen siguen sin departamento hasta que alguien lo
+asigne.
+
+### 16.5 Días de crédito en proveedores (hecho)
+
+- **Back:** el DTO recibe `diasDeCredito`, la respuesta lo devuelve, y el alta, la edición y la importación lo
+  guardan.
+  - Con pago a **crédito** es obligatorio, con mínimo 1; si falta, responde 409 con un mensaje claro.
+  - Con otra condición de pago se guarda vacío.
+- **Front:** campo «Días de crédito» en alta y edición. Solo aparece y es obligatorio cuando la condición de pago es
+  «Crédito», igual que en clientes.
+- **Importador:** tiene la columna «Días de crédito».
+- **Pruebas:**
+  - pruebas unitarias del back;
+  - en local por API: alta, consulta, cambio a contado e importación;
+  - en pantalla: un proveedor guardado a crédito con 21 días y la edición cargando esos 21 días.
+
+### 16.7 Catálogo de códigos postales: pasos
+
+El autollenado de la dirección (punto 14) solo funciona después de cargar el catálogo de Correos de México una vez.
+Mientras no se cargue, la colonia y el municipio se capturan a mano y no aparece ningún error.
+
+1. **Descargar el archivo:** entrar al sitio de Correos de México → «Consulta códigos postales» → «Descarga».
+   Elegir **toda la República** en formato **TXT**. Baja un ZIP de unos 2 a 3 MB.
+2. **Subirlo con el usuario `admin`:** solo el usuario `admin` puede hacerlo; cualquier otro recibe 403. Se acepta
+   el ZIP tal cual o el TXT, siempre que no pase de 10 MB; el TXT descomprimido pesa más de 10 MB, así que conviene
+   subir el ZIP. Desde PowerShell, con la ruta del ZIP descargado:
+
+   ```powershell
+   $cred = Get-Credential admin
+   $api  = 'https://back.purificadoratancol.com/api/v1'
+   $tok  = (Invoke-RestMethod -Method Post -Uri "$api/auth/login" -ContentType 'application/json' -Body (@{ nombreUsuario = 'admin'; contrasena = $cred.GetNetworkCredential().Password } | ConvertTo-Json)).token
+   curl.exe -X POST -H "Authorization: Bearer $tok" -F "archivo=@$HOME\Downloads\CPdescargatxt.zip" "$api/codigos-postales/importar"
+   ```
+
+   Responde algo como `{"codigosPostales": 32000, "asentamientos": 145000}`.
+3. **Comprobar:** en el alta de un cliente o proveedor, escribir un código postal (por ejemplo, 64000) y revisar que
+   se llenen el estado, el municipio y la colonia.
+
+Cada vez que se sube un archivo, **reemplaza todo el catálogo** en una sola transacción. Se puede repetir cuando
+Correos publique una versión nueva.
+
+Si se prefiere no usar PowerShell, se puede agregar en el front un botón «Cargar catálogo de CP», visible solo para
+`admin`. Es un cambio chico, y se puede pedir aparte.
 
 ## Reglas que quedaron en la importación (referencia)
 
