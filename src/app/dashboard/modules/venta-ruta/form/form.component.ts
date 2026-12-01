@@ -172,7 +172,9 @@ export class FormComponent implements OnInit, AfterViewInit, DoCheck {
           const comision = trayecto.comisionesEmpleado
             ?.filter((item) => item.idEmpleado === ayudante)
             .reduce((total, item) => total + Number(item.cantidad ?? 0), 0) ?? 0;
-          sumarEmpleado(ayudante, 'Ayudante', comision);
+          // Un ayudante no vende más que el viaje: las partidas guardadas con la comisión
+          // desfasada (se quedaba con el «vendidos» anterior al corregir «Regresa con») se topan.
+          sumarEmpleado(ayudante, 'Ayudante', Math.min(comision, vendidos));
         }
       }
     }
@@ -848,13 +850,16 @@ addPartida(): void {
     const saleCon = Math.max(salida - huecos, 0);
     const vendidosSinHuecos = Math.max(salida - llegada, 0);
     const vendidos = Math.max(salida - llegada, 0);
+    // «Vendidos» antes de este cambio: la comisión que lo seguía debe seguir al nuevo valor.
+    const vendidosAnterior = Number(item.vendidos);
 
     item.saleCon = Number.isFinite(saleCon) ? saleCon : 0;
     item.regresaCon = Number.isFinite(llegada) ? llegada : 0;
     item.vendidos = Number.isFinite(vendidos) ? vendidos : 0;
     for (const comision of trayecto?.comisionesEmpleado ?? []) {
       const cantidad = Number(comision.cantidad);
-      if (cantidad === salida || cantidad === vendidosSinHuecos) {
+      // Sigue al «vendidos» si no se editó a mano; nunca queda por encima de lo vendido.
+      if (cantidad === salida || cantidad === vendidosSinHuecos || cantidad === vendidosAnterior || cantidad > item.vendidos) {
         comision.cantidad = item.vendidos;
       }
     }
