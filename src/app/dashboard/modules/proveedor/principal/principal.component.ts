@@ -156,6 +156,15 @@ configurationImport = {
       enumValues: ['CONTADO', 'CONTADO_FACTURA', 'CREDITO', 'VALE_EFECTIVO', 'VALE_TRANSFERENCIA', 'DONACION', 'OTRO'],
     },
     {
+      nameProperty: 'diasDeCredito',
+      label: 'Días de crédito',
+      aliases: ['Dias credito', 'Crédito (días)', 'Dias de credito'],
+      column: '',
+      required: false,
+      id: false,
+      type: 'number',
+    },
+    {
       nameProperty: 'correo',
       label: 'Correo',
       aliases: ['Email', 'Correo electrónico', 'E-mail'],

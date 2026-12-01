@@ -6,10 +6,17 @@ import { DialogConfirmComponent } from '@shared/components/dialog-confirm/dialog
 import { DialogEliminarTodoComponent } from '@shared/components/dialog-eliminar-todo/dialog-eliminar-todo.component';
 import { DialogOptionComponent } from '@shared/components/dialog-option/dialog-option.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
-import { BadgeEstatusOrdenComponent } from '@shared/components/badge-estatus-orden/badge-estatus-orden.component';
-import { BadgePrioridadOrdenComponent } from '@shared/components/badge-prioridad-orden/badge-prioridad-orden.component';
+import {
+  BadgeEstatusOrdenComponent,
+  etiquetaEstatusOrden,
+} from '@shared/components/badge-estatus-orden/badge-estatus-orden.component';
+import {
+  BadgePrioridadOrdenComponent,
+  etiquetaPrioridadOrden,
+} from '@shared/components/badge-prioridad-orden/badge-prioridad-orden.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
+import { DateTimeFormatService } from '@shared/services/date-time-format.service';
+import { ExcelExportService, ExportColumn } from '@shared/services/excel.export.service';
 import {
   CatalogTableState,
   NativeColumn,
@@ -35,6 +42,18 @@ const ESTATUS = [
   { value: 'CANCELADA', label: 'Cancelada' },
 ];
 
+/** Una fila del Excel: las mismas columnas visibles de la tabla, en el mismo orden. */
+interface SolicitudCompraExportRow {
+  folio: string;
+  proveedor: string;
+  partidas: number;
+  totalOrden: number;
+  prioridad: string;
+  fechaSolicitud: string;
+  fechaModificacion: string;
+  solicitudEstatus: string;
+}
+
 @Component({
   selector: 'app-principal',
   imports: [
@@ -42,7 +61,6 @@ const ESTATUS = [
     HeaderComponent,
     AppPrimengModule,
     EliminarComponent,
-    ImportFileComponent,
     DialogEliminarTodoComponent,
     DatetimePipe,
     RouterLink,
@@ -59,30 +77,17 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly solicitudCompraApiService = inject(OrdenApiService);
+  private readonly dateTimeFormat = inject(DateTimeFormatService);
   readonly page = new CatalogTableState<OrdenResponseDto>((query) => this.solicitudCompraApiService.getPage(query));
   readonly selectedIds = signal<string[]>([]);
+  readonly exportando = signal(false);
   @ViewChild(EliminarComponent) eliminarComponent!: EliminarComponent;
-  @ViewChild('importFile') importFile!: ImportFileComponent;
   @ViewChild('dialogConfirm') dialogConfirm!: DialogConfirmComponent;
   @ViewChild('dialogOption') dialogOption!: DialogOptionComponent;
   @ViewChild(NativeTableComponent)
   set nativeTable(table: NativeTableComponent | undefined) {
     this.page.table = table;
   }
-
-  configurationImport = {
-    properties: [
-      { nameProperty: 'id', label: 'id', column: '', id: true },
-      { nameProperty: 'nombre', label: 'Nombre', column: '', unique: true, id: false },
-      { nameProperty: 'status', label: 'Estado', column: '', id: false, update: true },
-    ],
-    columns: [
-      { header: 'id', key: 'id', width: 10 },
-      { header: 'Nombre', key: 'nombre', width: 20 },
-      { header: 'Estado', key: 'status', width: 20 },
-    ],
-    titleDownload: 'almacenes',
-  };
 
   readonly columns: NativeColumn<OrdenResponseDto>[] = [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
@@ -125,8 +130,42 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** La tabla ya no carga todo: al pulsar Exportar se pide la lista completa y luego se exporta. */
   exportar(): void {
-    this.solicitudCompraApiService.getAll().subscribe((list) => this.importFile.export(list));
+    if (this.exportando()) return;
+    this.exportando.set(true);
+    this.solicitudCompraApiService.getAll().subscribe({
+      next: (lista) => {
+        this.exportando.set(false);
+        this.exportarFilas((lista ?? []) as unknown as OrdenResponseDto[]);
+      },
+      error: () => this.exportando.set(false),
+    });
+  }
+
+  /** Mismos valores que pintan las celdas de la tabla (PENDIENTE se muestra como «Por autorizar»). */
+  private exportarFilas(lista: OrdenResponseDto[]): void {
+    const rows: SolicitudCompraExportRow[] = lista.map((row: any) => ({
+      folio: row.folio ?? '',
+      proveedor: row.proveedor?.nombreComercial ?? '',
+      partidas: row.partidas?.length ?? 0,
+      totalOrden: Number(row.totalOrden ?? 0),
+      prioridad: etiquetaPrioridadOrden(row.prioridad),
+      fechaSolicitud: this.dateTimeFormat.format(row.fechaCreacionSolicitud),
+      fechaModificacion: this.dateTimeFormat.format(row.fechaModificacionSolicitud),
+      solicitudEstatus: etiquetaEstatusOrden(row.solicitudEstatus === 'PENDIENTE' ? 'POR AUTORIZAR' : row.solicitudEstatus),
+    }));
+    const columns: ExportColumn<SolicitudCompraExportRow>[] = [
+      { header: 'Solicitud', key: 'folio', width: 18 },
+      { header: 'Proveedor', key: 'proveedor', width: 30 },
+      { header: 'Partidas', key: 'partidas', width: 12 },
+      { header: 'Total', key: 'totalOrden', width: 16 },
+      { header: 'Prioridad', key: 'prioridad', width: 14 },
+      { header: 'Solicitado', key: 'fechaSolicitud', width: 22 },
+      { header: 'Modificado', key: 'fechaModificacion', width: 22 },
+      { header: 'Estatus', key: 'solicitudEstatus', width: 18 },
+    ];
+    ExcelExportService.exportAsExcelFile(rows, columns, 'Solicitudes de compra');
   }
 
   deleteAll(): void {

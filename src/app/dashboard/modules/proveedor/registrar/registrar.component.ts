@@ -49,7 +49,7 @@ export class RegistrarProveedorComponent implements OnInit {
   // ===================== Pestañas =====================
   readonly tab = signal<string>('general');
   readonly tabs: TabFormulario[] = [
-    { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombreComercial', 'idsTipoProveedor', 'condicionPago', 'correo', 'telefono'] },
+    { id: 'general', label: 'General', icono: 'pi pi-id-card', campos: ['nombreComercial', 'idsTipoProveedor', 'condicionPago', 'diasDeCredito', 'correo', 'telefono'] },
     { id: 'fiscal', label: 'Datos fiscales', icono: 'pi pi-file', campos: [...['tipoContribuyente', 'razonSocial', 'rfc'], ...CAMPOS_DOMICILIO_FISCAL] },
     { id: 'documentos', label: 'Documentos', icono: 'pi pi-file-pdf', campos: ['constanciaFiscal'] },
   ];
@@ -71,6 +71,7 @@ export class RegistrarProveedorComponent implements OnInit {
     tipoContribuyente: ['' ],
     idsTipoProveedor: [<string[]>[], [Validators.required]],
     condicionPago: ['', [Validators.required]],
+    diasDeCredito: [<number | null>null],
     correo: ['', [Validators.required]],
     telefono: ['', [Validators.required]],
     razonSocial:[''],
@@ -109,6 +110,19 @@ export class RegistrarProveedorComponent implements OnInit {
   ngOnInit(): void {
       this.cpAuto = autollenarCodigoPostal(this.formulario, { cp: 'cp', colonia: 'colonia', localidad: 'localidad', municipio: 'municipio', estado: 'entidadFederativa' }, this.codigoPostalService, this.destroyCp);
     this.tipoProveedorApiService.getAll().subscribe();
+    // Días de crédito: solo con pago a crédito, y ahí obligatorios (igual que en clientes).
+    const diasCtrl = this.formulario.get('diasDeCredito');
+    const aplicarCredito = (valor: string | null) => {
+      if (valor === 'CREDITO') {
+        diasCtrl?.setValidators([Validators.required, Validators.min(1)]);
+      } else {
+        diasCtrl?.clearValidators();
+        diasCtrl?.setValue(null, { emitEvent: false });
+      }
+      diasCtrl?.updateValueAndValidity({ emitEvent: false });
+    };
+    aplicarCredito(this.formulario.get('condicionPago')?.value ?? null);
+    this.formulario.get('condicionPago')?.valueChanges.subscribe((v) => aplicarCredito(v ?? null));
   }
 
   submit() {
@@ -128,6 +142,7 @@ export class RegistrarProveedorComponent implements OnInit {
       nombreComercial:formValue.nombreComercial as string,
       idsTipoProveedor:formValue.idsTipoProveedor as string[],
       condicionPago:formValue.condicionPago as string,
+      diasDeCredito: formValue.condicionPago === 'CREDITO' ? Number(formValue.diasDeCredito) : null,
       correo:formValue.correo as string,
       telefono:formValue.telefono as string,
       // tipoContribuyente:formValue.tipoContribuyente as string,

@@ -18,6 +18,20 @@ const ESTATUS: Record<string, { etiqueta: string; severidad: Severidad }> = {
   CANCELADO: { etiqueta: 'Cancelado', severidad: 'danger' },
 };
 
+function estatusOrden(value: string | null | undefined): { etiqueta: string; severidad: Severidad } | null {
+  const clave = (value ?? '').toString().trim().toUpperCase().replace(/_/g, ' ');
+  if (!clave) return null;
+  return ESTATUS[clave] ?? {
+    etiqueta: clave.charAt(0) + clave.slice(1).toLowerCase(),
+    severidad: 'secondary' as Severidad,
+  };
+}
+
+/** Texto que muestra el chip para un estatus (vacío si no hay estatus); lo usan también las exportaciones. */
+export function etiquetaEstatusOrden(value: string | null | undefined): string {
+  return estatusOrden(value)?.etiqueta ?? '';
+}
+
 /** Estatus de solicitudes/órdenes/recepciones/liquidaciones con el chip (p-tag) del sistema. */
 @Component({
   selector: 'app-badge-status-orden',
@@ -27,12 +41,5 @@ const ESTATUS: Record<string, { etiqueta: string; severidad: Severidad }> = {
 export class BadgeEstatusOrdenComponent {
   value = input<string>('');
 
-  readonly estatus = computed(() => {
-    const clave = (this.value() ?? '').toString().trim().toUpperCase().replace(/_/g, ' ');
-    if (!clave) return null;
-    return ESTATUS[clave] ?? {
-      etiqueta: clave.charAt(0) + clave.slice(1).toLowerCase(),
-      severidad: 'secondary' as Severidad,
-    };
-  });
+  readonly estatus = computed(() => estatusOrden(this.value()));
 }

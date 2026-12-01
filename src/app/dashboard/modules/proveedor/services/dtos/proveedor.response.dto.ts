@@ -10,6 +10,7 @@ export interface ProveedorResponseDto extends CommonResponseDto {
   idTipoProveedor?: string;
   tiposProveedor?: { id: string; nombre: string; alias: string }[];
   condicionPago: string;
+  diasDeCredito?: number | null;
   correo: string;
   telefono: string;
   infoFiscal: InfoFiscal;

@@ -4,10 +4,17 @@ import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { DialogEliminarTodoComponent } from '@shared/components/dialog-eliminar-todo/dialog-eliminar-todo.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
-import { ImportFileComponent } from '@shared/components/import-file/import-file.component';
-import { BadgeEstatusOrdenComponent } from '@shared/components/badge-estatus-orden/badge-estatus-orden.component';
-import { BadgePrioridadOrdenComponent } from '@shared/components/badge-prioridad-orden/badge-prioridad-orden.component';
+import {
+  BadgeEstatusOrdenComponent,
+  etiquetaEstatusOrden,
+} from '@shared/components/badge-estatus-orden/badge-estatus-orden.component';
+import {
+  BadgePrioridadOrdenComponent,
+  etiquetaPrioridadOrden,
+} from '@shared/components/badge-prioridad-orden/badge-prioridad-orden.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
+import { DateTimeFormatService } from '@shared/services/date-time-format.service';
+import { ExcelExportService, ExportColumn } from '@shared/services/excel.export.service';
 import {
   CatalogTableState,
   NativeColumn,
@@ -33,6 +40,17 @@ const ESTATUS_RECIBO = [
   { value: 'CANCELADA', label: 'Cancelada' },
 ];
 
+/** Una fila del Excel: las mismas columnas visibles de la tabla, en el mismo orden. */
+interface RecepcionCompraExportRow {
+  folio: string;
+  proveedor: string;
+  partidas: number;
+  prioridad: string;
+  fechaSolicitud: string;
+  fechaRecibo: string;
+  recepcionEstatus: string;
+}
+
 @Component({
   selector: 'app-principal',
   imports: [
@@ -40,7 +58,6 @@ const ESTATUS_RECIBO = [
     HeaderComponent,
     AppPrimengModule,
     EliminarComponent,
-    ImportFileComponent,
     DialogEliminarTodoComponent,
     DatetimePipe,
     BadgeEstatusOrdenComponent,
@@ -55,28 +72,15 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   readonly solicitudCompraApiService = inject(OrdenCompraApiService);
   readonly orderReciboService = inject(OrderReciboService);
+  private readonly dateTimeFormat = inject(DateTimeFormatService);
   readonly page = new CatalogTableState<OrdenReciboResponse>((query) => this.orderReciboService.getPage(query));
   readonly selectedIds = signal<string[]>([]);
+  readonly exportando = signal(false);
   @ViewChild(EliminarComponent) eliminarComponent!: EliminarComponent;
-  @ViewChild('importFile') importFile!: ImportFileComponent;
   @ViewChild(NativeTableComponent)
   set nativeTable(table: NativeTableComponent | undefined) {
     this.page.table = table;
   }
-
-  configurationImport = {
-    properties: [
-      { nameProperty: 'id', label: 'id', column: '', id: true },
-      { nameProperty: 'nombre', label: 'Nombre', column: '', unique: true, id: false },
-      { nameProperty: 'status', label: 'Estado', column: '', id: false, update: true },
-    ],
-    columns: [
-      { header: 'id', key: 'id', width: 10 },
-      { header: 'Nombre', key: 'nombre', width: 20 },
-      { header: 'Estado', key: 'status', width: 20 },
-    ],
-    titleDownload: 'almacenes',
-  };
 
   readonly columns: NativeColumn<OrdenReciboResponse>[] = [
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
@@ -111,8 +115,40 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** La tabla ya no carga todo: al pulsar Exportar se pide la lista completa y luego se exporta. */
   exportar(): void {
-    this.orderReciboService.getAll().subscribe((list) => this.importFile.export(list));
+    if (this.exportando()) return;
+    this.exportando.set(true);
+    this.orderReciboService.getAll().subscribe({
+      next: (lista) => {
+        this.exportando.set(false);
+        this.exportarFilas((lista ?? []) as unknown as OrdenReciboResponse[]);
+      },
+      error: () => this.exportando.set(false),
+    });
+  }
+
+  /** Mismos valores que pintan las celdas de la tabla. */
+  private exportarFilas(lista: OrdenReciboResponse[]): void {
+    const rows: RecepcionCompraExportRow[] = lista.map((row: any) => ({
+      folio: row.folio ?? '',
+      proveedor: row.proveedor?.nombreComercial ?? '',
+      partidas: row.partidas?.length ?? 0,
+      prioridad: etiquetaPrioridadOrden(row.prioridad),
+      fechaSolicitud: this.dateTimeFormat.format(row.fechaCreacionSolicitud),
+      fechaRecibo: this.dateTimeFormat.format(row.fechaRecibo),
+      recepcionEstatus: etiquetaEstatusOrden(row.recepcionEstatus),
+    }));
+    const columns: ExportColumn<RecepcionCompraExportRow>[] = [
+      { header: 'Solicitud', key: 'folio', width: 18 },
+      { header: 'Proveedor', key: 'proveedor', width: 30 },
+      { header: 'Total partidas', key: 'partidas', width: 16 },
+      { header: 'Prioridad', key: 'prioridad', width: 14 },
+      { header: 'Solicitado el', key: 'fechaSolicitud', width: 22 },
+      { header: 'Recibido el', key: 'fechaRecibo', width: 22 },
+      { header: 'Estatus', key: 'recepcionEstatus', width: 16 },
+    ];
+    ExcelExportService.exportAsExcelFile(rows, columns, 'Recepciones de compra');
   }
 
   deleteAll(): void {

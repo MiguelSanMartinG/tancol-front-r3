@@ -84,6 +84,13 @@
                 [control]="formulario.get('condicionPago')"
               ></app-message-error>
             </div>
+            @if (formulario.get('condicionPago')?.value === 'CREDITO') {
+            <div class="col-span-4">
+              <label class="block font-medium">Días de crédito <app-span-required /></label>
+              <input type="number" pInputText class="w-full" placeholder="--" min="1" formControlName="diasDeCredito" />
+              <app-message-error [control]="formulario.get('diasDeCredito')"></app-message-error>
+            </div>
+            }
 
             <div class="col-span-6">
               <label class="block font-medium">Correo<app-span-required /> </label>

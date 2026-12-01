@@ -3,6 +3,8 @@ export interface ProveedorCreateDto{
     /** Constancia de situación fiscal (opcional, Buzón 15). */
     constanciaFiscal?: ConstanciaFiscalDto | null;
     condicionPago: string;
+    /** Solo con pago a crédito. */
+    diasDeCredito?: number | null;
     correo: string;
     enabled: boolean;
     idsTipoProveedor: string[];

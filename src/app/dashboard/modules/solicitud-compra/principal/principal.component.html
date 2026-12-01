@@ -23,7 +23,7 @@
     >
       <div tcNativeTableToolbar>
         <p-button label="Nueva solicitud" icon="pi pi-file-plus" [routerLink]="['../registrar-solicitud-compra']" />
-        <p-button label="Exportar" [outlined]="true" severity="warn" icon="pi pi-download" (click)="exportar()" />
+        <p-button label="Exportar" [outlined]="true" severity="warn" icon="pi pi-download" [loading]="exportando()" (click)="exportar()" />
         @if (selectedIds().length > 0) {
           <p-button label="Eliminar" [outlined]="true" severity="danger" icon="fa-solid fa-trash" (click)="modalEliminarTodo.onDisplay(selectedIds().length)" />
         }
@@ -59,7 +59,6 @@
   </div>
 </div>
 <app-eliminar></app-eliminar>
-<app-import-file #importFile [service]="solicitudCompraApiService" [configuration]="configurationImport" (imported)="page.resetAndLoad()"></app-import-file>
 <app-dialog-eliminar-todo #modalEliminarTodo (accept)="deleteAll()"></app-dialog-eliminar-todo>
 <app-dialog-confirm (dialogEvent)="dialogConfirm.display = false" #dialogConfirm></app-dialog-confirm>
 <app-dialog-option #dialogOption (dialogOption1)="option1($event)" (dialogOption2)="option2($event)"></app-dialog-option>
