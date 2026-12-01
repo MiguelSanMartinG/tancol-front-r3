@@ -743,12 +743,16 @@ addPartida(): void {
     }
     this.rutasService.getOne(item.ruta).subscribe((resp) => {
       console.log('setRuta/getOne',resp);
-      item.chofer = resp.choferBase.idEmpleado;
-      this.mergeEmpleadoFromBitacora(resp.choferBase.idEmpleado, resp.choferBase);
+      // Una ruta sin chofer base, sin ayudantes o con un vehículo sin unidad no debe
+      // tronar aquí: antes el error cortaba el resto y la partida se quedaba sin vehículo.
+      item.chofer = resp.choferBase?.idEmpleado ?? null;
+      if (resp.choferBase?.idEmpleado) {
+        this.mergeEmpleadoFromBitacora(resp.choferBase.idEmpleado, resp.choferBase);
+      }
       this.refreshEmployeeOptions();
       this.ensureChoferOptionForPartida(item);
       item.ayudantes = [];
-      for (const ayudante of resp.empleadosAsignados) {
+      for (const ayudante of resp.empleadosAsignados ?? []) {
         item.ayudantes.push(ayudante.idEmpleado)
       }
       // item.ayudantes =
@@ -757,9 +761,10 @@ addPartida(): void {
       item.vehiculo = resp.vehiculosBase?.id ?? null;
       item.idUnidadMedicion = resp.vehiculosBase?.unidadMedida?.nombre ?? null;
       item.capMax = resp.vehiculosBase?.capacidadMaxima ?? 0;
+      this.ensureVehiculoOption(resp.vehiculosBase);
       const trayecto = this.ensureFirstVentaTrayecto(item);
-      trayecto.idUnidadMedicion = resp.vehiculosBase.unidadMedida.idUnidadDeMedida;
-      trayecto.cantidadSalida = resp.vehiculosBase?.capacidadMaxima;
+      trayecto.idUnidadMedicion = resp.vehiculosBase?.unidadMedida?.idUnidadDeMedida ?? trayecto.idUnidadMedicion ?? null;
+      trayecto.cantidadSalida = resp.vehiculosBase?.capacidadMaxima ?? 0;
       trayecto.idProducto = resp.productoBase?.idProductoComercial ?? null;
 
       for (const trayecto of item.ventaTrayecto) {
@@ -784,6 +789,13 @@ addPartida(): void {
     console.log('setProceso', item);
         this.syncPartidaResumen(item);
     this.guardarPartida(item);
+  }
+
+  /** El vehículo base de la ruta puede no venir en el catálogo cargado: se agrega para que el select lo muestre. */
+  private ensureVehiculoOption(vehiculo: any): void {
+    if (!vehiculo?.id || this.listaVehiculos.some((option) => option.value === vehiculo.id)) return;
+    this.vehiculosResponse = [...this.vehiculosResponse, vehiculo];
+    this.listaVehiculos = [...this.listaVehiculos, { label: vehiculo.nombre, value: vehiculo.id }];
   }
 
   setVehiculo(item: PartidaVenta): void {
