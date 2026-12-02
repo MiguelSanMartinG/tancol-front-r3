@@ -374,6 +374,16 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     this.porQuitar = null;
   }
 
+  /** Limpia la captura (al abrir otra liquidación en la misma pantalla o al recargarla). */
+  reiniciarCaptura(): void {
+    this.original = null;
+    this.activa = null;
+    this.tocados = new Set<string>();
+    this.porQuitar = null;
+    this.erroresActiva = {};
+    this.avisoPendiente = '';
+  }
+
   cancelarEdicion(): void {
     this.avisoPendiente = '';
     this.original = null;

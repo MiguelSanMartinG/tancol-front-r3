@@ -214,6 +214,7 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
   confirmarCancelacionLiquidacion(): void {
     if (this.cancelacionLiquidacionForm.invalid) {
       this.cancelacionLiquidacionForm.markAllAsTouched();
+      this.cuentaLiquidacion?.reiniciar();
       return;
     }
 
@@ -293,20 +294,24 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
       return;
     }
 
+    // Si algo cambió durante los 4 s y ya no es válido, el botón vuelve a quedar listo.
     if (this.cancelacionForm.invalid) {
       this.cancelacionForm.markAllAsTouched();
+      this.cuentaPartida?.reiniciar();
       return;
     }
 
     const motivo = String(this.cancelacionForm.getRawValue().motivo ?? '').trim();
     if (!motivo) {
       this.cancelacionForm.get('motivo')?.setErrors({ required: true });
+      this.cuentaPartida?.reiniciar();
       return;
     }
 
     const errores = this.validarNuevaPartida(this.nuevaPartidaReemplazo);
     if (Object.keys(errores).length > 0) {
       this.erroresNuevaPartida = errores;
+      this.cuentaPartida?.reiniciar();
       return;
     }
 
@@ -763,7 +768,8 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
 
     this.liquidacionApi.update(request, this.idRegistro).subscribe({
       // El diálogo muestra la animación de éxito y, al terminar, emite (terminado) → handleHide().
-      next: () => this.confirmarLiq.exito(),
+      // Ya se guardó: durante la animación de éxito no debe avisar «datos sin guardar».
+      next: () => { this.salidaPermitida = true; this.confirmarLiq.exito(); },
       error: (err) => this.confirmarLiq.fallo(err?.error?.message || 'No se pudo guardar la liquidación. Intenta de nuevo.'),
     });
   }
@@ -880,7 +886,8 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
 
   hayCambiosSinGuardar(): boolean {
     if (this.salidaPermitida || this.readonly) return false;
-    return this.formulario.dirty || (this.firmaInicial !== null && this.firmaPartidas() !== this.firmaInicial);
+    const pendiente = Number((this.liquidacionForm as any)?.activa?.cantidad ?? 0) > 0 && !!(this.liquidacionForm as any)?.hayCaptura;
+    return this.formulario.dirty || pendiente || (this.firmaInicial !== null && this.firmaPartidas() !== this.firmaInicial);
   }
 
   private firmaInicial: string | null = null;
@@ -888,7 +895,8 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
   /** Resumen de las partidas para saber si cambiaron desde que se abrió la liquidación. */
   private firmaPartidas(): string {
     const partidas = (this.liquidacionForm as any)?.listaPartidas ?? [];
-    return JSON.stringify(partidas.map((p: any) => [p.conceptoVenta, p.cliente, p.producto, p.cantidad, p.precio, p.descuento, p.folio, p.formaPago, p.factura]));
+    // Sin descuento ni factura: el sistema los ajusta solo (cuentas, forma de pago) y no son cambios del usuario.
+    return JSON.stringify(partidas.map((p: any) => [p.conceptoVenta, p.cliente, p.producto, Number(p.cantidad), Number(p.precio), p.folio, p.formaPago]));
   }
 
   confirmarSalida(): Promise<boolean> {

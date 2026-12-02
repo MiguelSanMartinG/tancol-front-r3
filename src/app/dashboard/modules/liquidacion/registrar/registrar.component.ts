@@ -212,7 +212,8 @@ export class RegistrarComponent implements ConSalidaProtegida {
 
     this.liquidacionApi.create(request).subscribe({
       // El diálogo muestra la animación de éxito y, al terminar, emite (terminado) → handleHide().
-      next: () => this.confirmarLiq.exito(),
+      // Ya se guardó: durante la animación de éxito no debe avisar «datos sin guardar».
+      next: () => { this.salidaPermitida = true; this.confirmarLiq.exito(); },
       error: (err) => this.confirmarLiq.fallo(err?.error?.message || 'No se pudo guardar la liquidación. Intenta de nuevo.'),
     });
   }

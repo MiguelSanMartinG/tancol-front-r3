@@ -43,6 +43,12 @@ import { CajaFormComponent } from './caja-form.component';
   `],
 })
 export class CajaEditarPageComponent extends ActualizarComponent {
+  /** Al cargar (o recargar) la liquidación, la caja empieza sin partida en captura ni edición pendiente. */
+  override loadLiquidacion(): void {
+    (this.liquidacionForm as unknown as CajaFormComponent | undefined)?.reiniciarCaptura?.();
+    super.loadLiquidacion();
+  }
+
   /** Folio de la liquidación abierta (se muestra en la barra de la caja). */
   get folioLiquidacion(): string {
     return String(this.formulario.getRawValue().folio ?? '');

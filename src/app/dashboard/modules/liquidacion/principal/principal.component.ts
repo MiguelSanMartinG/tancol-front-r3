@@ -214,6 +214,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   private ayudantesPromesa: Promise<void> = Promise.resolve();
+  private terminarAyudantes: () => void = () => {};
   private filasTotalizador: LiquidacionListItem[] = [];
 
   private cargarAyudantes(): Promise<void> {
@@ -237,12 +238,15 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     if (!ids.length || clave === this.ayudantesCargadosPara) return this.ayudantesPromesa;
     this.ayudantesCargadosPara = clave;
     this.ayudantesIncompletos = this.idsTotalizador.length > this.LIMITE_AYUDANTES;
-    this.ayudantesSub?.unsubscribe();
-    this.cargandoAyudantes = true;
     const mapa = new Map<string, Set<string>>();
     const nombre = (e: any) => [e?.nombre, e?.apellidoPaterno, e?.apellidoMaterno].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    // Si había una carga anterior, se cancela y se resuelve su promesa (el PDF que la esperaba no se queda colgado).
+    this.ayudantesSub?.unsubscribe();
+    this.terminarAyudantes();
+    this.cargandoAyudantes = true;
     let terminar: () => void = () => {};
     this.ayudantesPromesa = new Promise<void>((resolve) => (terminar = resolve));
+    this.terminarAyudantes = () => { this.cargandoAyudantes = false; terminar(); };
     this.ayudantesSub = from(ids)
       .pipe(mergeMap((id) => this.liquidacionApi.getOne(id).pipe(catchError(() => of(null))), 4))
       .subscribe({
@@ -261,8 +265,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
           }
           this.ayudantesPorChofer = new Map([...mapa].map(([k, v]) => [k, [...v].sort()]));
         },
-        complete: () => { this.cargandoAyudantes = false; terminar(); },
-        error: () => { this.cargandoAyudantes = false; terminar(); },
+        complete: () => this.terminarAyudantes(),
+        error: () => this.terminarAyudantes(),
       });
     return this.ayudantesPromesa;
   }
@@ -274,6 +278,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   private motivos = new Map<string, { motivo: string; usuario: string; fecha: string | null }>();
   private motivosCargadosPara = '';
   private motivosPromesa: Promise<void> = Promise.resolve();
+  private motivosSub: { unsubscribe(): void } | null = null;
+  private terminarMotivos: () => void = () => {};
 
   alCambiarIncluirCanceladas(): void {
     if (this.incluirCanceladas) void this.cargarMotivosCancelacion();
@@ -288,12 +294,15 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     const clave = ids.join(',');
     if (!ids.length || clave === this.motivosCargadosPara) return this.motivosPromesa;
     this.motivosCargadosPara = clave;
+    this.motivosSub?.unsubscribe();
+    this.terminarMotivos();
     this.cargandoMotivos = true;
     let terminar: () => void = () => {};
     this.motivosPromesa = new Promise<void>((resolve) => (terminar = resolve));
+    this.terminarMotivos = () => { this.cargandoMotivos = false; terminar(); };
     const usuarioDe = (u: any) =>
       typeof u === 'string' ? u : [u?.nombre, u?.apellidoPaterno, u?.apellidoMaterno].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() || u?.nombreUsuario || u?.username || '';
-    from(ids)
+    this.motivosSub = from(ids)
       .pipe(mergeMap((id) => this.liquidacionApi.getOne(id).pipe(catchError(() => of(null))), 4))
       .subscribe({
         next: (d: any) => {
@@ -305,8 +314,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
           });
           this.motivos = new Map(this.motivos);
         },
-        complete: () => { this.cargandoMotivos = false; terminar(); },
-        error: () => { this.cargandoMotivos = false; terminar(); },
+        complete: () => this.terminarMotivos(),
+        error: () => this.terminarMotivos(),
       });
     return this.motivosPromesa;
   }
@@ -538,6 +547,10 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // Al salir no se siguen pidiendo detalles de liquidaciones para el totalizador.
+    this.totalizadorSub?.unsubscribe();
+    this.ayudantesSub?.unsubscribe();
+    this.motivosSub?.unsubscribe();
     this.page.destroy();
   }
 

@@ -248,7 +248,7 @@ export class FormComponent implements OnInit, AfterViewInit, OnChanges {
     this.claveDuplicada = clave;
     const idActual = this.rutaActiva.snapshot.paramMap.get('id');
     this.liquidacionApiService
-      .getPage({ page: 0, pageSize: 10, filters: { rutaIds: String(idRuta), fecha: `${dia}..${dia}` }, sort: null })
+      .getPage({ page: 1, pageSize: 10, filters: { rutaIds: String(idRuta), fecha: `${dia}..${dia}` }, sort: null })
       .subscribe({
         next: (resp) => {
           if (clave !== this.claveDuplicada) return;
