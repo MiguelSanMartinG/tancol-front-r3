@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -31,7 +32,7 @@ import { InventarioInicialService } from '../services/inventario-inicial.service
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -60,6 +61,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   readonly configurationImport = {
+    // Botón «Descargar plantilla» en el paso 1 de Importar.
+    plantilla: { titulo: 'Inventario inicial' },
     service: this.api as any,
     // Importación por lotes. La llave (almacén+producto) es compuesta: el servidor decide por fila y omite
     // el inventario que ya existe. No se ofrece «Actualizar existentes» para no pisar la existencia.
@@ -71,6 +74,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'idAlmacen',
         label: 'Almacén',
+        catalogo: 'Almacenes',
         aliases: ['Almacen', 'Bodega', 'Nombre del almacén'],
         column: '',
         id: true,
@@ -79,14 +83,12 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         query: '?nombre=',
         required: true,
         type: 'catalog',
-        createField: 'nombre',
         catalogValues: [],
-        service: null,
-        getId: (result: AlmacenResponseDto) => result.id,
       },
       {
         nameProperty: 'idProducto',
         label: 'Producto',
+        catalogo: 'Insumos',
         aliases: ['Nombre del producto', 'Insumo', 'Artículo', 'Articulo'],
         column: '',
         id: true,
@@ -95,10 +97,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         query: '?nombre=',
         required: true,
         type: 'catalog',
-        createField: 'nombre',
         catalogValues: [],
-        service: null,
-        getId: (result: ProductoResponseDto) => result.id,
       },
       {
         nameProperty: 'cantidad',
@@ -113,6 +112,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'unidadDeMedida',
         label: 'Unidad de medida',
+        catalogo: 'Unidades de medida',
         aliases: ['Unidad', 'UM', 'U. de medida', 'Unidades de medida'],
         column: '',
         id: true,
@@ -121,14 +121,12 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         query: '?nombre=',
         required: true,
         type: 'catalog',
-        createField: 'nombre',
         catalogValues: [],
-        service: null,
-        getId: (result: UnidadMedidaResponse) => result.idUnidadDeMedida,
       },
       {
         nameProperty: 'idProveedor',
         label: 'Proveedor',
+        catalogo: 'Proveedores',
         aliases: ['Nombre del proveedor', 'Nombre comercial del proveedor'],
         column: '',
         id: true,
@@ -137,10 +135,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         query: '?nombre=',
         required: false,
         type: 'catalog',
-        createField: 'nombre',
         catalogValues: [],
-        service: null,
-        getId: (result: ProveedorResponseDto) => result.idProveedor,
       },
       {
         nameProperty: 'precioProveedor',
@@ -166,7 +161,19 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     ],
   };
 
+  private readonly apiSeleccion = inject(InventarioInicialService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<InventarioInicialResponse>({
+    clave: (f) => f.idInventario,
+    etiqueta: (f) => f.producto?.nombre,
+    detalle: (f) => f.almacen?.nombre,
+    eliminar: (f) => this.apiSeleccion.delete(f.idInventario),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<InventarioInicialResponse>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'almacen', label: 'Almacén', width: 200, filter: { type: 'text' }, align: 'left' },
     { id: 'producto', label: 'Producto', width: 260, filter: { type: 'text' }, align: 'left' },
@@ -251,43 +258,38 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     this.importFile?.export(filas);
   }
 
-  /** Catálogos que usa el importador para resolver (o crear) almacén, producto, unidad y proveedor. */
+  /** Catálogos que usa el importador para resolver almacén, producto, unidad y proveedor (deben existir). */
   private cargarCatalogosImportacion(): void {
     this.almacenApiService.getAll().subscribe((data) => {
       this.asignarCatalogo(
         'idAlmacen',
         data.map((item) => ({ label: item.nombre, value: item.id })),
-        { create: (dto: AlmacenCreateDto) => this.almacenApiService.create(dto) },
       );
     });
     this.productoApiService.getAll().subscribe((data) => {
       this.asignarCatalogo(
         'idProducto',
         data.map((item) => ({ label: item.nombre, value: item.idProducto })),
-        { create: (dto: ProductoCreateDto) => this.productoApiService.create(dto) },
       );
     });
     this.unidadMedidaApiService.getAll().subscribe((data) => {
       this.asignarCatalogo(
         'unidadDeMedida',
         data.map((item) => ({ label: item.nombre, value: item.idUnidadDeMedida })),
-        { create: (dto: UnidadMedidaDTO) => this.unidadMedidaApiService.create(dto) },
       );
     });
     this.proveedorApiService.getAll().subscribe((data) => {
       this.asignarCatalogo(
         'idProveedor',
         data.map((item) => ({ label: item.nombreComercial, value: item.idProveedor })),
-        { create: (dto: ProveedorCreateDto) => this.proveedorApiService.create(dto) },
       );
     });
   }
 
-  private asignarCatalogo(nameProperty: string, catalogValues: { label: string; value: unknown }[], service: unknown): void {
+  private asignarCatalogo(nameProperty: string, catalogValues: { label: string; value: unknown }[]): void {
     const propiedad: any = this.configurationImport.properties.find((p) => p.nameProperty === nameProperty);
     if (propiedad) {
       propiedad.catalogValues = catalogValues;
-      propiedad.service = service;
     }
   }
 }

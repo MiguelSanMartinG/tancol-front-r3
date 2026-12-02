@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { CommonModule } from '@angular/common';
 import { TagModule } from 'primeng/tag';
 import { Component, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
@@ -24,7 +25,7 @@ const ESTATUS = [
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     TagModule,
     CommonModule,
     BotonRegresarComponent,
@@ -48,7 +49,19 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     this.page.table = table;
   }
 
+  private readonly apiSeleccion = inject(VehiculosApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<VehiculosResponse>({
+    clave: (f) => f.id,
+    etiqueta: (f) => f.nombre,
+    detalle: (f) => f.placas,
+    eliminar: (f) => this.apiSeleccion.delete(f.id),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<VehiculosResponse>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 200, filter: { type: 'text' }, align: 'left' },
     { id: 'placas', label: 'Placas', field: 'placas', width: 140, filter: { type: 'text' }, align: 'left' },

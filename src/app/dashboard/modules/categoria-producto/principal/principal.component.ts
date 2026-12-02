@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { CommonModule } from '@angular/common';
 import { Component, effect, inject, OnDestroy, OnInit, signal, untracked, ViewChild } from '@angular/core';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -33,7 +34,7 @@ interface CategoriaFila extends CategoriaProductoResponseDto {
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     CommonModule,
     BotonRegresarComponent,
     HeaderComponent,
@@ -63,7 +64,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   // Sin ordenamiento por columna: el orden de las filas es el del árbol (padre seguido de sus hijas).
+  private readonly apiSeleccion = inject(CategoriaProductoApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<CategoriaFila>({
+    clave: (f) => f.idCategoria,
+    etiqueta: (f) => f.nombre,
+    eliminar: (f) => this.apiSeleccion.delete(f.idCategoria),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<CategoriaFila>[] = [
+    COLUMNA_SELECCION,
     { id: 'expand', label: '', width: 56, minWidth: 48, sortable: false, tooltip: false, resizable: false, align: 'left' },
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 260, sortable: false, filter: { type: 'text' }, align: 'left' },

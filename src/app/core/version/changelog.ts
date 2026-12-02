@@ -14,6 +14,27 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.8.0',
+    fecha: '2026-12-02',
+    cambios: [
+      'Catálogos: casilla en la primera columna para marcar varios registros (o todos, desde el encabezado) y eliminarlos juntos con el botón «Eliminar».',
+      'Al marcar se abre un panel a la derecha con la lista de los marcados, donde puedes quitar los que no quieras; el botón final tiene 4 segundos para cancelar. Los que no se puedan eliminar se quedan en la lista con el motivo.',
+      'Empleados: la selección múltiple desactiva a los empleados, igual que el botón individual.',
+      'Tipos de impuesto: el botón Eliminar ya funciona.',
+      'Importar (Clientes, Proveedores, Insumos, Almacenes, Inventario inicial, Sistemas de almacenamiento, Tipos de cliente y Tipos de proveedor): botón «Descargar plantilla» con los campos obligatorios marcados, listas desplegables con los valores registrados (rutas, tipos, unidades, almacenes…) y notas de cómo llenar cada columna. Al subirla, las columnas se relacionan solas, y si es la plantilla de otro catálogo te avisa.',
+      'Importar: si un dato de otro catálogo (tipo de cliente, tipo de proveedor, categoría, unidad de medida, almacén, insumo o proveedor) no está registrado, esa fila no se importa y se indica que lo escribas tal cual está registrado. Ya no se crean registros nuevos desde el archivo, así una mala escritura no genera duplicados.',
+    ],
+  },
+  {
+    version: '1.7.1',
+    fecha: '2026-12-02',
+    cambios: [
+      'Empleados: al editar se conserva la fecha de nacimiento guardada (antes se ponía la de hoy) y «Ver detalle» la muestra.',
+      '«Ver detalle» muestra más datos: empleados de cada departamento y tipo de empleado, productos de cada categoría Tancol, medidor padre, permisos y fechas de los roles, fechas y estado de los módulos, y departamentos con acceso a cada insumo.',
+      'Liquidaciones: el totalizador muestra los ayudantes de todas las liquidaciones del rango al instante (antes solo de las primeras 150 y tardaba en cargar).',
+    ],
+  },
+  {
     version: '1.7.0',
     fecha: '2026-12-01',
     cambios: [

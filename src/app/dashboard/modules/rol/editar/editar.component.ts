@@ -1,6 +1,5 @@
 import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
-import { RolResponseDto } from '../services/dtos/rol.response.dto';
-import { ProfileApiService, ProfileResponse } from '../services/profile.api.service';
+import { PermisoRolDto, RolResponseDto } from '../services/dtos/rol.response.dto';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, inject, computed, signal } from '@angular/core';
@@ -34,18 +33,15 @@ export class EditarRolComponent {
 
   /** Respuesta completa para la tarjeta de «Ver detalle». */
   readonly detalle = signal<RolResponseDto | null>(null);
-  private readonly profileApiService = inject(ProfileApiService);
-  /** Permisos del rol (solo se consultan en «Ver detalle»). */
-  private readonly perfiles = signal<ProfileResponse[] | null>(null);
   readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
     const r = this.detalle();
     if (!r) return [];
-    const perfiles = this.perfiles() ?? [];
-    const acciones = (p: ProfileResponse) =>
-      [p.canRead && 'ver', p.canWrite && 'crear', p.canUpdate && 'editar', p.canDelete && 'eliminar'].filter(Boolean).join(', ');
-    const permisos = perfiles
-      .filter((p) => p.canRead || p.canWrite || p.canUpdate || p.canDelete)
-      .map((p) => `${p.module?.name ?? 'Módulo'} (${acciones(p)})`)
+    // Buzón 17.5: GET rol/:id trae los permisos; ya no se consulta Profile?idRole=.
+    const acciones = (p: PermisoRolDto) =>
+      [p.ver && 'ver', p.crear && 'crear', p.editar && 'editar', p.eliminar && 'eliminar'].filter(Boolean).join(', ');
+    const permisos = (r.permisos ?? [])
+      .filter((p) => p.ver || p.crear || p.editar || p.eliminar)
+      .map((p) => `${p.modulo || 'Módulo'} (${acciones(p)})`)
       .sort((a, b) => a.localeCompare(b, 'es'));
     return [
       {
@@ -56,7 +52,7 @@ export class EditarRolComponent {
       {
         titulo: 'Permisos',
         icono: 'fa-solid fa-key',
-        campos: [{ etiqueta: 'Módulos con acceso', lista: this.perfiles() ? permisos : null, valor: this.perfiles() ? null : 'Cargando…' }],
+        campos: [{ etiqueta: 'Módulos con acceso', lista: permisos }],
       },
     ];
   });
@@ -83,9 +79,6 @@ export class EditarRolComponent {
   cargarDatos(id: string) {
     this.rolApiService.getOne(id).subscribe((resp) => {
       this.detalle.set(resp);
-      if (this.soloLectura && resp.id != null) {
-        this.profileApiService.getByRole(Number(resp.id)).subscribe((perfiles) => this.perfiles.set(perfiles ?? []));
-      }
       this.formulario.patchValue({
         roleName: resp.name,
         id: resp.id,

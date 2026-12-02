@@ -1,3 +1,5 @@
+import { cargarTodasLasPaginas } from '@shared/ui/native-table';
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
@@ -28,6 +30,7 @@ import {
   PageFetchController,
   placeNativeChunk,
   TcNativeTableCellDirective,
+  TcNativeTableHeaderDirective,
   TcNativeTableEmptyDirective,
   totalAfterChunk,
   VisibleRangeChange,
@@ -37,7 +40,7 @@ import {
 @Component({
   selector: 'app-principal',
   templateUrl: './principal.component.html',
-  imports: [MasAccionesComponent, 
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, MasAccionesComponent, 
     CommonModule,
     BotonRegresarComponent,
     HeaderComponent,
@@ -47,6 +50,7 @@ import {
     DatetimePipe,
     NativeTableComponent,
     TcNativeTableCellDirective,
+    TcNativeTableHeaderDirective,
     TcNativeTableEmptyDirective,
   ],
   styleUrl: './principal.component.scss',
@@ -76,7 +80,22 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   readonly tipoOptions = signal<{ value: string; label: string }[]>([]);
   searchDraft = '';
 
+  private readonly apiSeleccion = inject(ClienteApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<ClienteResponse>({
+    clave: (f) => f.id,
+    etiqueta: (f) => f.nombreComercial,
+    detalle: (f) => f.noCliente != null ? 'No. ' + f.noCliente : '',
+    eliminar: (f) => this.apiSeleccion.delete(f.id),
+    cargarTodos: () => {
+      const consulta = { search: this.searchDraft.trim(), filters: this.filters(), sort: this.sort() };
+      return cargarTodasLasPaginas((page, pageSize) => this.clienteService.getPage({ ...consulta, page, pageSize }));
+    },
+    total: () => this.total(),
+  });
+
   readonly columns = computed<NativeColumn<ClienteResponse>[]>(() => [
+    COLUMNA_SELECCION,
     { id: 'noCliente', label: 'Número de cliente', field: 'noCliente', width: 110, minWidth: 88, filter: { type: 'text' }, align: 'left' },
     { id: 'nombreComercial', label: 'Nombre comercial', field: 'nombreComercial', width: 220, filter: { type: 'text' }, align: 'left' },
     { id: 'razonSocial', label: 'Razón social', width: 220, sortKey: 'razonSocial', filter: { type: 'text' }, align: 'left' },
@@ -104,6 +123,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   globalFields: string[] = [];
 configurationImport = {
   service:null,
+  // Botón «Descargar plantilla» en el paso 1 de Importar.
+  plantilla: { titulo: 'Clientes' },
   // Importación por lotes: miles de clientes sin una llamada por fila.
   lote: {
     llave: 'nombreComercial',
@@ -151,13 +172,11 @@ configurationImport = {
       id: true,
       unique: false,
       serviceName: 'tipoClienteApiService',
+      catalogo: 'Tipos de cliente',
       query: '?nombre=',
       required: true,
       type: 'catalog',
-        createField: 'nombre', // 👈 importante
   catalogValues: [],
-  service:null,
-    getId: (result: TipoClienteResponse) => result.idTiposClientes // 👈 aquí defines cómo extraer el id
 
     },
     {
@@ -182,6 +201,7 @@ configurationImport = {
       nameProperty: 'diasDeCredito',
       label: 'Días de crédito',
       aliases: ['Dias credito', 'Crédito (días)'],
+      ayuda: 'Obligatorio cuando el tipo de pago es CREDITO (mínimo 1).',
       column: '',
       required: false,
       id: false,
@@ -237,6 +257,7 @@ configurationImport = {
       nameProperty: 'codigoPostal',
       label: 'Código postal',
       aliases: ['CP', 'C.P.'],
+      ayuda: '5 dígitos.',
       column: '',
       required: false,
       id: false,
@@ -326,8 +347,8 @@ configurationImport = {
       required: false,
       id: false,
       serviceName: 'rutas',
+      catalogo: 'Rutas',
       type: 'catalog',
-      // Sin service/createField: una ruta que no existe es error (no se crea desde el importador).
       catalogValues: [] as { label: string; value: string }[],
     },
     {
@@ -391,7 +412,6 @@ catalogoClienteService:any
   const propiedadTipoCliente:any = this.configurationImport.properties.find(p => p.nameProperty === 'idTipoDeCliente');
   if (propiedadTipoCliente) {
     propiedadTipoCliente.catalogValues = catalogTipoCliente;
-    propiedadTipoCliente.service = this.catalogoClienteService;
     console.log('this.configurationImport',this.configurationImport);
   }
 });

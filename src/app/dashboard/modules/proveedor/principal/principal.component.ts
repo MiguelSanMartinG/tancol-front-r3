@@ -1,3 +1,5 @@
+import { cargarTodasLasPaginas } from '@shared/ui/native-table';
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import {
   Component,
   computed,
@@ -32,6 +34,7 @@ import {
   PageFetchController,
   placeNativeChunk,
   TcNativeTableCellDirective,
+  TcNativeTableHeaderDirective,
   TcNativeTableEmptyDirective,
   totalAfterChunk,
   VisibleRangeChange,
@@ -39,7 +42,7 @@ import {
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -51,6 +54,7 @@ import {
     CommonModule,
     NativeTableComponent,
     TcNativeTableCellDirective,
+    TcNativeTableHeaderDirective,
     TcNativeTableEmptyDirective,
   ],
   templateUrl: './principal.component.html',
@@ -83,7 +87,21 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { value: 'MORAL', label: 'Moral' },
     { value: 'SIN_OBLIGACIONES', label: 'Sin obligaciones' },
   ];
+  private readonly apiSeleccion = inject(ProveedorApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<ProveedorResponseDto>({
+    clave: (f) => f.idProveedor,
+    etiqueta: (f) => f.nombreComercial,
+    eliminar: (f) => this.apiSeleccion.delete(f.idProveedor),
+    cargarTodos: () => {
+      const consulta = { search: this.searchDraft.trim(), filters: this.filters(), sort: this.sort() };
+      return cargarTodasLasPaginas((page, pageSize) => this.proveedorApiService.getPage({ ...consulta, page, pageSize }));
+    },
+    total: () => this.total(),
+  });
+
   readonly columns = computed<NativeColumn<ProveedorResponseDto>[]>(() => [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, pinnable: true, tooltip: false, align: 'left' },
     { id: 'nombreComercial', label: 'Nombre comercial', field: 'nombreComercial', width: 200, filter: { type: 'text' }, align: 'left' },
     { id: 'razonSocial', label: 'Razón social', width: 200, filter: { type: 'text' }, align: 'left' },
@@ -108,6 +126,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { id: 'acciones', label: 'Acciones', width: 164, sortable: false, filter: undefined, tooltip: false, align: 'center' },
   ]);
 configurationImport = {
+    // Botón «Descargar plantilla» en el paso 1 de Importar.
+    plantilla: { titulo: 'Proveedores' },
   service:null,
   // Importación por lotes: sin una llamada por fila. La constancia fiscal no se importa.
   lote: {
@@ -131,6 +151,7 @@ configurationImport = {
       // El servicio lo manda como idsTipoProveedor: [id].
       nameProperty: 'idTipoProveedor',
       label: 'Tipo de proveedor',
+      catalogo: 'Tipos de proveedor',
       aliases: ['Tipo Proveedor', 'Tipo', 'Categoría'],
       column: '',
       id: true,
@@ -139,10 +160,7 @@ configurationImport = {
       query: '?nombre=',
       required: true,
       type: 'catalog',
-      createField: 'nombre',
       catalogValues: [],
-      service:null,
-      getId: (result: TipoProveedorResponseDto) => result.id
     },
     {
       nameProperty: 'condicionPago',
@@ -340,7 +358,6 @@ catalogoProveedorService:any
   const propiedadTipoProveedor:any = this.configurationImport.properties.find(p => p.nameProperty === 'idTipoProveedor');
   if (propiedadTipoProveedor) {
     propiedadTipoProveedor.catalogValues = catalogoTipoProveedor;
-    propiedadTipoProveedor.service = this.catalogoProveedorService;
     console.log('this.configurationImport',this.configurationImport);
   }
 

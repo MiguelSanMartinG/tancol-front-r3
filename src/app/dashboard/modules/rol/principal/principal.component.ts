@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { MenuItem } from 'primeng/api';
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
@@ -21,7 +22,7 @@ import { RolApiService } from '../services/rol.api.service';
   selector: 'app-rol-principal',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [MasAccionesComponent, 
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, MasAccionesComponent, 
     RouterOutlet,BotonRegresarComponent, HeaderComponent, AppPrimengModule, EliminarRolComponent, ...NATIVE_TABLE_IMPORTS],
 })
 export class PrincipalRolComponent implements OnInit, OnDestroy {
@@ -41,7 +42,18 @@ export class PrincipalRolComponent implements OnInit, OnDestroy {
     this.page.table = table;
   }
 
+  private readonly apiSeleccion = inject(RolApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<RolResponseDto>({
+    clave: (f) => f.id,
+    etiqueta: (f) => f.name,
+    eliminar: (f) => this.apiSeleccion.delete(String(f.id)),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<RolResponseDto>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'name', label: 'Nombre', field: 'name', width: 320, filter: { type: 'text' }, align: 'left' },
     { id: 'acciones', label: 'Acciones', width: 204, minWidth: 194, sortable: false, tooltip: false, align: 'center' },

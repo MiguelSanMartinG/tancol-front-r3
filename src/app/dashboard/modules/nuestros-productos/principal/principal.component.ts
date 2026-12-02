@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { MenuItem } from 'primeng/api';
 import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
@@ -27,7 +28,7 @@ const ESTADO = [
 
 @Component({
   selector: 'app-principal',
-  imports: [MasAccionesComponent, MiniaturaComponent, 
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, MasAccionesComponent, MiniaturaComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -61,7 +62,19 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     this.page.table = table;
   }
 
+  private readonly apiSeleccion = inject(NuestrosProductosService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<NuestrosProductosResponse>({
+    clave: (f) => f.idProductoComercial,
+    etiqueta: (f) => f.nombre,
+    detalle: (f) => f.alias,
+    eliminar: (f) => this.apiSeleccion.delete(f.idProductoComercial),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<NuestrosProductosResponse>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'sku', label: 'SKU', field: 'sku', width: 140, filter: { type: 'text' }, align: 'left' },

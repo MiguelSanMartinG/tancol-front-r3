@@ -44,3 +44,8 @@ Archivo: `src/app/dashboard/modules/liquidacion/principal/principal.component.ts
 **Hecho** y publicado en `productivo`. Cada renglón de `GET liquidacion/page` trae `ayudantes[]` (sin repetir, `[]` si no
 hubo), cargados con una sola consulta por página. Los nombres del chofer y de los ayudantes salen recortados. Falta el
 ajuste del front para dejar de pedir el detalle de cada liquidación.
+
+## Estado en el front (2026-12-02, versión 1.7.1)
+
+**Hecho.** El totalizador y su PDF toman `ayudantes[]` de cada renglón de la lista. Ya no se pide el detalle de cada
+liquidación ni existe el límite de 150.

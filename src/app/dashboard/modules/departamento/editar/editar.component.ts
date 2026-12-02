@@ -1,4 +1,4 @@
-import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { TarjetaDetalleComponent, SeccionDetalle, nombresEmpleados } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
 import { DepartamentoResponseDto } from '../services/dtos/departamento.response.dto';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
@@ -44,7 +44,6 @@ export class EditarComponent {
     const r = this.detalle();
     if (!r) return [];
     const almacen = r.almacenNombre || this.todos().find((a) => a.id === r.idAlmacen)?.nombre || null;
-    const empleados = Array.isArray(r.empleados) ? r.empleados.length : null;
     return [
       {
         titulo: 'Datos del departamento',
@@ -60,8 +59,12 @@ export class EditarComponent {
         icono: 'fa-solid fa-warehouse',
         campos: [
           { etiqueta: 'Almacén asignado', valor: almacen ?? (r.idAlmacen ? null : 'Sin almacén') },
-          { etiqueta: 'Empleados', valor: empleados != null ? empleados.toLocaleString('es-MX') : null },
         ],
+      },
+      {
+        titulo: 'Empleados del departamento',
+        icono: 'fa-solid fa-users',
+        campos: [{ etiqueta: 'Empleados', lista: nombresEmpleados(r.empleados), completo: true }],
       },
     ];
   });
