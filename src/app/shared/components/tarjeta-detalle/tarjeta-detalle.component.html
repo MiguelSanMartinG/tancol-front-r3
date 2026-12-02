@@ -1,0 +1,48 @@
+<article class="td" [class.td--cargando]="cargando()" [attr.aria-busy]="cargando()">
+  <header class="td__cabecera">
+    <span class="td__icono" aria-hidden="true"><i [class]="icono()"></i></span>
+    <div class="td__nombre">
+      <h3>{{ titulo() || '—' }}</h3>
+      @if (subtitulo()) { <p>{{ subtitulo() }}</p> }
+    </div>
+    @if (activo() !== null && activo() !== undefined) {
+      <span class="td__estado" [class.td__estado--inactivo]="!activo()">
+        <i class="fa-solid" [class.fa-circle-check]="activo()" [class.fa-circle-pause]="!activo()" aria-hidden="true"></i>
+        {{ activo() ? 'Activo' : 'Inactivo' }}
+      </span>
+    }
+  </header>
+
+  @for (seccion of secciones(); track seccion.titulo) {
+    <section class="td__seccion">
+      <h4>@if (seccion.icono) { <i [class]="seccion.icono" aria-hidden="true"></i> }{{ seccion.titulo }}</h4>
+      <dl class="td__campos">
+        @for (campo of seccion.campos; track campo.etiqueta) {
+          <div class="td__campo" [class.td__campo--completo]="campo.completo || campo.lista">
+            <dt>{{ campo.etiqueta }}@if (campo.lista) { <span class="td__conteo">{{ campo.lista.length }}</span> }</dt>
+            <dd>
+              @if (campo.lista) {
+                @if (campo.lista.length) {
+                  <ul class="td__chips">
+                    @for (item of campo.lista; track $index) { <li>{{ item }}</li> }
+                  </ul>
+                } @else { <span class="td__vacio">Sin asignar</span> }
+              } @else if (vacio(campo.valor)) {
+                <span class="td__vacio">—</span>
+              } @else {
+                {{ campo.valor }}
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+
+  @if (creadoTexto() || actualizadoTexto()) {
+    <footer class="td__pie">
+      @if (creadoTexto()) { <span><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i> Creado {{ creadoTexto() }}</span> }
+      @if (actualizadoTexto()) { <span><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i> Actualizado {{ actualizadoTexto() }}</span> }
+    </footer>
+  }
+</article>

@@ -3,13 +3,25 @@
   [formulario]="formulario"
   icono="fa-solid fa-truck-field"
   titulo="Editar proveedor"
-  subtitulo="Actualiza los datos del proveedor."
+  [subtitulo]="soloLectura ? 'Todos los datos del proveedor.' : 'Actualiza los datos del proveedor.'"
   [cancelarRuta]="['../../']"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"
   (guardar)="validarRegistros()"
 >
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-truck-field"
+      [titulo]="detalle()?.nombreComercial"
+      [subtitulo]="detalle()?.infoFiscal?.razonSocial || ''"
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
   <form [formGroup]="formulario">
     <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))" [scrollable]="true" class="tc-form-tabs">
       <p-tablist>
@@ -355,4 +367,5 @@
       </p-tabpanels>
     </p-tabs>
   </form>
+  }
 </app-form-pantalla>

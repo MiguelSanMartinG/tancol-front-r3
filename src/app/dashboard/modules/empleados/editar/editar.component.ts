@@ -1,6 +1,11 @@
 import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { TarjetaDetalleComponent, SeccionDetalle, CampoDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { telefonoLegible } from '@shared/directive/telefono.directive';
+import { EmpleadoResponseDto, getEmpleadoNombreCompleto } from '../services/dtos/empleado.response';
+import { etiquetaTipoContratacion, requiereVigencia } from '../services/dtos/empleado.create.dto';
+import { DOCUMENTOS, ESTADOS_CIVILES, NACIONALIDADES, NIVELES_ESTUDIOS, SEXOS } from '../form/datos-rh';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { alreadyTaken } from '@core/common/already-taken.validator';
@@ -37,8 +42,13 @@ import { forkJoin, map, of } from 'rxjs';
       NgTemplateOutlet,
       HeaderComponent,
       AppSharedModule,
-      FormComponent
+      FormComponent,
+      TarjetaDetalleComponent
     ],
+  styles: [`
+    .detalle-foto { display: block; width: 100%; max-height: 320px; margin: 0; object-fit: contain; border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 12px; background: var(--tcb-f8fafc, #f8fafc); }
+    .detalle-foto--vacia { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 160px; border-style: dashed; color: var(--tct-94a3b8, #94a3b8); }
+  `],
   // styles: [':host{display:contents}'], // Makes component host as if it was not there, can offer less css headaches. Use @HostBinding class approach for easier overrides.
   // host: { class: 'contents' },
 })
@@ -77,6 +87,114 @@ export class EditarComponent {
     }
   );
     messageService = inject(MessageService);
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<EmpleadoResponseDto | null>(null);
+  readonly nombreCompleto = computed(() => getEmpleadoNombreCompleto(this.detalle()));
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const etiqueta = (lista: { value: string; label: string }[], valor?: string | null) =>
+      valor ? lista.find((o) => o.value === valor)?.label ?? valor : null;
+    const d = r.domicilio ?? {};
+    const contactos = r.contactosEmergencia ?? [];
+    const documentos = r.documentos ?? [];
+    const cargados = DOCUMENTOS.map((config) => ({ config, doc: documentos.find((x) => x.tipo === config.tipo && x.archivo) }));
+
+    const camposDocumentos: CampoDetalle[] = cargados
+      .filter((x) => !!x.doc)
+      .map(({ config, doc }) => {
+        const partes = [
+          doc!.mes ? `Mes ${mesTexto(doc!.mes)}` : '',
+          doc!.fecha ? `${config.etiquetaFecha ?? 'Emisión'} ${fechaSolo(doc!.fecha)}` : '',
+          doc!.fechaVigencia ? `Vigencia ${vigenciaTexto(doc!.fechaVigencia)}` : 'Sin vigencia',
+          doc!.nivelEstudios ? etiqueta(NIVELES_ESTUDIOS, doc!.nivelEstudios) ?? '' : '',
+          doc!.banco ?? '',
+          doc!.clabe ? `CLABE ${doc!.clabe}` : '',
+        ].filter(Boolean);
+        return { etiqueta: config.label, valor: partes.join(' · '), completo: true };
+      });
+    camposDocumentos.push({ etiqueta: 'Sin cargar', lista: cargados.filter((x) => !x.doc).map((x) => x.config.label) });
+
+    return [
+      {
+        titulo: 'Datos generales',
+        icono: 'fa-solid fa-user',
+        campos: [
+          { etiqueta: 'Nombre(s)', valor: r.nombre },
+          { etiqueta: 'Primer apellido', valor: r.apellidoPaterno },
+          { etiqueta: 'Segundo apellido', valor: r.apellidoMaterno },
+          { etiqueta: 'Nacionalidad', valor: etiqueta(NACIONALIDADES, r.nacionalidad) },
+          { etiqueta: 'Sexo', valor: etiqueta(SEXOS, r.sexo) },
+          { etiqueta: 'Estado civil', valor: etiqueta(ESTADOS_CIVILES, r.estadoCivil) },
+          { etiqueta: 'Tipo de sangre', valor: r.tipoSangre },
+        ],
+      },
+      {
+        titulo: 'Contacto',
+        icono: 'fa-solid fa-address-book',
+        campos: [
+          { etiqueta: 'Correo', valor: r.email },
+          { etiqueta: 'Teléfono', valor: telefonoLegible(r.telefono) },
+        ],
+      },
+      {
+        titulo: 'Datos laborales',
+        icono: 'fa-solid fa-briefcase',
+        campos: [
+          { etiqueta: 'Tipo de empleado', valor: r.tipoEmpleado?.nombre },
+          { etiqueta: 'Departamento', valor: r.departamento?.nombre },
+          { etiqueta: 'Tipo de contratación', valor: etiquetaTipoContratacion(r.tipoContratacion) || null },
+          { etiqueta: 'Vigencia del contrato', valor: requiereVigencia(r.tipoContratacion) ? vigenciaTexto(r.fechaVigencia) : null },
+          { etiqueta: 'Fecha de ingreso', valor: fechaSolo(r.fechaIngreso) },
+          { etiqueta: 'Fecha de egreso', valor: fechaSolo(r.fechaEgreso) },
+          { etiqueta: 'NSS', valor: r.nss },
+          { etiqueta: 'RFC', valor: r.rfc },
+          { etiqueta: 'CURP', valor: r.curp },
+          { etiqueta: 'Observaciones', valor: r.observaciones, completo: true },
+        ],
+      },
+      {
+        titulo: 'Acceso al sistema',
+        icono: 'fa-solid fa-lock',
+        campos: [{ etiqueta: 'Rol', valor: r.role?.name ?? 'Sin acceso al sistema' }],
+      },
+      {
+        titulo: 'Domicilio',
+        icono: 'fa-solid fa-house',
+        campos: [
+          { etiqueta: 'Código postal', valor: d.codigoPostal },
+          { etiqueta: 'Tipo de vialidad', valor: d.tipoVialidad },
+          { etiqueta: 'Nombre de vialidad', valor: d.nombreVialidad },
+          { etiqueta: 'Número exterior', valor: d.numeroExterior },
+          { etiqueta: 'Número interior', valor: d.numeroInterior },
+          { etiqueta: 'Colonia', valor: d.colonia },
+          { etiqueta: 'Localidad', valor: d.localidad },
+          { etiqueta: 'Municipio o demarcación', valor: d.municipio },
+          { etiqueta: 'Entidad federativa', valor: d.entidadFederativa },
+          { etiqueta: 'Entre calle 1', valor: d.calle1 },
+          { etiqueta: 'Entre calle 2', valor: d.calle2 },
+        ],
+      },
+      {
+        titulo: 'Contactos de emergencia',
+        icono: 'fa-solid fa-phone',
+        campos: contactos.length
+          ? contactos.map((c, i) => ({
+              etiqueta: `Contacto ${i + 1}`,
+              valor: [
+                c.nombre,
+                c.parentesco ? `(${c.parentesco})` : '',
+                c.telefono ? telefonoLegible(c.telefono) : '',
+                c.correo ?? '',
+              ].filter(Boolean).join(' · '),
+              completo: true,
+            }))
+          : [{ etiqueta: 'Contactos', valor: 'Sin contactos registrados', completo: true }],
+      },
+      { titulo: 'Documentos', icono: 'fa-solid fa-folder-open', campos: camposDocumentos },
+    ];
+  });
     
     constructor(){
       this.route.paramMap.subscribe(params => {
@@ -94,6 +212,7 @@ export class EditarComponent {
     cargarDatos(id:string){
       this.empleadoApiService.getOne(id).subscribe((resp)=>{
         console.log(resp);
+        this.detalle.set(resp);
 
         const datosRh = datosRhDesdeResponse(resp);
         // patchValue no agrega elementos a un FormArray: primero se crean los grupos de contactos.
@@ -228,4 +347,32 @@ this.messageService.add({
     if (!password && !confirmPassword) return null;
     return password === confirmPassword ? null : { passwordMismatch: true };
       }
+}
+
+function aFecha(valor?: string | null): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor ?? '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+
+/** 'yyyy-MM-dd' -> «12 nov 2026». */
+function fechaSolo(valor?: string | null): string | null {
+  return aFecha(valor)?.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) ?? null;
+}
+
+/** 'yyyy-MM' -> «noviembre 2026». */
+function mesTexto(valor: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(valor);
+  return m ? new Date(+m[1], +m[2] - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }) : valor;
+}
+
+/** Fecha de vigencia marcando si ya venció o vence en 30 días o menos. */
+function vigenciaTexto(valor?: string | null): string | null {
+  const fecha = aFecha(valor);
+  if (!fecha) return null;
+  const hoy = new Date();
+  const dias = Math.round((fecha.getTime() - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime()) / 86_400_000);
+  const texto = fechaSolo(valor)!;
+  if (dias < 0) return `${texto} (VENCIDO)`;
+  if (dias <= 30) return `${texto} (por vencer)`;
+  return texto;
 }

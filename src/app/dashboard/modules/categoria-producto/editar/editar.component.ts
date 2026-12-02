@@ -10,6 +10,7 @@ import { StatusBinaryReadOnlyComponent } from '../../../../shared/components/sta
 import { CategoriaProductoResponseDto } from '../services/dtos/categoria-producto.response.dto';
 import { CategoriaProductoApiService } from '../services/categoria-producto.api.service';
 import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
 
 @Component({
   selector: 'app-editar',
@@ -19,6 +20,7 @@ import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
     MessageErrorComponent,
     NgTemplateOutlet,
     StatusBinaryReadOnlyComponent,
+    TarjetaDetalleComponent,
   ],
   templateUrl: './editar.component.html',
   styleUrl: './editar.component.scss',
@@ -60,6 +62,39 @@ export class EditarComponent {
     return this.categoriaProductoApiService.listAll().filter((item) => item.enabled && item.idCategoria !== actual && !hijos.has(item.idCategoria));
   });
   messageService = inject(MessageService);
+  /** Datos de la tarjeta de «Ver detalle». */
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.itemDto();
+    if (!r) return [];
+    const todas = this.categoriaProductoApiService.listAll();
+    const padre =
+      r.nombreCategoriaPadre ||
+      (r.idCategoriaPadre ? todas.find((c) => c.idCategoria === r.idCategoriaPadre)?.nombre : null) ||
+      (r.idCategoriaPadre ? null : 'Categoría raíz');
+    const subcategorias = r.subcategorias?.length
+      ? r.subcategorias.map((c) => c.nombre)
+      : todas.filter((c) => c.idCategoriaPadre === r.idCategoria).map((c) => c.nombre);
+    const campos: SeccionDetalle['campos'] = [
+      { etiqueta: 'Nombre', valor: r.nombre },
+      { etiqueta: 'Categoría padre', valor: padre },
+    ];
+    const secciones: SeccionDetalle[] = [
+      { titulo: 'Datos de la categoría', icono: 'fa-solid fa-tags', campos },
+      {
+        titulo: 'Jerarquía',
+        icono: 'fa-solid fa-sitemap',
+        campos: [{ etiqueta: 'Subcategorías', lista: subcategorias }],
+      },
+    ];
+    if (r.productoList) {
+      secciones.push({
+        titulo: 'Insumos',
+        icono: 'fa-solid fa-boxes-stacked',
+        campos: [{ etiqueta: 'Insumos de la categoría', lista: r.productoList.map((p) => (p.sku ? `${p.nombre} (${p.sku})` : p.nombre)) }],
+      });
+    }
+    return secciones;
+  });
   constructor() {
     effect(() => {
       if (this.itemDto() !== null) {

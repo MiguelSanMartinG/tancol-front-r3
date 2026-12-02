@@ -1,3 +1,5 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { DepartamentoResponseDto } from '../services/dtos/departamento.response.dto';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -19,6 +21,7 @@ import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-
   selector: 'app-editar',
   templateUrl: './editar.component.html',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
@@ -34,6 +37,34 @@ import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-
 export class EditarComponent {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<DepartamentoResponseDto | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const almacen = r.almacenNombre || this.todos().find((a) => a.id === r.idAlmacen)?.nombre || null;
+    const empleados = Array.isArray(r.empleados) ? r.empleados.length : null;
+    return [
+      {
+        titulo: 'Datos del departamento',
+        icono: 'fa-solid fa-sitemap',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'Alias', valor: r.alias },
+          { etiqueta: 'Descripción', valor: r.descripcion, completo: true },
+        ],
+      },
+      {
+        titulo: 'Asignación',
+        icono: 'fa-solid fa-warehouse',
+        campos: [
+          { etiqueta: 'Almacén asignado', valor: almacen ?? (r.idAlmacen ? null : 'Sin almacén') },
+          { etiqueta: 'Empleados', valor: empleados != null ? empleados.toLocaleString('es-MX') : null },
+        ],
+      },
+    ];
+  });
     DepartamentoApiService = inject(DepartamentoApiService);
     fb = inject(FormBuilder);
     router = inject(Router);
@@ -69,6 +100,7 @@ export class EditarComponent {
 
     cargarDatos(id:string){
       this.DepartamentoApiService.getOne(id).subscribe((resp)=>{
+        this.detalle.set(resp);
         console.log(resp);
 
         this.idAsignado.set(resp.idAlmacen ?? null);

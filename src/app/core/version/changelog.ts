@@ -14,6 +14,30 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.7.0',
+    fecha: '2026-12-01',
+    cambios: [
+      'Liquidación: «Liquidar» muestra un resumen completo (personal con foto, venta por forma de pago, producto y concepto, y todas las partidas) y el botón se llena en 4 segundos para poder cancelar; al terminar aparece un mensaje animado de éxito.',
+      'Liquidación: avisos en vivo (folio repetido o no consecutivo, partidas incompletas, liquidación duplicada de la ruta y fecha) y barra de totales siempre visible.',
+      'Liquidación: aviso antes de salir con datos sin guardar (botón Atrás, gesto de regresar o menú).',
+      'Liquidación: cancelar una liquidación o una partida también usa el botón de 4 segundos.',
+      'Liquidación: foto del chofer y de los ayudantes (se agranda con un clic), precios con signo de peso y resumen de venta del chofer visible al elegir la ruta.',
+      'Liquidaciones: filtros de fecha con selector de rango y filtros contraídos (fechas, ruta y chofer; «Más filtros» para el resto). La tabla muestra la semana actual, de lunes a domingo.',
+      'Liquidaciones: totalizador de venta por ruta y por chofer (con sus ayudantes) debajo de la tabla, con PDF del rango consultado; solo suma finalizadas y puede incluir las canceladas con su motivo.',
+      'Nueva pantalla en prueba «Caja (propuesta)» para registrar liquidaciones como en un punto de venta: captura a la izquierda y carrito a la derecha, productos destacados, pantalla completa y apertura de pendientes y de la bitácora de ventas.',
+    ],
+  },
+  {
+    version: '1.6.0',
+    fecha: '2026-12-01',
+    cambios: [
+      '«Ver detalle» muestra una tarjeta con todos los datos del registro ordenados por secciones; las selecciones múltiples (ayudantes, tipos de proveedor, sistemas, permisos…) se ven completas.',
+      'Acciones de las tablas en el mismo orden en todos los catálogos: Editar, Ver detalle y Eliminar.',
+      'Cuando un catálogo tiene más acciones, quedan en el botón de tres puntos (⋮), con Eliminar al final.',
+      'Todas las tablas tienen el encabezado de los catálogos, con una línea divisoria entre columnas.',
+    ],
+  },
+  {
     version: '1.5.1',
     fecha: '2026-11-30',
     cambios: [

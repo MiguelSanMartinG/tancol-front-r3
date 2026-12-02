@@ -1,3 +1,4 @@
+import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import {
   Component,
@@ -26,7 +27,7 @@ import { CategoriaProductoCreateDto } from '../../categoria-producto/services/dt
 import { UnidadMedidaResponse } from '../../unidades-medida/service/unidad-medida.response';
 import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida.service';
 import { UnidadMedidaDTO } from '../../unidades-medida/service/unidad-medida.dto';
-import { MessageService } from 'primeng/api';
+import { MessageService, MenuItem } from 'primeng/api';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { DepartamentoApiService } from '../../departamento/services/departamento.api.service';
@@ -40,7 +41,7 @@ import {
 
 @Component({
   selector: 'app-principal',
-  imports: [MiniaturaComponent, 
+  imports: [MasAccionesComponent, MiniaturaComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -58,6 +59,13 @@ import {
   styleUrl: './principal.component.scss',
 })
 export class PrincipalComponent implements OnInit, OnDestroy {
+
+  /** Acciones del menú de tres puntos (Editar y Ver detalle quedan como botón). */
+  readonly accionesFila = (row: ProductoResponseDto): MenuItem[] => [
+      { label: 'Asignar departamentos', icon: 'fa-solid fa-users', command: () => this.abrirAsignacionDepartamentos(row), disabled: !row.enabled },
+      { separator: true },
+      { label: 'Eliminar', icon: 'fa-solid fa-trash', styleClass: ACCION_PELIGRO, command: () => this.displayDelete(row) },
+  ];
   update = false;
   productoApiService = inject(ProductoApiService);
   readonly page = new CatalogTableState<ProductoResponseDto>((query) => this.productoApiService.getPage(query));

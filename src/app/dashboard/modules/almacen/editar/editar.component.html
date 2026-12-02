@@ -12,7 +12,18 @@
   (save)="submit()"
   (closed)="handleHide()"
 >
-  @if (display) {
+  @if (display && soloLectura()) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-warehouse"
+      [titulo]="itemDto()?.nombre"
+      subtitulo="Almacén"
+      [activo]="itemDto()?.status"
+      [creado]="itemDto()?.createdAt"
+      [actualizado]="itemDto()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!itemDto()"
+    />
+  } @else if (display) {
   <form class="grid grid-cols-12 form-grid" [formGroup]="formulario" (ngSubmit)="submit()">
       <div class="col-span-12">
         <label class="block font-medium">Nombre<app-span-required/> </label>

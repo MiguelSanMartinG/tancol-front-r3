@@ -1,6 +1,9 @@
 import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { RutasResponse } from '../services/rutas.response';
+import { getEmpleadoNombreCompleto } from '../../empleados/services/dtos/empleado.response';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { alreadyTaken } from '@core/common/already-taken.validator';
@@ -21,7 +24,8 @@ import { RutasDTO, TipoRuta } from '../services/rutas-dto';
       ReactiveFormsModule, 
       HeaderComponent,
       AppSharedModule,
-      FormComponent
+      FormComponent,
+      TarjetaDetalleComponent
     ],
   // styles: [':host{display:contents}'], // Makes component host as if it was not there, can offer less css headaches. Use @HostBinding class approach for easier overrides.
   // host: { class: 'contents' },
@@ -46,6 +50,47 @@ export class EditarComponent {
     enabled:[false]
   });
     messageService = inject(MessageService);
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<RutasResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const vehiculo = r.vehiculosBase;
+    return [
+      {
+        titulo: 'Datos de la ruta',
+        icono: 'fa-solid fa-signs-post',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'Número', valor: r.numero },
+          { etiqueta: 'Tipo de ruta', valor: r.tipoRuta },
+          { etiqueta: 'Bloque de nota', valor: r.notaAsignada },
+        ],
+      },
+      {
+        titulo: 'Personal',
+        icono: 'fa-solid fa-users',
+        campos: [
+          { etiqueta: 'Chofer base', valor: getEmpleadoNombreCompleto(r.choferBase as any) },
+          { etiqueta: 'Ayudantes', lista: (r.empleadosAsignados ?? []).map((e) => getEmpleadoNombreCompleto(e as any)) },
+        ],
+      },
+      {
+        titulo: 'Vehículo y producto',
+        icono: 'fa-solid fa-truck',
+        campos: [
+          { etiqueta: 'Vehículo base', valor: vehiculo?.nombre },
+          { etiqueta: 'Placas', valor: vehiculo?.placas },
+          {
+            etiqueta: 'Capacidad del vehículo',
+            valor: vehiculo?.capacidadMaxima != null ? `${vehiculo.capacidadMaxima.toLocaleString('es-MX')} ${vehiculo.unidadMedida?.alias ?? ''}`.trim() : null,
+          },
+          { etiqueta: 'Producto base', valor: r.productoBase?.nombre },
+        ],
+      },
+    ];
+  });
     
     constructor(){
       this.route.paramMap.subscribe(params => {
@@ -62,7 +107,7 @@ export class EditarComponent {
 
     cargarDatos(id:string){
       this.rutaApiService.getOne(id).subscribe((resp)=>{
-        console.log(resp);
+        this.detalle.set(resp);
 
         this.formulario.patchValue({
           nombre:resp.nombre,

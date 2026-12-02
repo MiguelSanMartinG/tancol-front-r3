@@ -111,6 +111,7 @@
           />
         </div>
 
+  @if (mostrarResumenChofer) {
   <div class="col-span-12 md:col-span-12 grid grid-cols-12 ventas-scroll">
 
 
@@ -150,7 +151,8 @@
 
       <!-- Select chofer -->
       <td>
-        <div class="flex">
+        <div class="flex items-center gap-2">
+          <app-miniatura [idImagen]="fotoEmpleado(chofer.id)" [nombre]="nombreEmpleado(chofer.id)" [expandible]="true" />
           <p-select
             [options]="getChoferOptions(chofer)"
             [(ngModel)]="chofer.id"
@@ -229,6 +231,8 @@
 
               <!-- Select ayudante -->
               <td>
+                <div class="flex items-center gap-2">
+                <app-miniatura [idImagen]="fotoEmpleado(a.id)" [nombre]="nombreEmpleado(a.id)" [expandible]="true" />
                 <p-select
                   [options]="getAyudanteOptions(a)"
                   [(ngModel)]="a.id"
@@ -241,6 +245,7 @@
                   class="w-full"
                   [disabled]="resumenSoloLectura"
                 />
+                </div>
               </td>
 
               <!-- Cantidades por producto (ayudante) -->
@@ -270,6 +275,9 @@
 </p-table>
 
   </div>
+  } @else {
+    <p class="px-3 py-3 text-sm text-slate-500">Elige la ruta para ver el resumen de venta del chofer y sus ayudantes.</p>
+  }
 
   <!-- <div class="col-span-12 md:col-span-12">
         <h2 class="text-xl pb-5">Total Productos</h2>
@@ -300,6 +308,18 @@
         styleClass="w-full !py-2"
       />
     </div>
+
+@if (avisosCaptura.length) {
+  <div class="liq-avisos" role="status" aria-live="polite">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <div>
+      <b>Revisa antes de liquidar</b>
+      <ul>
+        @for (aviso of avisosCaptura; track aviso) { <li>{{ aviso }}</li> }
+      </ul>
+    </div>
+  </div>
+}
 
 <p-table
   [value]="listaPartidas"
@@ -415,6 +435,7 @@
       </td>
 
       <td class="!text-left">
+        <div class="liq-moneda"><span aria-hidden="true">$</span>
         <input
           *ngIf="checkDescuento(item)"
           type="number"
@@ -429,6 +450,7 @@
               item.hasError && (item.errores.descuento || item.descuento <= 0)
           }"
         />
+        </div>
         <span *ngIf="!checkDescuento(item)">N/A</span>
       </td>
 
@@ -537,6 +559,7 @@
       </td>
 
       <td class="!text-left">
+        <div class="liq-moneda"><span aria-hidden="true">$</span>
         <input
           type="number"
           pInputText
@@ -551,6 +574,7 @@
           tooltipPosition="top"
           noNegativos
         />
+        </div>
       </td>
 
       <td class="!text-left">
@@ -565,12 +589,13 @@
           [(ngModel)]="item.folio"
           (ngModelChange)="validarFoliosPorOrden()"
           [disabled]="readonly || isFolioDisabledPartida(item)"
-          [ngClass]="{ 'p-invalid border-red-500': item.hasError && item.errores?.folio }"
+          [ngClass]="{ 'p-invalid border-red-500': (item.hasError && item.errores?.folio) || esFolioRepetido(item) }"
           noNegativos
         />
-          <small *ngIf="item.errores?.folio" class="text-red-600 block mt-1">
-    {{ item.errores.folio }}
-  </small>
+          <small *ngIf="esFolioRepetido(item); else errorFolio" class="text-red-600 block mt-1">Folio repetido</small>
+          <ng-template #errorFolio>
+            <small *ngIf="item.errores?.folio" class="text-red-600 block mt-1">{{ item.errores.folio }}</small>
+          </ng-template>
       </td>
 
 
@@ -812,6 +837,19 @@
   </div>
 </div>
 
+@if (totalesBarra; as t) {
+  <div class="liq-barra" aria-label="Totales de la liquidación">
+    <div class="liq-barra__dato"><span>Partidas</span><b>{{ t.partidas }}</b></div>
+    @for (f of t.formas; track f.label) {
+      <div class="liq-barra__dato"><span>{{ f.label }}</span><b>{{ f.total | currency:'MXN':'symbol-narrow':'1.2-2' }}</b></div>
+    }
+    <div class="liq-barra__dato liq-barra__total"><span>Total general</span><b>{{ t.total | currency:'MXN':'symbol-narrow':'1.2-2' }}</b></div>
+    @if (t.descuentos) {
+      <div class="liq-barra__dato liq-barra__total"><span>Total a liquidar</span><b>{{ t.neto | currency:'MXN':'symbol-narrow':'1.2-2' }}</b></div>
+    }
+  </div>
+}
+
 <p-dialog
   [header]="partidaModal?.id ? (isPartidaModalReadonly() ? 'Consultar partida' : 'Editar partida') : 'Nueva partida'"
   [(visible)]="partidaModalVisible"
@@ -885,12 +923,12 @@
 
     <div>
       <label class="mb-1 block font-medium">Precio</label>
-      <input pInputText type="number" class="w-full" [(ngModel)]="partida.precio" [ngModelOptions]="{ standalone: true }" [disabled]="isPartidaModalReadonly()" (ngModelChange)="calcularImporte(partida)" noNegativos />
+      <div class="liq-moneda"><span aria-hidden="true">$</span><input pInputText type="number" class="w-full" [(ngModel)]="partida.precio" [ngModelOptions]="{ standalone: true }" [disabled]="isPartidaModalReadonly()" (ngModelChange)="calcularImporte(partida)" noNegativos /></div>
     </div>
 
     <div>
       <label class="mb-1 block font-medium">Descuento</label>
-      <input pInputText type="number" class="w-full" [value]="partida.descuento" disabled />
+      <div class="liq-moneda"><span aria-hidden="true">$</span><input pInputText type="number" class="w-full" [value]="partida.descuento" disabled /></div>
     </div>
 
     <div>

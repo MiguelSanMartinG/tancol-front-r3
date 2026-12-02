@@ -10,63 +10,76 @@
   saveLabel="Actualizar"
   (save)="validarRegistros()"
 >
-  <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
-    <div class="col-span-6">
-      <label class="block font-medium">Nombre</label>
-      <input
-        type="text"
-        pInputText
-        class="w-full"
-        placeholder="--"
-        formControlName="nombre"
-      />
-      <app-message-error
-        [control]="formulario.get('nombre')"
-      ></app-message-error>
-    </div>
-
-    <div class="col-span-6">
-      <label class="block font-medium">Alias</label>
-      <input
-        type="text"
-        pInputText
-        class="w-full"
-        placeholder="--"
-        formControlName="alias"
-      />
-      <app-message-error
-        [control]="formulario.get('alias')"
-      ></app-message-error>
-    </div>
-
-    <div class="col-span-12">
-      <label class="block font-medium">Descripción</label>
-      <input
-        type="text"
-        pInputText
-        class="w-full"
-        placeholder="--"
-        formControlName="desc"
-      />
-      <app-message-error
-        [control]="formulario.get('desc')"
-      ></app-message-error>
-    </div>
-
-    <div class="col-span-6">
-      <label class="block font-medium" for="depAlmacen">Almacén asignado</label>
-      <p-select inputId="depAlmacen" formControlName="idAlmacen" [options]="almacenes()" optionLabel="nombre" optionValue="id" placeholder="Sin almacén" [showClear]="true" [filter]="true" filterBy="nombre" filterPlaceholder="Buscar..." emptyFilterMessage="Sin resultados" appendTo="body" styleClass="w-full" />
-    </div>
-
-    <div class="col-span-6">
-      <label class="block font-medium">Estado</label>
-      <p-toggleswitch formControlName="status" />
-      <div>
-        <app-status-binary-read-only
-          [value]="formulario.get('status')!.value!"
-        ></app-status-binary-read-only>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-sitemap"
+      [titulo]="detalle()?.nombre"
+      subtitulo="Departamento de la empresa."
+      [activo]="detalle()?.status"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
+      <div class="col-span-6">
+        <label class="block font-medium">Nombre</label>
+        <input
+          type="text"
+          pInputText
+          class="w-full"
+          placeholder="--"
+          formControlName="nombre"
+        />
+        <app-message-error
+          [control]="formulario.get('nombre')"
+        ></app-message-error>
       </div>
-    </div>
 
-  </form>
+      <div class="col-span-6">
+        <label class="block font-medium">Alias</label>
+        <input
+          type="text"
+          pInputText
+          class="w-full"
+          placeholder="--"
+          formControlName="alias"
+        />
+        <app-message-error
+          [control]="formulario.get('alias')"
+        ></app-message-error>
+      </div>
+
+      <div class="col-span-12">
+        <label class="block font-medium">Descripción</label>
+        <input
+          type="text"
+          pInputText
+          class="w-full"
+          placeholder="--"
+          formControlName="desc"
+        />
+        <app-message-error
+          [control]="formulario.get('desc')"
+        ></app-message-error>
+      </div>
+
+      <div class="col-span-6">
+        <label class="block font-medium" for="depAlmacen">Almacén asignado</label>
+        <p-select inputId="depAlmacen" formControlName="idAlmacen" [options]="almacenes()" optionLabel="nombre" optionValue="id" placeholder="Sin almacén" [showClear]="true" [filter]="true" filterBy="nombre" filterPlaceholder="Buscar..." emptyFilterMessage="Sin resultados" appendTo="body" styleClass="w-full" />
+      </div>
+
+      <div class="col-span-6">
+        <label class="block font-medium">Estado</label>
+        <p-toggleswitch formControlName="status" />
+        <div>
+          <app-status-binary-read-only
+            [value]="formulario.get('status')!.value!"
+          ></app-status-binary-read-only>
+        </div>
+      </div>
+
+    </form>
+  }
 </app-form-dialog>

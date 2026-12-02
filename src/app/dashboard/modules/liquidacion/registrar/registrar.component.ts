@@ -1,5 +1,7 @@
+import { ConfirmarSalidaComponent, ConSalidaProtegida } from '../salida/salida';
+import { ConfirmarLiquidacionComponent, ResumenLiquidacion } from '../confirmar/confirmar-liquidacion.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject, viewChild, ViewChild } from '@angular/core';
+import { Component, inject, viewChild, ViewChild , HostListener } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -18,7 +20,7 @@ import { DialogConfirmComponent } from '@shared/components/dialog-confirm/dialog
 @Component({
   selector: 'app-registrar',
   standalone: true,
-  imports: [BotonCancelarComponent, 
+  imports: [ConfirmarSalidaComponent, ConfirmarLiquidacionComponent, BotonCancelarComponent, 
     CommonModule,
     AppPrimengModule,
     ReactiveFormsModule,
@@ -32,7 +34,7 @@ import { DialogConfirmComponent } from '@shared/components/dialog-confirm/dialog
   templateUrl: './registrar.component.html',
   styleUrl: './registrar.component.scss',
 })
-export class RegistrarComponent {
+export class RegistrarComponent implements ConSalidaProtegida {
   liquidacionApi = inject(LiquidacionApiService);
   fb = inject(FormBuilder);
   messageService = inject(MessageService);
@@ -55,6 +57,8 @@ export class RegistrarComponent {
   listadoChoferes:ChoferSummary[] = [];
   @ViewChild('liquidacionForm') liquidacionForm!:FormComponent
   @ViewChild('dialogConfirm') dialogConfirm!: DialogConfirmComponent;
+  @ViewChild('confirmarLiq') confirmarLiq!: ConfirmarLiquidacionComponent;
+  resumenConfirmacion: ResumenLiquidacion | null = null;
   
   private validarPartidas(): PartidaLiquidacion[] {
     console.log(this.liquidacionForm.listaPartidas);
@@ -130,9 +134,37 @@ export class RegistrarComponent {
     const value = this.formulario.getRawValue();
   }
 
+
+  // ===== Aviso al salir con cambios sin guardar =====
+  @ViewChild('salida') salidaDialog?: ConfirmarSalidaComponent;
+  /** true después de guardar/liquidar o al salir confirmado: ya no se pregunta. */
+  salidaPermitida = false;
+
+  hayCambiosSinGuardar(): boolean {
+    if (this.salidaPermitida || false) return false;
+    const form = this.liquidacionForm as any;
+    const partidas = form?.listaPartidas?.length ?? 0;
+    const pendiente = Number(form?.activa?.cantidad ?? 0) > 0;
+    return this.formulario.dirty || partidas > 0 || pendiente;
+  }
+
+  confirmarSalida(): Promise<boolean> {
+    return this.salidaDialog ? this.salidaDialog.preguntar() : Promise.resolve(window.confirm('Tienes cambios sin guardar. ¿Salir de la liquidación?'));
+  }
+
+  /** Recargar o cerrar la pestaña: el navegador muestra su propio aviso. */
+  @HostListener('window:beforeunload', ['$event'])
+  alSalirDelNavegador(event: BeforeUnloadEvent): void {
+    if (this.hayCambiosSinGuardar()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
   handleHide() {
     this.formulario.reset();
     this.listaPartidas = [];
+    this.salidaPermitida = true;
     this.router.navigate(['../'], { relativeTo: this.route });
   }
 
@@ -179,32 +211,17 @@ export class RegistrarComponent {
     request.observaciones = this.liquidacionForm.comentarios ?? '';
 
     this.liquidacionApi.create(request).subscribe({
-      next: () => {
-        this.messageService.add({
-          key: 'top-right',
-          severity: 'success',
-          summary: '¡Liquidación guardada!',
-          detail: 'Se ha guardado la liquidación exitosamente'
-        });
-        this.handleHide();
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'No se pudo guardar la liquidación'
-        });
-      }
+      // El diálogo muestra la animación de éxito y, al terminar, emite (terminado) → handleHide().
+      next: () => this.confirmarLiq.exito(),
+      error: (err) => this.confirmarLiq.fallo(err?.error?.message || 'No se pudo guardar la liquidación. Intenta de nuevo.'),
     });
   }
 
   private openConfirmLiquidacion() {
-    this.dialogConfirm.icon = 'fa-circle-check';
-    this.dialogConfirm.title = '¿Confirmar Liquidación?';
-    this.dialogConfirm.description = 'Esta operación establecerá el estado FINALIZADA y bloqueará la edición de partidas, folios y totalizados.';
-    this.dialogConfirm.labelBtn = 'Confirmar';
-    this.dialogConfirm.display = true;
+    this.resumenConfirmacion = this.liquidacionForm.resumenParaConfirmar();
+    this.confirmarLiq.abrir();
   }
+
 
   private getNombreCampo(campo: string): string {
     const nombres: {[key: string]: string} = {

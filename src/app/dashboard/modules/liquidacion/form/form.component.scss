@@ -216,3 +216,39 @@ th  {
     opacity: 0.9;
   }
 }
+
+/* Avisos en vivo antes de la tabla de partidas (no bloquean). */
+.liq-avisos { display: flex; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--tcl-fcd34d, #fcd34d); border-radius: 10px; background: var(--tcb-fffbeb, #fffbeb); color: var(--tct-92400e, #92400e); font-size: 14px; }
+.liq-avisos > i { margin-top: 3px; }
+.liq-avisos ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Barra de totales siempre visible mientras se captura. */
+.liq-barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+  margin-top: 16px;
+  padding: 10px 84px 10px 18px;
+  border: 1px solid var(--tcl-e3eaf2, #e3eaf2);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tcb-ffffff, #ffffff) 96%, transparent);
+  box-shadow: 0 -4px 16px rgba(11, 35, 64, 0.08);
+  backdrop-filter: blur(4px);
+}
+.liq-barra__dato { display: flex; flex-direction: column; min-width: 0; }
+.liq-barra__dato span { color: var(--tct-64748b, #64748b); font-size: 12px; }
+.liq-barra__dato b { color: var(--tct-1b2740, #1b2740); font-size: 15px; }
+.liq-barra__total { margin-left: auto; text-align: right; }
+.liq-barra__total + .liq-barra__total { margin-left: 0; }
+.liq-barra__total b { color: var(--tct-007aa1, #007aa1); font-size: 18px; }
+
+:host { display: block; }
+
+/* Campos de precio con signo de peso. */
+.liq-moneda { position: relative; display: flex; align-items: center; }
+.liq-moneda > span { position: absolute; left: 9px; z-index: 1; color: var(--tct-64748b, #64748b); font-size: 13px; pointer-events: none; }
+.liq-moneda input { padding-left: 20px !important; }

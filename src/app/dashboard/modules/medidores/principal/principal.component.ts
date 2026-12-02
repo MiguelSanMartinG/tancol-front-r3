@@ -1,3 +1,4 @@
+import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { FlujoVolumenComponent } from '../flujo/flujo-volumen.component';
 import { LITROS_POR_M3, LeyendaM3Pipe, LitrosAM3Pipe } from '../utils/equivalencia-m3.pipe';
 import { AvisoConsumo, aNumero, evaluarCaptura } from '../utils/alerta-consumo';
@@ -13,7 +14,7 @@ import { MessageErrorComponent } from '@shared/components/message-error/message-
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { HeaderComponent } from '@shared/components/header/header.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
-import { MessageService } from 'primeng/api';
+import { MessageService, MenuItem } from 'primeng/api';
 import { firstValueFrom, of } from 'rxjs';
 import ExcelJS from 'exceljs';
 import { EliminarComponent } from '../eliminar/eliminar.component';
@@ -114,7 +115,7 @@ type MedidorTreeCanvas = {
 @Component({
   selector: 'app-medidor-principal',
   standalone: true,
-  imports: [FlujoVolumenComponent, RequiredMarkerDirective, 
+  imports: [MasAccionesComponent, FlujoVolumenComponent, RequiredMarkerDirective, 
     CommonModule,
     LeyendaM3Pipe,
     LitrosAM3Pipe,
@@ -132,6 +133,14 @@ type MedidorTreeCanvas = {
   styleUrl: './principal.component.scss',
 })
 export class PrincipalComponent implements OnInit, OnDestroy {
+
+  /** Acciones del menú de tres puntos (Editar y Ver detalle quedan como botón). */
+  readonly accionesFila = (row: MedidorResponseDto): MenuItem[] => [
+      { label: 'Bitácora', icon: 'fa-solid fa-book', command: () => this.displayBitacora(row) },
+      { label: 'Agregar medidores', icon: 'fa-solid fa-diagram-project', command: () => this.displayHijos(row) },
+      { separator: true },
+      { label: 'Eliminar', icon: 'fa-solid fa-trash', styleClass: ACCION_PELIGRO, command: () => this.displayDelete(row) },
+  ];
   medidorApi = inject(MedidorApiService);
   // La medición se guarda, muestra y filtra en LTS; los m3 solo se muestran como referencia.
   readonly page = new CatalogTableState<MedidorResponseDto>((query) => this.medidorApi.getPage(query));

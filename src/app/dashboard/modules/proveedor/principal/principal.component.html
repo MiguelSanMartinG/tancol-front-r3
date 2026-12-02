@@ -54,7 +54,6 @@
           </ng-template>
           <ng-template tcNativeTableCell="acciones" let-row>
             <div class="flex gap-2 justify-center">
-              <p-button icon="fa-solid fa-eye" severity="secondary" variant="outlined" pTooltip="Ver detalle" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="ver(row)" />
               <p-button
                 icon="fa-solid fa-pen"
                 severity="info"
@@ -64,6 +63,7 @@
                 tooltipStyleClass="tancol-tooltip"
                 (onClick)="displayUpdate(row)"
               />
+              <p-button icon="fa-solid fa-eye" severity="secondary" variant="outlined" pTooltip="Ver detalle" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="ver(row)" />
               <p-button
                 icon="fa-solid fa-trash"
                 severity="danger"

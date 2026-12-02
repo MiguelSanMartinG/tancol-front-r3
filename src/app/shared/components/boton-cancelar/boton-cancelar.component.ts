@@ -72,7 +72,8 @@ export class BotonCancelarComponent {
     this.visible.set(false);
     const destino = this.routeTo();
     if (destino) {
-      this.router.navigate(Array.isArray(destino) ? destino : [destino], { relativeTo: this.route });
+      // Ya se confirmó aquí: las pantallas con aviso de salida no vuelven a preguntar.
+      this.router.navigate(Array.isArray(destino) ? destino : [destino], { relativeTo: this.route, state: { sinConfirmarSalida: true } });
     } else {
       this.exit.emit();
     }

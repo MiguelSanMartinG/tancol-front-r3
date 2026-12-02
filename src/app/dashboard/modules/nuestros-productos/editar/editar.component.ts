@@ -17,13 +17,15 @@ import { CategoriaNuestrosProductosApiService } from '../../categoria-nuestros-p
 import { NuestrosProductosDTO } from '../service/nuestros-productos.DTO';
 import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-read-only/status-binary-read-only.component';
 import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida.service';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
 
 @Component({
   selector: 'app-editar',
     imports: [BotonCancelarComponent, RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent, NgTemplateOutlet, 
       RegistrarCategoriaProductoComponent,
     StatusBinaryReadOnlyComponent,
-    CommonModule
+    CommonModule,
+    TarjetaDetalleComponent,
     ],
   templateUrl: './editar.component.html',
   styleUrl: './editar.component.scss'
@@ -89,6 +91,43 @@ export class EditarComponent implements OnInit  {
     }
   });
   messageService = inject(MessageService);
+
+  /** Datos de la tarjeta de «Ver detalle». */
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.itemDto();
+    if (!r) return [];
+    const unidad = r.unidadMedidaDefault;
+    const nombreUnidad = unidad ? (unidad.alias && unidad.alias !== unidad.nombre ? `${unidad.nombre} (${unidad.alias})` : unidad.nombre) : null;
+    return [
+      {
+        titulo: 'Información general',
+        icono: 'fa-regular fa-file-lines',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'SKU', valor: r.sku },
+          { etiqueta: 'Alias', valor: r.alias },
+          { etiqueta: 'Categoría', valor: r.categoriaProductoComercial?.nombre },
+          { etiqueta: 'Descripción', valor: r.descripcion, completo: true },
+        ],
+      },
+      {
+        titulo: 'Presentación y precio',
+        icono: 'fa-solid fa-tag',
+        campos: [
+          { etiqueta: 'Unidad de medida', valor: nombreUnidad },
+          {
+            etiqueta: 'Presentación',
+            valor: r.presentacion != null ? `${Number(r.presentacion).toLocaleString('es-MX', { maximumFractionDigits: 4 })} ${unidad?.nombre ?? ''}`.trim() : null,
+          },
+          {
+            etiqueta: 'Precio base',
+            valor: r.precio != null ? Number(r.precio).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) : null,
+          },
+        ],
+      },
+    ];
+  });
+
   constructor(){
     effect( ()=> {
       if(this.itemDto() !== null){

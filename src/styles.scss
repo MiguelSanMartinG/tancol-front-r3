@@ -600,3 +600,69 @@ body.tc-fp-abierto { overflow: hidden; }
 .notifications-backdrop { position: fixed; inset: 0; z-index: 980; background: rgb(11 35 64 / 28%); animation: tc-fade-in 0.15s ease-out; }
 body > .notifications-panel { z-index: 981 !important; }
 @keyframes tc-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Menú de «Más acciones» en las tablas: Eliminar al final, en rojo. */
+.tc-menu-acciones .p-menu-item-link { gap: 10px; padding: 9px 14px; }
+.tc-menu-acciones .tc-menu-peligro .p-menu-item-link,
+.tc-menu-acciones .tc-menu-peligro .p-menu-item-icon,
+.tc-menu-acciones .tc-menu-peligro .p-menu-item-label { color: #dc2626; }
+
+/*
+ * Todas las tablas con el encabezado de los catálogos (como Empleados): verde agua, en negritas y con una
+ * línea divisoria más oscura entre columnas. Aplica a cualquier p-table y a las tablas HTML con clase «tc-tabla».
+ */
+.p-datatable .p-datatable-thead > tr > th,
+table.tc-tabla > thead > tr > th {
+  background: var(--tc-encabezado-tabla, #BBD7D8);
+  color: var(--tct-0f172a, #0f172a);
+  font-weight: 700;
+  border-color: var(--tcl-e5e7eb, #e5e7eb);
+}
+
+.p-datatable .p-datatable-thead > tr > th:not(.p-datatable-frozen-column),
+table.tc-tabla > thead > tr > th { position: relative; }
+
+.p-datatable .p-datatable-thead > tr > th:not(:last-child)::after,
+table.tc-tabla > thead > tr > th:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 20%;
+  right: 0;
+  width: 1px;
+  height: 60%;
+  background: rgba(100, 116, 139, 0.28);
+  pointer-events: none;
+}
+
+table.tc-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.tc-tabla > thead > tr > th { height: 40px; padding: 0 10px; text-align: left; white-space: nowrap; text-transform: none; letter-spacing: normal; }
+table.tc-tabla > tbody > tr > td { height: 40px; padding: 4px 10px; border-bottom: 1px solid var(--tcl-eef2f6, #eef2f6); }
+table.tc-tabla > tbody > tr:hover > td { background: var(--tcb-eef1f4, #eef1f4); }
+
+/* Barra de acciones con botones grandes, como en los formularios de catálogos (liquidación). */
+.form-actions--grande { gap: 14px; }
+.form-actions--grande .p-button { min-width: 10rem; height: 44px; padding: 0 1.25rem; font-size: 15px; font-weight: 600; border-radius: 10px; }
+@media (max-width: 640px) {
+  .form-actions--grande > * { flex: 1 1 auto; }
+  .form-actions--grande .p-button { width: 100%; }
+}
+/* Espacio para el botón flotante de imprimir de la liquidación. */
+.form-actions--grande { padding-right: 76px; }
+@media (max-width: 640px) { .form-actions--grande { padding-right: 0; padding-bottom: 72px; } }
+
+/* Caja de liquidación en pantalla completa (modo punto de venta): solo la caja, sin menús ni barras. */
+body.tc-caja-completa { overflow: hidden; }
+body.tc-caja-completa app-liquidacion-caja {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: auto;
+  padding: 16px 20px 24px;
+  background: var(--tcb-f1f7fb, #f1f7fb);
+}
+body.tc-caja-completa app-liquidacion-caja .caja__carrito { top: 0; max-height: calc(100vh - 100px); }
+/* El menú lateral y la barra superior quedan en otro nivel de apilamiento: se ocultan en modo caja completa. */
+body.tc-caja-completa .sidebar,
+body.tc-caja-completa .topbar,
+body.tc-caja-completa .nav-flyout,
+body.tc-caja-completa .shell > .backdrop { display: none !important; }

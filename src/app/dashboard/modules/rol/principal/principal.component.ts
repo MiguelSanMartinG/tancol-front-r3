@@ -1,3 +1,5 @@
+import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
+import { MenuItem } from 'primeng/api';
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -19,10 +21,17 @@ import { RolApiService } from '../services/rol.api.service';
   selector: 'app-rol-principal',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [
+  imports: [MasAccionesComponent, 
     RouterOutlet,BotonRegresarComponent, HeaderComponent, AppPrimengModule, EliminarRolComponent, ...NATIVE_TABLE_IMPORTS],
 })
 export class PrincipalRolComponent implements OnInit, OnDestroy {
+
+  /** Acciones del menú de tres puntos (Editar y Ver detalle quedan como botón). */
+  readonly accionesFila = (row: RolResponseDto): MenuItem[] => [
+      { label: 'Permisos', icon: 'fa-solid fa-key', command: () => this.displayPermissions(row) },
+      { separator: true },
+      { label: 'Eliminar', icon: 'fa-solid fa-trash', styleClass: ACCION_PELIGRO, command: () => this.displayDelete(row) },
+  ];
   private readonly api = inject(RolApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

@@ -4,27 +4,53 @@
     <app-boton-regresar router="../../" tooltip="Volver a Operación" />
   </div>
 
-  <div class="catalog-filters">
-    <form [formGroup]="filtroFechas" class="catalog-filters__fechas" appRangoFechas>
-      <div class="catalog-filters__field">
-        <label for="liqFechaInicio">Fecha inicio</label>
-        <p-datepicker inputId="liqFechaInicio" formControlName="fechaInicio" dateFormat="yy/mm/dd" appendTo="body" styleClass="w-full" />
-      </div>
-      <div class="catalog-filters__field">
-        <label for="liqFechaFin">Fecha fin</label>
-        <p-datepicker inputId="liqFechaFin" formControlName="fechaFin" dateFormat="yy/mm/dd" appendTo="body" styleClass="w-full" />
-      </div>
-    </form>
+  <div class="catalog-filters" [class.is-expandido]="masFiltros()">
+    <div class="catalog-filters__field catalog-filters__field--range">
+      <app-date-range
+        [inicio]="filtroFechas.value.fechaInicio ?? null"
+        (inicioChange)="filtroFechas.patchValue({ fechaInicio: $event })"
+        [fin]="filtroFechas.value.fechaFin ?? null"
+        (finChange)="filtroFechas.patchValue({ fechaFin: $event })"
+      />
+    </div>
     <div [formGroup]="filtrosTabla" class="catalog-filters__selects">
-      <p-multiSelect [options]="listaRutas" formControlName="rutas" optionLabel="label" optionValue="value" placeholder="Ruta" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar ruta" />
-      <p-multiSelect [options]="listaChoferes" formControlName="choferes" optionLabel="label" optionValue="value" placeholder="Chofer" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar chofer" />
-      <p-multiSelect [options]="listaAyudantes" formControlName="ayudantes" optionLabel="label" optionValue="value" placeholder="Ayudante" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar ayudante" />
-      <p-multiSelect [options]="listaVehiculos" formControlName="vehiculos" optionLabel="label" optionValue="value" placeholder="Vehículo" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar vehículo" />
-      <p-multiSelect [options]="listaEstatus" formControlName="estatus" optionLabel="label" optionValue="value" placeholder="Estatus" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar estatus" />
+      <div class="catalog-filters__field">
+        <label>Ruta</label>
+        <p-multiSelect [options]="listaRutas" formControlName="rutas" optionLabel="label" optionValue="value" placeholder="Todas" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar ruta" />
+      </div>
+      <div class="catalog-filters__field">
+        <label>Chofer</label>
+        <p-multiSelect [options]="listaChoferes" formControlName="choferes" optionLabel="label" optionValue="value" placeholder="Todos" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar chofer" />
+      </div>
     </div>
     <div class="catalog-filters__actions">
+      <p-button
+        [label]="masFiltros() ? 'Menos filtros' : 'Más filtros'"
+        [icon]="masFiltros() ? 'pi pi-chevron-up' : 'pi pi-sliders-h'"
+        severity="secondary"
+        [text]="true"
+        [badge]="!masFiltros() && filtrosOcultosActivos() ? '' + filtrosOcultosActivos() : undefined"
+        [attr.aria-expanded]="masFiltros()"
+        (onClick)="masFiltros.set(!masFiltros())"
+      />
       <p-button label="Filtrar" icon="pi pi-filter" (onClick)="filtrarPorFechas()" />
     </div>
+    @if (masFiltros()) {
+      <div [formGroup]="filtrosTabla" class="catalog-filters__extra">
+        <div class="catalog-filters__field">
+          <label>Ayudante</label>
+          <p-multiSelect [options]="listaAyudantes" formControlName="ayudantes" optionLabel="label" optionValue="value" placeholder="Todos" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar ayudante" />
+        </div>
+        <div class="catalog-filters__field">
+          <label>Vehículo</label>
+          <p-multiSelect [options]="listaVehiculos" formControlName="vehiculos" optionLabel="label" optionValue="value" placeholder="Todos" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar vehículo" />
+        </div>
+        <div class="catalog-filters__field">
+          <label>Estatus</label>
+          <p-multiSelect [options]="listaEstatus" formControlName="estatus" optionLabel="label" optionValue="value" placeholder="Todos" styleClass="w-full" appendTo="body" [filter]="true" filterPlaceholder="Buscar estatus" />
+        </div>
+      </div>
+    }
   </div>
 
   <div class="catalog-table">
@@ -46,6 +72,7 @@
     >
       <div tcNativeTableToolbar>
         <p-button label="Registrar liquidación" icon="pi pi-plus" (onClick)="displayCreate()" />
+        <p-button label="Caja (propuesta)" icon="fa-solid fa-cart-shopping" severity="secondary" [outlined]="true" pTooltip="Nuevo diseño en prueba para registrar una liquidación" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="abrirCaja()" />
         <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="limpiarFiltros()" />
         <p-iconfield iconPosition="left">
           <p-inputicon><i class="pi pi-search"></i></p-inputicon>
@@ -80,5 +107,97 @@
       <ng-template tcNativeTableEmpty>Sin liquidaciones</ng-template>
     </tc-native-table>
   </div>
+  <!-- Totalizador de venta por ruta y por chofer (debajo de la tabla) -->
+  <div class="liq-totalizador">
+    <div class="liq-totalizador__barra">
+      <div class="liq-totalizador__dato">
+        <span>Venta total <small>(finalizadas)</small></span>
+        <b>@if (cargandoTotalizador) { … } @else { {{ (totalizador?.total ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }} }</b>
+      </div>
+      <div class="liq-totalizador__dato"><span>Liquidaciones</span><b>{{ totalizador?.liquidaciones ?? 0 }}</b></div>
+      <div class="liq-totalizador__dato"><span>Rutas</span><b>{{ totalizador?.porRuta?.length ?? 0 }}</b></div>
+      <div class="liq-totalizador__dato"><span>Choferes</span><b>{{ totalizador?.porChofer?.length ?? 0 }}</b></div>
+      @if (incluirCanceladas) {
+        <div class="liq-totalizador__dato liq-totalizador__canceladas"><span>Canceladas</span><b>{{ totalizador?.canceladas?.liquidaciones ?? 0 }} · {{ (totalizador?.canceladas?.total ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</b></div>
+      }
+      <div class="liq-totalizador__dato liq-totalizador__rango"><span>Rango consultado</span><b>{{ rangoConsultado }}</b></div>
+      <label class="liq-totalizador__check">
+        <p-checkbox [(ngModel)]="incluirCanceladas" [binary]="true" (onChange)="alCambiarIncluirCanceladas()" inputId="incluirCanceladas" />
+        <span>Incluir canceladas</span>
+      </label>
+      <p-button
+        label="PDF"
+        icon="pi pi-file-pdf"
+        severity="secondary"
+        [outlined]="true"
+        [loading]="exportandoTotalizador"
+        [disabled]="!totalizador || cargandoTotalizador"
+        pTooltip="Descargar el totalizador del rango consultado"
+        tooltipPosition="top"
+        appendTo="body"
+        tooltipStyleClass="tancol-tooltip"
+        (onClick)="exportarTotalizadorPdf()"
+      />
+      <p-button
+        [label]="mostrarTotalizador ? 'Ocultar detalle' : 'Por ruta y chofer'"
+        [icon]="mostrarTotalizador ? 'pi pi-chevron-up' : 'pi pi-chart-bar'"
+        severity="secondary"
+        [text]="true"
+        [attr.aria-expanded]="mostrarTotalizador"
+        (onClick)="alternarTotalizador()"
+      />
+    </div>
+    @if (mostrarTotalizador && totalizador; as t) {
+      <div class="liq-totalizador__detalle">
+        @for (grupo of [{ titulo: 'Por ruta', icono: 'fa-solid fa-route', filas: t.porRuta }, { titulo: 'Por chofer', icono: 'fa-solid fa-id-card', filas: t.porChofer }]; track grupo.titulo) {
+          <div class="liq-totalizador__grupo">
+            <h4><i [class]="grupo.icono" aria-hidden="true"></i> {{ grupo.titulo }}</h4>
+            <ul>
+              @for (f of grupo.filas; track f.nombre) {
+                <li>
+                  <span class="liq-totalizador__nombre">
+                    {{ f.nombre }}
+                    @if (grupo.titulo === 'Por chofer' && ayudantesDe(f.nombre).length) {
+                      <small class="liq-totalizador__ayudantes"><i class="fa-solid fa-people-carry-box" aria-hidden="true"></i> {{ ayudantesDe(f.nombre).join(', ') }}</small>
+                    }
+                  </span>
+                  <span class="liq-totalizador__n">{{ f.liquidaciones }} liq.</span>
+                  <b>{{ f.total | currency:'MXN':'symbol-narrow':'1.2-2' }}</b>
+                  <span class="liq-totalizador__barrita" aria-hidden="true"><span [style.width.%]="t.total ? (f.total / t.total) * 100 : 0"></span></span>
+                </li>
+              } @empty { <li class="liq-totalizador__vacio">Sin liquidaciones con estos filtros</li> }
+            </ul>
+          </div>
+        }
+      </div>
+      @if (incluirCanceladas) {
+        <div class="liq-totalizador__grupo liq-totalizador__grupo--canceladas">
+          <h4><i class="fa-solid fa-ban" aria-hidden="true"></i> Canceladas ({{ t.canceladas.liquidaciones }} · {{ t.canceladas.total | currency:'MXN':'symbol-narrow':'1.2-2' }})</h4>
+          <ul>
+            @for (l of liquidacionesCanceladas; track l.idLiquidacion) {
+              <li>
+                <span class="liq-totalizador__nombre">
+                  {{ l.folio }} · {{ getRutaNombre(l) }} · {{ getChoferNombre(l) }}
+                  <small class="liq-totalizador__motivo">
+                    @if (motivoDe(l.idLiquidacion); as m) { {{ m.motivo }}@if (m.usuario) { · {{ m.usuario }} } } @else if (cargandoMotivos) { Cargando motivo… } @else { — }
+                  </small>
+                </span>
+                <span class="liq-totalizador__n">{{ l.fecha | date:'dd/MM/yyyy' }}</span>
+                <b>{{ getTotalEstimado(l) | currency:'MXN':'symbol-narrow':'1.2-2' }}</b>
+              </li>
+            } @empty { <li class="liq-totalizador__vacio">Sin canceladas en este rango</li> }
+          </ul>
+        </div>
+      }
+      <p class="liq-totalizador__nota">
+        Con los filtros aplicados; solo suma liquidaciones finalizadas (las canceladas van aparte). Usa el total estimado de cada liquidación.
+        @if (t.sinConcluir) { {{ t.sinConcluir }} pendiente(s) o en borrador no se suman. }
+        @if (cargandoAyudantes) { Cargando ayudantes… }
+        @if (ayudantesIncompletos) { Ayudantes de las primeras {{ LIMITE_AYUDANTES }} liquidaciones. }
+        @if (t.registros > LIMITE_TOTALIZADOR) { Solo se sumaron las primeras {{ LIMITE_TOTALIZADOR }} de {{ t.registros }}: acota las fechas. }
+      </p>
+    }
+  </div>
+
 </div>
 <app-eliminar></app-eliminar>

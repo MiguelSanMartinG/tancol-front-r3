@@ -1,6 +1,8 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { UnidadMedidaResponse } from '../service/unidad-medida.response';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { alreadyTaken } from '@core/common/already-taken.validator';
@@ -18,6 +20,7 @@ import { UnidadMedidaDTO } from '../service/unidad-medida.dto';
   selector: 'app-editar',
   templateUrl: './editar.component.html',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
@@ -33,6 +36,23 @@ import { UnidadMedidaDTO } from '../service/unidad-medida.dto';
 export class EditarComponent {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<UnidadMedidaResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    return [
+      {
+        titulo: 'Datos de la unidad de medida',
+        icono: 'fa-solid fa-ruler',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'Alias', valor: r.alias },
+        ],
+      },
+    ];
+  });
     unidadMedidaService = inject(UnidadMedidaService);
     fb = inject(FormBuilder);
     router = inject(Router);
@@ -59,6 +79,7 @@ export class EditarComponent {
 
     cargarDatos(id:string){
       this.unidadMedidaService.getOne(id).subscribe((resp)=>{
+        this.detalle.set(resp);
         console.log(resp);
 
         this.formulario.patchValue({

@@ -14,10 +14,11 @@ import { UploadFileApiService } from '@shared/services/upload-file.api.service';
 import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida.service';
 import { environment } from '../../../../../environments/environment';
 import { productoStockValido } from '../services/producto-stock.validator';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
 
 @Component({
   selector: 'app-editar',
-    imports: [RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent, RegistrarCategoriaProductoComponent],
+    imports: [RequiredMarkerDirective, AppPrimengModule, ReactiveFormsModule, MessageErrorComponent, RegistrarCategoriaProductoComponent, TarjetaDetalleComponent],
   templateUrl: './editar.component.html',
   styleUrl: './editar.component.scss'
 })
@@ -79,6 +80,59 @@ export class EditarComponent implements OnInit  {
     }
   });
   messageService = inject(MessageService);
+
+  /** Datos de la tarjeta de «Ver detalle». */
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.itemDto();
+    if (!r) return [];
+    const numero = (v?: number | null) => (v != null ? Number(v).toLocaleString('es-MX', { maximumFractionDigits: 4 }) : null);
+    const unidad = r.unidadMedidaDefault;
+    const categoria = r.categoria?.nombre || r.nombreCategoria;
+    const padre = r.categoria?.nombreCategoriaPadre || r.nombreCategoriaPadre;
+    return [
+      {
+        titulo: 'Información general',
+        icono: 'fa-regular fa-file-lines',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'SKU', valor: r.sku },
+          { etiqueta: 'Alias', valor: r.alias },
+          { etiqueta: 'Unidad de medida', valor: unidad ? (unidad.alias && unidad.alias !== unidad.nombre ? `${unidad.nombre} (${unidad.alias})` : unidad.nombre) : null },
+          { etiqueta: 'Categoría', valor: categoria },
+          { etiqueta: 'Categoría padre', valor: padre },
+          { etiqueta: 'Marca', valor: r.marca },
+          { etiqueta: 'Modelo', valor: r.modelo },
+          { etiqueta: 'Descripción', valor: r.descripcion, completo: true },
+        ],
+      },
+      {
+        titulo: 'Inventario',
+        icono: 'fa-solid fa-boxes-stacked',
+        campos: [
+          { etiqueta: 'Stock mínimo', valor: numero(r.stockMinimo) },
+          { etiqueta: 'Stock máximo', valor: numero(r.stockMaximo) },
+          { etiqueta: 'Notificar stock bajo el mínimo', valor: r.notificarStockMinimo ? 'Sí' : 'No' },
+        ],
+      },
+      {
+        titulo: 'Vigencia',
+        icono: 'fa-regular fa-calendar',
+        campos: [
+          { etiqueta: 'Tiene vigencia', valor: r.tieneVigencia ? 'Sí' : 'No' },
+          { etiqueta: 'Fecha de vigencia', valor: r.tieneVigencia ? this.fechaCorta(r.fechaVigencia) : null },
+        ],
+      },
+    ];
+  });
+
+  /** «2026-12-01» → «01 dic 2026» sin desfase de zona horaria. */
+  private fechaCorta(valor?: string | null): string | null {
+    if (!valor) return null;
+    const [y, m, d] = valor.slice(0, 10).split('-').map(Number);
+    if (!y || !m || !d) return valor;
+    return new Date(y, m - 1, d).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
   constructor(){
     effect( ()=> {
       if(this.itemDto() !== null){

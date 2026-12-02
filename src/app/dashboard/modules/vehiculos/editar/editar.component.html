@@ -3,12 +3,32 @@
   [formulario]="formulario"
   icono="fa-solid fa-truck"
   titulo="Editar vehículo"
-  subtitulo="Actualiza los datos del vehículo."
+  [subtitulo]="soloLectura ? 'Todos los datos del vehículo.' : 'Actualiza los datos del vehículo.'"
   [cancelarRuta]="['../../']"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"
   (guardar)="validarRegistros()"
 >
-  <app-form [formulario]="formulario" #form ></app-form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-truck"
+      [titulo]="detalle()?.nombre"
+      [subtitulo]="detalle()?.placas ? 'Placas ' + detalle()?.placas : ''"
+      [activo]="detalle()?.enabled"
+      [creado]="$any(detalle())?.createdAt ?? detalle()?.cratedAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+    @if (detalle()?.documentoPoliza) {
+      <p class="mt-3">
+        <a [href]="documentosUrl + detalle()?.documentoPoliza" target="_blank" rel="noopener" class="font-medium">
+          <i class="fa-regular fa-file-pdf" aria-hidden="true"></i> Ver documento de póliza
+        </a>
+      </p>
+    }
+  } @else {
+    <app-form [formulario]="formulario" #form ></app-form>
+  }
 </app-form-pantalla>

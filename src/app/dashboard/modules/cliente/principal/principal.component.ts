@@ -1,3 +1,4 @@
+import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -36,7 +37,7 @@ import {
 @Component({
   selector: 'app-principal',
   templateUrl: './principal.component.html',
-  imports: [
+  imports: [MasAccionesComponent, 
     CommonModule,
     BotonRegresarComponent,
     HeaderComponent,
@@ -98,7 +99,6 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   historialPreciosError = false;
   clienteHistorialPrecios = '';
   historialPrecios: HistorialPrecioCliente[] = [];
-  accionesMenuItems: MenuItem[] = [];
   tableList:TableListCliente[] = []
   listaSeleccionada: any[] = [];
   globalFields: string[] = [];
@@ -552,10 +552,7 @@ crearCatalogo = async (
 
   }
   displayReadOnly(itemDto: ClienteResponse) {
-    this.router.navigate(['../actualizar/', itemDto.id], {
-      relativeTo: this.route,
-      queryParams: { readonly: true },
-    });
+    this.router.navigate(['../detalle', itemDto.id], { relativeTo: this.route });
   }
   displayDelete(itemDto: ClienteResponse) {
     this.eliminarComponent.itemDto.set({
@@ -575,14 +572,14 @@ crearCatalogo = async (
     this.router.navigate(['../equipos/', item.id], { relativeTo: this.route });
   }
 
-  abrirAcciones(event: Event, item: ClienteResponse, menu: Menu): void {
-    this.accionesMenuItems = [
-      { label: 'Productos', icon: 'fa-solid fa-bottle-water', command: () => this.products(item) },
-      { label: 'Equipos', icon: 'fa-solid fa-toolbox', command: () => this.equipos(item) },
-      { label: 'Historial de precios', icon: 'pi pi-history', command: () => this.verHistorialPrecios(item) },
-    ];
-    menu.toggle(event);
-  }
+  /** Acciones del menú de tres puntos (Editar y Ver detalle quedan como botón). */
+  readonly accionesFila = (item: ClienteResponse): MenuItem[] => [
+    { label: 'Productos', icon: 'fa-solid fa-bottle-water', command: () => this.products(item) },
+    { label: 'Equipos', icon: 'fa-solid fa-toolbox', command: () => this.equipos(item) },
+    { label: 'Historial de precios', icon: 'pi pi-history', command: () => this.verHistorialPrecios(item) },
+    { separator: true },
+    { label: 'Eliminar', icon: 'fa-solid fa-trash', styleClass: ACCION_PELIGRO, command: () => this.displayDelete(item) },
+  ];
 
   verHistorialPrecios(item: ClienteResponse): void {
     this.clienteHistorialPrecios = item.nombreComercial;

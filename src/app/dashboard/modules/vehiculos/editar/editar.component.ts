@@ -1,6 +1,9 @@
 import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pantalla.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject, ViewChild } from '@angular/core';
+import { Component, computed, inject, signal, ViewChild } from '@angular/core';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { VehiculosResponse } from '../services/vehiculos.response';
+import { environment } from '../../../../../environments/environment';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { alreadyTaken } from '@core/common/already-taken.validator';
@@ -25,7 +28,8 @@ import { UploadFileApiService } from '@shared/services/upload-file.api.service';
       NgTemplateOutlet,
       HeaderComponent,
       AppSharedModule,
-      FormComponent
+      FormComponent,
+      TarjetaDetalleComponent
     ],
   // styles: [':host{display:contents}'], // Makes component host as if it was not there, can offer less css headaches. Use @HostBinding class approach for easier overrides.
   // host: { class: 'contents' },
@@ -55,6 +59,39 @@ export class EditarComponent {
     });
 
     messageService = inject(MessageService);
+
+  readonly documentosUrl = `${environment.apiUrl}documents/`;
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<VehiculosResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const estados: Record<string, string> = { DISPONIBLE: 'Disponible', EN_TALLER: 'En taller', FUERA_DE_SERVICIO: 'Fuera de servicio' };
+    const unidad = r.unidadMedida?.alias || r.unidadMedida?.nombre || '';
+    return [
+      {
+        titulo: 'Datos del vehículo',
+        icono: 'fa-solid fa-truck',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'Placas', valor: r.placas },
+          { etiqueta: 'Estatus', valor: r.status ? estados[r.status] ?? r.status : null },
+          { etiqueta: 'Capacidad máxima', valor: r.capacidadMaxima != null ? `${Number(r.capacidadMaxima).toLocaleString('es-MX')} ${unidad}`.trim() : null },
+          { etiqueta: 'Unidad de medida', valor: r.unidadMedida?.nombre },
+          { etiqueta: 'Descripción', valor: r.descripcion, completo: true },
+        ],
+      },
+      {
+        titulo: 'Póliza de seguro',
+        icono: 'fa-solid fa-file-shield',
+        campos: [
+          { etiqueta: 'Número de póliza', valor: r.numeroPoliza },
+          { etiqueta: 'Vigencia', valor: vigenciaTexto(r.vigenciaPoliza) },
+          { etiqueta: 'Documento de póliza', valor: r.documentoPoliza ? 'Cargado (PDF)' : 'Sin documento' },
+        ],
+      },
+    ];
+  });
     
 
     constructor(){
@@ -73,6 +110,7 @@ export class EditarComponent {
     cargarDatos(id:string){
       this.vehiculosApiServie.getOne(id).subscribe((resp)=>{
         console.log(resp);
+        this.detalle.set(resp);
 
         this.formulario.patchValue({
           nombre:resp.nombre,
@@ -86,7 +124,8 @@ export class EditarComponent {
           id:id
         })
 
-        this.form.archivoNombre = resp.documentoPoliza
+        // En «Ver detalle» no se pinta el formulario.
+        if (this.form) this.form.archivoNombre = resp.documentoPoliza
         
       })
     }
@@ -181,4 +220,16 @@ export class EditarComponent {
       
         return password === confirmPassword ? null : { passwordMismatch: true };
       }
+}
+
+/** Fecha (sin hora) en es-MX; marca si ya venció. */
+function vigenciaTexto(valor?: string | null): string | null {
+  if (!valor) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
+  const fecha = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return null;
+  const hoy = new Date();
+  const vencida = fecha.getTime() < new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
+  const texto = fecha.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  return vencida ? `${texto} (vencida)` : texto;
 }

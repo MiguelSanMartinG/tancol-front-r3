@@ -3,12 +3,25 @@
   [formulario]="formulario"
   icono="fa-solid fa-route"
   titulo="Editar ruta"
-  subtitulo="Actualiza los datos de la ruta."
+  [subtitulo]="soloLectura ? 'Todos los datos de la ruta.' : 'Actualiza los datos de la ruta.'"
   [cancelarRuta]="['../../']"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"
   (guardar)="validarRegistros()"
 >
-  <app-form [formulario]="formulario"></app-form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-route"
+      [titulo]="detalle()?.nombre"
+      [subtitulo]="detalle()?.numero ? 'Ruta número ' + detalle()?.numero : ''"
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.cratedAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <app-form [formulario]="formulario"></app-form>
+  }
 </app-form-pantalla>

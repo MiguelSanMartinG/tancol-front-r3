@@ -10,11 +10,21 @@
   saveLabel="Actualizar"
   (save)="validarRegistros()"
 >
-  <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
-    <div class="col-span-12">
-      <label class="block font-medium">Nombre del rol</label>
-      <input type="text" pInputText class="w-full" formControlName="roleName" />
-      <app-message-error [control]="formulario.get('roleName')"></app-message-error>
-    </div>
-  </form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-user-shield"
+      [titulo]="detalle()?.name"
+      subtitulo="Rol de usuario."
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
+      <div class="col-span-12">
+        <label class="block font-medium">Nombre del rol</label>
+        <input type="text" pInputText class="w-full" formControlName="roleName" />
+        <app-message-error [control]="formulario.get('roleName')"></app-message-error>
+      </div>
+    </form>
+  }
 </app-form-dialog>

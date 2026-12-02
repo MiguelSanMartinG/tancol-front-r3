@@ -25,6 +25,8 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 14 | [Códigos postales: autollenado de la dirección](14-codigos-postales.md) | Media | Terminado; sin el endpoint se captura a mano | **Hecho** en back `feat/mejoras-02` (V29): falta subir el catálogo con `POST codigos-postales/importar` |
 | 15 | [Constancia de situación fiscal en clientes y proveedores](15-constancia-fiscal-clientes-proveedores.md) | Media | Terminado; opcional | **Hecho** en back `feat/constancia-fiscal` (V30), sin publicar |
 | 16 | [Importación por lotes: pendientes](16-importacion-por-lotes-pendientes.md) | Media | **Publicado**; 16.1, 16.3, 16.4 y 16.5 hechos | Subir catálogo de CP (16.7); 16.6 pendiente |
+| 17 | [«Ver detalle»: datos que faltan en las respuestas](17-ver-detalle-datos-faltantes.md) | Alta (17.1) / Media | Terminado: tarjeta de consulta en los 24 catálogos; omite lo que no llega | Campos nuevos en 7 respuestas y un `GET` de whitelist por insumo |
+| 18 | [Lista de liquidaciones con ayudantes](18-liquidaciones-lista-con-ayudantes.md) | Media | Terminado; hoy pide el detalle de cada liquidación (máx. 150) | Agregar `ayudantes` a cada renglón de `GET liquidacion/page` |
 
 ## Convenciones
 
@@ -44,4 +46,4 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | Menú y acceso | `src/app/dashboard/navigation/funcionalidades.data.ts`, `src/app/core/guards/auth.guard.ts` |
 
 ---
-Última actualización: 2026-12-01 · versión del front 1.5.1
+Última actualización: 2026-12-01 · versión del front 1.7.0

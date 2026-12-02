@@ -10,42 +10,55 @@
   saveLabel="Actualizar"
   (save)="validarRegistros()"
 >
-  <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
-    <div class="col-span-4">
-      <label class="block font-medium">Nombre</label>
-      <input
-        type="text"
-        pInputText
-        class="w-full"
-        placeholder="--"
-        formControlName="nombre"
-      />
-      <app-message-error
-        [control]="formulario.get('nombre')"
-      ></app-message-error>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-id-badge"
+      [titulo]="detalle()?.nombre"
+      subtitulo="Tipo de empleado."
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
+      <div class="col-span-4">
+        <label class="block font-medium">Nombre</label>
+        <input
+          type="text"
+          pInputText
+          class="w-full"
+          placeholder="--"
+          formControlName="nombre"
+        />
+        <app-message-error
+          [control]="formulario.get('nombre')"
+        ></app-message-error>
+      </div>
+
+      <div class="col-span-4">
+        <label class="block font-medium">Alias</label>
+        <input
+          type="text"
+          pInputText
+          class="w-full"
+          placeholder="--"
+          formControlName="alias"
+        />
+        <app-message-error
+          [control]="formulario.get('alias')"
+        ></app-message-error>
+      </div>
+
+          <div class="col-span-4">
+      <label class="block font-medium">Estado</label>
+      <p-toggleswitch formControlName="enabled" />
+      <div>
+        <app-status-binary-read-only [value]="formulario.get('enabled')!.value!"></app-status-binary-read-only>
+      </div>
     </div>
 
-    <div class="col-span-4">
-      <label class="block font-medium">Alias</label>
-      <input
-        type="text"
-        pInputText
-        class="w-full"
-        placeholder="--"
-        formControlName="alias"
-      />
-      <app-message-error
-        [control]="formulario.get('alias')"
-      ></app-message-error>
-    </div>
-
-        <div class="col-span-4">
-    <label class="block font-medium">Estado</label>
-    <p-toggleswitch formControlName="enabled" />
-    <div>
-      <app-status-binary-read-only [value]="formulario.get('enabled')!.value!"></app-status-binary-read-only>
-    </div>
-  </div>
-
-  </form>
+    </form>
+  }
 </app-form-dialog>

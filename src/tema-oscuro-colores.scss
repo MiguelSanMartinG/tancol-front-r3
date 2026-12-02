@@ -148,3 +148,29 @@ html.app-dark {
   --tct-e45b55: color-mix(in srgb, #e45b55 45%, #ffffff);
   --tct-ea580c: color-mix(in srgb, #ea580c 45%, #ffffff);
 }
+
+/* Colores de componentes nuevos (caja, confirmación, tarjeta de detalle). */
+html.app-dark {
+  --tcb-22c55e: color-mix(in srgb, #22c55e 14%, #14233a);
+  --tcb-8fd3ec: color-mix(in srgb, #8fd3ec 14%, #14233a);
+  --tcb-e3f6ec: color-mix(in srgb, #e3f6ec 14%, #14233a);
+  --tcb-eef1f5: color-mix(in srgb, #eef1f5 14%, #14233a);
+  --tcb-f4fbfe: color-mix(in srgb, #f4fbfe 14%, #14233a);
+  --tcb-f59e0b: color-mix(in srgb, #f59e0b 14%, #14233a);
+  --tcb-fee2e2: color-mix(in srgb, #fee2e2 14%, #14233a);
+  --tcb-fef3c7: color-mix(in srgb, #fef3c7 14%, #14233a);
+  --tcb-fffbeb: color-mix(in srgb, #fffbeb 14%, #14233a);
+  --tcl-00afe6: color-mix(in srgb, #00afe6 35%, #2a4060);
+  --tcl-9edcf2: color-mix(in srgb, #9edcf2 35%, #2a4060);
+  --tcl-cfe6f0: color-mix(in srgb, #cfe6f0 35%, #2a4060);
+  --tcl-e3f7fb: color-mix(in srgb, #e3f7fb 35%, #2a4060);
+  --tcl-f59e0b: color-mix(in srgb, #f59e0b 35%, #2a4060);
+  --tcl-fca5a5: color-mix(in srgb, #fca5a5 35%, #2a4060);
+  --tcl-fcd34d: color-mix(in srgb, #fcd34d 35%, #2a4060);
+  --tcl-fef3c7: color-mix(in srgb, #fef3c7 35%, #2a4060);
+  --tct-007aa1: color-mix(in srgb, #007aa1 45%, #ffffff);
+  --tct-0b2340: #e6edf6;
+  --tct-17734a: color-mix(in srgb, #17734a 45%, #ffffff);
+  --tct-92400e: color-mix(in srgb, #92400e 45%, #ffffff);
+  --tct-94a3b8: #97a8be;
+}

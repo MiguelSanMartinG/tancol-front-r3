@@ -3,12 +3,25 @@
   [formulario]="formulario"
   icono="fa-solid fa-gauge-high"
   titulo="Editar medidor"
-  subtitulo="Actualiza los datos del medidor."
+  [subtitulo]="soloLectura ? 'Todos los datos del medidor.' : 'Actualiza los datos del medidor.'"
   [cancelarRuta]="['../../']"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"
   (guardar)="validarRegistros()"
 >
-  <app-medidor-form [formulario]="formulario"></app-medidor-form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-gauge-high"
+      [titulo]="detalle()?.nombre"
+      [subtitulo]="detalle()?.alias ? 'Alias ' + detalle()?.alias : ''"
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <app-medidor-form [formulario]="formulario"></app-medidor-form>
+  }
 </app-form-pantalla>

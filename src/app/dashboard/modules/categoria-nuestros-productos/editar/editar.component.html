@@ -10,5 +10,18 @@
   saveLabel="Actualizar"
   (save)="validarRegistros()"
 >
-  <app-form [formulario]="formulario" [update]="true"></app-form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-tags"
+      [titulo]="detalle()?.nombre"
+      subtitulo="Categoría de productos Tancol."
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <app-form [formulario]="formulario" [update]="true"></app-form>
+  }
 </app-form-dialog>
