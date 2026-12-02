@@ -1,13 +1,15 @@
 import { NativeTableComponent } from './native-table.component';
 import { TcNativeTableCellDirective } from './native-table-cell.directive';
 import { TcNativeTableEmptyDirective } from './native-table-empty.directive';
+import { TcNativeTableHeaderDirective } from './native-table-header.directive';
 import { allocateVirtual, isPlaceholder, placeChunk } from './math';
 
 export { NativeTableComponent } from './native-table.component';
 export { TcNativeTableCellDirective } from './native-table-cell.directive';
 export { TcNativeTableEmptyDirective } from './native-table-empty.directive';
+export { TcNativeTableHeaderDirective } from './native-table-header.directive';
 export { PageFetchController } from './page-fetch.controller';
-export { CatalogTableState, catalogPageParams } from './catalog-page';
+export { CatalogTableState, catalogPageParams, cargarTodasLasPaginas, PAGINA_MAXIMA } from './catalog-page';
 export { localPageSource, normalizar, readPath } from './local-page-source';
 export type { LocalPageSource, LocalPageSourceOptions } from './local-page-source';
 export type { CatalogPageQuery, CatalogPageResponse } from './catalog-page';
@@ -55,4 +57,5 @@ export const NATIVE_TABLE_IMPORTS = [
   NativeTableComponent,
   TcNativeTableCellDirective,
   TcNativeTableEmptyDirective,
+  TcNativeTableHeaderDirective,
 ] as const;

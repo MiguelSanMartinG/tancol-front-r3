@@ -17,7 +17,9 @@
           [class.is-menu-open]="columnMenu?.col?.id === col.id"
           (contextmenu)="onHeaderContext($event, col)"
         >
-          @if (col.sortable === false) {
+          @if (headerTemplate(col.id); as encabezado) {
+            <span class="label is-static is-custom"><ng-container [ngTemplateOutlet]="encabezado.template" /></span>
+          } @else if (col.sortable === false) {
             <span class="label is-static">{{ col.label }}</span>
           } @else {
             <button type="button" class="label" (click)="onSortClick(col, $event)">
@@ -27,6 +29,7 @@
               }
             </button>
           }
+          @if (!headerTemplate(col.id)) {
           <button
             type="button"
             class="col-menu-btn"
@@ -39,6 +42,7 @@
               <span class="indicator"></span>
             }
           </button>
+          }
           @if (col.resizable !== false) {
             <span class="resize-handle" (pointerdown)="onResizeStart($event, col)"></span>
           }

@@ -14,3 +14,15 @@ Referencia para saber qué cambió en la interfaz sin tocar la API.
 - Celdas editables con cuadro de captura (Bitácora, Inventario diario).
 - Aviso de novedades por versión (`src/app/core/version/changelog.ts`).
 - Correcciones de ortografía.
+- Eliminar varios registros a la vez en los 25 catálogos (02-12): casilla en la columna 1 (y «seleccionar todos» en el
+  encabezado) y panel lateral con la lista para quitar registros antes de eliminar. Usa el mismo `DELETE` de cada
+  catálogo, uno por uno; los que el back rechace (p. ej. 409 por estar en uso) se quedan en la lista con su mensaje,
+  así que conviene que esos errores traigan un `message` claro. En Empleados desactiva, como el botón individual.
+- Plantilla de importación (02-12) en los 8 catálogos con importar: Excel con hoja de instrucciones, encabezados que reconoce el
+  importador (obligatorios con *), listas desplegables con los valores registrados (tipos de cliente, rutas, opciones
+  fijas) y mensaje de escribir los nombres tal cual están registrados. Se arma con la configuración del importador; para
+  otro catálogo basta con agregar `plantilla: { titulo }`.
+- Importar ya no crea valores de catálogo (02-12): si un tipo, categoría, unidad, almacén, insumo o proveedor del archivo no
+  está registrado, la fila queda con error («no está registrado en …; escríbelo tal cual está registrado») y no se
+  guarda. Antes se creaba con el nombre escrito, lo que generaba duplicados por mala escritura. Si el back crea
+  catálogos por su cuenta en `…/importacion` (lote), conviene que aplique la misma regla.

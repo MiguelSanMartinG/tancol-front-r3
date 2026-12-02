@@ -1,5 +1,5 @@
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
-import { Component, computed, effect, EventEmitter, inject, OnInit, Output, Signal, signal, untracked } from '@angular/core';
+import { Component, computed, DestroyRef, effect, EventEmitter, inject, OnInit, Output, Signal, signal, untracked } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { MessageErrorComponent } from '@shared/components/message-error/message-error.component';
@@ -15,6 +15,8 @@ import { UnidadMedidaService } from '../../unidades-medida/service/unidad-medida
 import { environment } from '../../../../../environments/environment';
 import { productoStockValido } from '../services/producto-stock.validator';
 import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { AccesoInsumoResponse, WhitelistInsumoApiService } from '../services/whitelist-insumo.api.service';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-editar',
@@ -81,6 +83,23 @@ export class EditarComponent implements OnInit  {
   });
   messageService = inject(MessageService);
 
+  private readonly whitelistApi = inject(WhitelistInsumoApiService);
+  /** Acceso por departamento (solo en «Ver detalle»); null mientras carga, `error` si no se pudo consultar. */
+  private readonly acceso = signal<{ usarWhitelist: boolean; datos: AccesoInsumoResponse } | 'error' | null>(null);
+  private accesoSub: { unsubscribe(): void } | null = null;
+
+  private cargarAcceso(idProducto: string): void {
+    this.accesoSub?.unsubscribe();
+    this.acceso.set(null);
+    this.accesoSub = forkJoin({
+      config: this.whitelistApi.getConfiguracion(),
+      datos: this.whitelistApi.getAccesoInsumo(idProducto),
+    }).subscribe({
+      next: ({ config, datos }) => this.acceso.set({ usarWhitelist: !!config?.usarWhitelist, datos }),
+      error: () => this.acceso.set('error'),
+    });
+  }
+
   /** Datos de la tarjeta de «Ver detalle». */
   readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
     const r = this.itemDto();
@@ -122,8 +141,27 @@ export class EditarComponent implements OnInit  {
           { etiqueta: 'Fecha de vigencia', valor: r.tieneVigencia ? this.fechaCorta(r.fechaVigencia) : null },
         ],
       },
+      this.seccionAcceso(),
     ];
   });
+
+  /** Buzón 17.6: departamentos con acceso al insumo en salidas de material. */
+  private seccionAcceso(): SeccionDetalle {
+    const acceso = this.acceso();
+    const seccion = { titulo: 'Acceso por departamento', icono: 'fa-solid fa-user-lock' };
+    if (acceso === null) return { ...seccion, campos: [{ etiqueta: 'Departamentos', valor: 'Cargando…' }] };
+    if (acceso === 'error') return { ...seccion, campos: [{ etiqueta: 'Departamentos', valor: 'No se pudo consultar' }] };
+    if (!acceso.usarWhitelist) {
+      return { ...seccion, campos: [{ etiqueta: 'Departamentos', valor: 'Lista de acceso apagada: todos los empleados pueden pedir este insumo.', completo: true }] };
+    }
+    const departamentos = (acceso.datos?.departamentos ?? [])
+      .map((d) => {
+        const todos = d.empleadosConAcceso >= d.empleadosTotales;
+        return `${d.nombre} (${todos ? 'todos' : `${d.empleadosConAcceso} de ${d.empleadosTotales}`})`;
+      })
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    return { ...seccion, campos: [{ etiqueta: 'Departamentos con acceso', lista: departamentos }] };
+  }
 
   /** «2026-12-01» → «01 dic 2026» sin desfase de zona horaria. */
   private fechaCorta(valor?: string | null): string | null {
@@ -134,6 +172,12 @@ export class EditarComponent implements OnInit  {
   }
 
   constructor(){
+    // En «Ver detalle» se consulta quién tiene acceso al insumo.
+    effect(() => {
+      const item = this.itemDto();
+      if (this.soloLectura() && item?.idProducto) untracked(() => this.cargarAcceso(item.idProducto));
+    });
+    inject(DestroyRef).onDestroy(() => this.accesoSub?.unsubscribe());
     effect( ()=> {
       if(this.itemDto() !== null){
         untracked(() => {

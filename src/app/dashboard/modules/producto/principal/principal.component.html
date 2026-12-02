@@ -24,6 +24,7 @@
         <p-button label="Registrar" icon="pi pi-plus" (onClick)="displayCreate()" />
         <p-button label="Revisar stock mínimo" icon="pi pi-refresh" [loading]="reviewingStock" (onClick)="revisarStockMinimo()" />
         <p-button label="Importar" [outlined]="true" severity="success" icon="pi pi-upload" (onClick)="importFile.display = true" />
+        <app-eliminar-seleccion [seleccion]="seleccion" nombre="insumos" (eliminados)="page.resetAndLoad()" />
         <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="page.clearQuery()" />
         <label class="whitelist-toggle">
           <input type="checkbox" [checked]="usarWhitelist" [disabled]="savingWhitelist || loadingWhitelistConfig" (change)="actualizarWhitelist($event)" />
@@ -34,6 +35,8 @@
           <input pInputText type="text" [value]="page.searchDraft" (input)="page.onSearch($any($event.target).value)" placeholder="Buscar en tabla" />
         </p-iconfield>
       </div>
+      <ng-template tcNativeTableHeader="seleccion"><app-casilla-seleccion [seleccion]="seleccion" [filas]="page.rows()" /></ng-template>
+      <ng-template tcNativeTableCell="seleccion" let-row><app-casilla-seleccion [seleccion]="seleccion" [fila]="row" /></ng-template>
       <ng-template tcNativeTableCell="foto" let-row><app-miniatura [idImagen]="row.idImagen" [nombre]="row.nombre" /></ng-template>
       <ng-template tcNativeTableCell="index" let-index="index"><span class="cell-text">{{ index + 1 }}</span></ng-template>
       <ng-template tcNativeTableCell="sku" let-row><span class="cell-text">{{ row.sku }}</span></ng-template>

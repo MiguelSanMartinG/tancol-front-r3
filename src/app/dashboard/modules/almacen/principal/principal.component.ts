@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { Component, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { EmpleadoApiService } from '../../empleados/services/empleado.api.service';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -26,7 +27,7 @@ const ESTADO = [
 
 @Component({
   selector: 'app-principal',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -55,6 +56,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   readonly configurationImport = {
+    // Botón «Descargar plantilla» en el paso 1 de Importar.
+    plantilla: { titulo: 'Almacenes' },
     // Importación por lotes; llave: nombre (sin mayúsculas ni espacios extremos).
     lote: {
       llave: 'nombre',
@@ -76,6 +79,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'idResponsable',
         label: 'Responsable',
+        catalogo: 'Empleados',
         aliases: ['Empleado responsable', 'Encargado', 'Responsable del almacén'],
         column: '',
         unique: false,
@@ -94,7 +98,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     titleDownload: 'almacenes',
   };
 
+  private readonly apiSeleccion = inject(AlmacenApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<AlmacenResponseDto>({
+    clave: (f) => f.id,
+    etiqueta: (f) => f.nombre,
+    eliminar: (f) => this.apiSeleccion.delete(f.id),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<AlmacenResponseDto>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 240, filter: { type: 'text' }, align: 'left' },
     { id: 'responsableNombre', label: 'Responsable', field: 'responsableNombre', width: 220, sortable: false, align: 'left' },

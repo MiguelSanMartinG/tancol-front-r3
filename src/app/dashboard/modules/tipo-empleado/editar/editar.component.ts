@@ -1,4 +1,4 @@
-import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { TarjetaDetalleComponent, SeccionDetalle, nombresEmpleados } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
 import { TipoEmpleadoResponse } from '../services/dtos/tipo-empleado.response';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
@@ -41,7 +41,6 @@ export class EditarComponent {
   readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
     const r = this.detalle();
     if (!r) return [];
-    const empleados = Array.isArray(r.empleados) ? r.empleados.length : null;
     return [
       {
         titulo: 'Datos del tipo de empleado',
@@ -49,8 +48,12 @@ export class EditarComponent {
         campos: [
           { etiqueta: 'Nombre', valor: r.nombre },
           { etiqueta: 'Alias', valor: r.alias },
-          { etiqueta: 'Empleados', valor: empleados != null ? empleados.toLocaleString('es-MX') : null },
         ],
+      },
+      {
+        titulo: 'Empleados con este tipo',
+        icono: 'fa-solid fa-users',
+        campos: [{ etiqueta: 'Empleados', lista: nombresEmpleados(r.empleados), completo: true }],
       },
     ];
   });

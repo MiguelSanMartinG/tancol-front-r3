@@ -15,6 +15,9 @@
       icono="fa-solid fa-table-cells-large"
       [titulo]="detalle()?.name"
       subtitulo="Pantalla del sistema."
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
       [secciones]="seccionesDetalle()"
       [cargando]="!detalle()"
     />

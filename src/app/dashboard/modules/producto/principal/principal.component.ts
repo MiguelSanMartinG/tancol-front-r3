@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import {
@@ -41,7 +42,7 @@ import {
 
 @Component({
   selector: 'app-principal',
-  imports: [MasAccionesComponent, MiniaturaComponent, 
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, MasAccionesComponent, MiniaturaComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -77,7 +78,19 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { value: 'true', label: 'Activo' },
     { value: 'false', label: 'Inactivo' },
   ];
+  private readonly apiSeleccion = inject(ProductoApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<ProductoResponseDto>({
+    clave: (f) => f.idProducto,
+    etiqueta: (f) => f.nombre,
+    detalle: (f) => f.sku,
+    eliminar: (f) => this.apiSeleccion.delete(f.idProducto),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<ProductoResponseDto>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'sku', label: 'SKU', field: 'sku', width: 140, filter: { type: 'text' }, align: 'left' },
@@ -110,6 +123,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   departamentosDisponibles: Array<{ label: string; value: string }> = [];
   
   configurationImport = {
+    // Botón «Descargar plantilla» en el paso 1 de Importar.
+    plantilla: { titulo: 'Insumos' },
     service:null,
     // Importación por lotes: cientos de insumos por llamada, sin un alta por fila.
     lote: {
@@ -151,6 +166,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       {
         nameProperty: 'categoriaProductoId',
         label: 'Categoria Insumo',
+        catalogo: 'Categorías de producto',
         aliases: ['categoria', 'categoria de insumo', 'categoria del insumo', 'nombre categoria'],
         column: '',
         id: true,
@@ -159,14 +175,12 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         query: '?nombre=',
         required: true,
         type: 'catalog',
-        createField: 'nombre',
         catalogValues: [],
-        service:null,
-        getId: (result: any) => result.idCategoria ?? result.id,
       },
       {
         nameProperty: 'unidadMedidaDefault',
         label: 'Unidad de medida',
+        catalogo: 'Unidades de medida',
         aliases: ['unidad', 'unidad de medida', 'um', 'unidad medida default'],
         column: '',
         id: true,
@@ -175,10 +189,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
         query: '?nombre=',
         required: true,
         type: 'catalog',
-        createField: 'nombre',
         catalogValues: [],
-        service:null,
-        getId: (result: UnidadMedidaResponse) => result.idUnidadDeMedida,
       },
       {
         nameProperty: 'descripcion',
@@ -242,7 +253,6 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       const propiedadTipoProveedor:any = this.configurationImport.properties.find(p => p.nameProperty === 'categoriaProductoId');
       if (propiedadTipoProveedor) {
         propiedadTipoProveedor.catalogValues = catalogoTipoProveedor;
-        propiedadTipoProveedor.service = this.catalogoProveedorService;
         console.log('this.configurationImport',this.configurationImport);
       }
     
@@ -265,7 +275,6 @@ export class PrincipalComponent implements OnInit, OnDestroy {
             const propiedadTipoCliente:any = this.configurationImport.properties.find(p => p.nameProperty === 'unidadMedidaDefault');
             if (propiedadTipoCliente) {
               propiedadTipoCliente.catalogValues = catalogoUnidadMedida;
-              propiedadTipoCliente.service = catalogoUnidadMedidaService;
               console.log('this.configurationImport',this.configurationImport);
             }
             });

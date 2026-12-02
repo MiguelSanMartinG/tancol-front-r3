@@ -16,7 +16,13 @@
     @if (active === 0) {
       <div class="carga">
         <p class="titulo">Sube tu archivo de Excel <span class="obligatorio">*</span></p>
-        <p class="ayuda">La primera fila de la primera hoja debe tener los encabezados (.xlsx).</p>
+        <p class="ayuda">
+          @if (plantilla) {
+            Usa la plantilla: trae los campos obligatorios marcados y listas con los valores registrados.
+          } @else {
+            La primera fila de la primera hoja debe tener los encabezados (.xlsx).
+          }
+        </p>
         <input #fileInput type="file" class="hidden" accept=".xlsx" (change)="onUpload($event)" />
         <p-button
           icon="pi pi-upload"
@@ -25,6 +31,16 @@
           [loading]="leyendo"
           (onClick)="fileInput.click()"
         />
+        @if (plantilla) {
+          <p-button
+            icon="pi pi-download"
+            label="Descargar plantilla"
+            severity="secondary"
+            [outlined]="true"
+            [loading]="descargandoPlantilla"
+            (onClick)="descargarPlantilla()"
+          />
+        }
       </div>
 
       @if (selectedFileName) {
@@ -134,16 +150,6 @@
             <strong>{{ conErrores.length }}</strong> con errores
           </button>
         </div>
-        @if (catalogosPorCrear.length) {
-          <div class="aviso aviso-alerta">
-            <strong>Valores que no existen y se crearán al importar:</strong>
-            <ul>
-              @for (catalogo of catalogosPorCrear; track $index) {
-                <li>{{ catalogo.campo }}: {{ catalogo.valores.join(', ') }}</li>
-              }
-            </ul>
-          </div>
-        }
         @if (conErrores.length) {
           <p>
             Las filas con errores no se importarán. Corrígelas en el Excel y vuelve a cargarlo{{

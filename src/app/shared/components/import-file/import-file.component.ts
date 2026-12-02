@@ -11,6 +11,7 @@ import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { MenuItem, MessageService } from 'primeng/api';
 import { StepsModule } from 'primeng/steps';
 import ExcelJS from 'exceljs';
+import { catalogoDePlantilla, ConfigPlantilla, descargarPlantilla } from './plantilla-importacion';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -49,8 +50,6 @@ interface Registro {
   errores: string[];
   /** Ya está en el sistema: no se importa, pero no cuenta como error. */
   existe: boolean;
-  /** Valores que no existen en su catálogo y se crearán al importar. */
-  porCrear: { property: any; label: string }[];
   /** Nota sin error (p. ej. «ya existe: se actualizará»). */
   aviso?: string;
 }
@@ -135,7 +134,6 @@ export class ImportFileComponent {
   /** Registros de la tabla según el filtro, y los que de ellos se pintan. */
   totalTabla = 0;
   filasTabla: Registro[] = [];
-  catalogosPorCrear: { campo: string; valores: string[] }[] = [];
   verificando = false;
   importando = false;
   importados = 0;
@@ -146,6 +144,27 @@ export class ImportFileComponent {
 
   get lote(): ImportacionLote | null {
     return this.configuration()?.lote ?? null;
+  }
+
+  /** Plantilla descargable (opcional por catálogo). */
+  get plantilla(): ConfigPlantilla | null {
+    return this.configuration()?.plantilla ?? null;
+  }
+
+  descargandoPlantilla = false;
+
+  async descargarPlantilla() {
+    const plantilla = this.plantilla;
+    if (!plantilla || this.descargandoPlantilla) return;
+    this.descargandoPlantilla = true;
+    try {
+      const propiedades = (this.configuration().properties ?? []).filter((p: any) => this.esVisible(p));
+      await descargarPlantilla(plantilla, propiedades);
+    } catch {
+      this.messageService.add({ key: 'top-right', severity: 'error', summary: 'Plantilla', detail: 'No se pudo generar la plantilla. Intenta de nuevo.' });
+    } finally {
+      this.descargandoPlantilla = false;
+    }
   }
 
   get ocupado(): boolean {
@@ -208,7 +227,6 @@ export class ImportFileComponent {
     this.filtro = null;
     this.totalTabla = 0;
     this.filasTabla = [];
-    this.catalogosPorCrear = [];
     this.importados = 0;
     this.actualizados = 0;
     this.progress = { current: 0, total: 0 };
@@ -231,8 +249,13 @@ export class ImportFileComponent {
       await workbook.xlsx.load(await file.arrayBuffer());
       // Se cerró el diálogo o se eligió otro archivo mientras se leía este.
       if (lectura !== this.lectura) return;
-      const worksheet = workbook.worksheets[0];
-      if (!worksheet) {
+      // La plantilla tiene «Instrucciones» primero: se lee la hoja «Datos» si existe.
+      const worksheet = workbook.getWorksheet('Datos') ?? workbook.worksheets[0];
+      const deCatalogo = catalogoDePlantilla(workbook);
+      const plantilla = this.plantilla;
+      if (plantilla && deCatalogo && deCatalogo !== plantilla.titulo.trim().toLowerCase()) {
+        this.errorArchivo = `Este archivo es la plantilla de ${deCatalogo}, no de ${plantilla.titulo.toLowerCase()}. Descarga la plantilla correcta.`;
+      } else if (!worksheet) {
         this.errorArchivo = 'El archivo no tiene hojas.';
       } else {
         this.leerHoja(worksheet);
@@ -421,7 +444,6 @@ export class ImportFileComponent {
 
       if (this.lote) await this.marcarExistentes(this.lote);
       this.agrupar();
-      this.resumirCatalogos();
     } finally {
       this.verificando = false;
     }
@@ -482,7 +504,6 @@ export class ImportFileComponent {
     this.conErrores = this.registros.filter((r) => r.errores.length && !r.existe);
     this.filtro = null;
     this.mostrarEnTabla([...this.conErrores, ...this.yaExisten, ...this.validos]);
-    this.resumirCatalogos();
   }
 
   /** La casilla cambia qué se importa sin volver a verificar. */
@@ -520,7 +541,6 @@ export class ImportFileComponent {
       objeto: {},
       errores: [],
       existe: false,
-      porCrear: [],
     };
 
     for (const { property, columna } of this.campos) {
@@ -582,14 +602,13 @@ export class ImportFileComponent {
           (o: any) => this.normalizarValor(String(o.label ?? '')) === buscado
         );
         if (opcion) return opcion.value;
-        if (property.service && property.createField) {
-          registro.porCrear.push({ property, label: texto });
-          return undefined;
-        }
+        // Un valor que no está registrado nunca se crea desde el importador: así una mala escritura
+        // no genera un duplicado en el catálogo («Mayoreo» y «Mayorep»).
+        const catalogo = property.catalogo ?? property.label;
         return invalido(
           property.catalogValues.length
-            ? `«${texto}» no existe en el catálogo.`
-            : `«${texto}» no se encontró; el catálogo está vacío o aún no termina de cargar.`
+            ? `«${texto}» no está registrado en «${catalogo}». Escríbelo tal cual está registrado o regístralo primero en ese catálogo.`
+            : `«${texto}» no se encontró: el catálogo «${catalogo}» está vacío o aún no termina de cargar.`
         );
       }
 
@@ -682,55 +701,7 @@ export class ImportFileComponent {
     }
   }
 
-  private resumirCatalogos() {
-    const porCampo = new Map<any, Map<string, string>>();
-    for (const registro of this.validos) {
-      for (const { property, label } of registro.porCrear) {
-        const valores = porCampo.get(property) ?? new Map<string, string>();
-        if (!valores.has(this.normalizarValor(label))) valores.set(this.normalizarValor(label), label);
-        porCampo.set(property, valores);
-      }
-    }
-    this.catalogosPorCrear = [...porCampo].map(([property, valores]) => ({
-      campo: property.label,
-      valores: [...valores.values()],
-    }));
-  }
-
   // ---------- Paso 4: importar ----------
-
-  /** Crea una sola vez cada valor de catálogo faltante y lo asigna a los registros que lo usan. */
-  private async crearCatalogos(registros: Registro[]) {
-    const grupos = new Map<any, Map<string, { label: string; registros: Registro[] }>>();
-    for (const registro of registros) {
-      for (const { property, label } of registro.porCrear) {
-        const valores = grupos.get(property) ?? new Map<string, { label: string; registros: Registro[] }>();
-        const grupo = valores.get(this.normalizarValor(label)) ?? { label, registros: [] };
-        grupo.registros.push(registro);
-        valores.set(this.normalizarValor(label), grupo);
-        grupos.set(property, valores);
-      }
-    }
-
-    for (const [property, valores] of grupos) {
-      for (const grupo of valores.values()) {
-        try {
-          const result: any = await firstValueFrom(
-            property.service.create({ [property.createField]: grupo.label })
-          );
-          const id = property.getId
-            ? property.getId(result)
-            : result?.[property.nameProperty] ?? result?.id;
-          if (this.vacio(id)) throw new Error('el servidor no devolvió su identificador.');
-          for (const registro of grupo.registros) this.asignar(registro.objeto, property, id);
-          property.catalogValues?.push({ label: grupo.label, value: id });
-        } catch (error: any) {
-          const motivo = `${property.label}: no se pudo crear «${grupo.label}» en el catálogo: ${this.mensajeDe(error)}`;
-          for (const registro of grupo.registros) registro.errores.push(motivo);
-        }
-      }
-    }
-  }
 
   private async importarRegistros() {
     const registros = this.validos;
@@ -739,8 +710,6 @@ export class ImportFileComponent {
     this.importando = true;
 
     try {
-      await this.crearCatalogos(registros);
-
       if (this.lote) {
         await this.importarPorLotes(this.lote, registros);
       } else for (const registro of registros) {

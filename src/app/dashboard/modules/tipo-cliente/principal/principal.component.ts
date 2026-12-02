@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -22,7 +23,7 @@ import { TipoClienteApiService } from '../services/tipo-cliente.api.service';
   selector: 'app-principal',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     RouterOutlet,
     BotonRegresarComponent,
     HeaderComponent,
@@ -44,6 +45,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   readonly configurationImport = {
+    // Botón «Descargar plantilla» en el paso 1 de Importar.
+    plantilla: { titulo: 'Tipos de cliente' },
     service: this.api as any,
     // Importación por lotes; llave: nombre (sin mayúsculas ni espacios extremos).
     lote: {
@@ -63,7 +66,19 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     titleDownload: 'Tipos de cliente',
   };
 
+  private readonly apiSeleccion = inject(TipoClienteApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<TipoClienteResponse>({
+    clave: (f) => f.idTiposClientes,
+    etiqueta: (f) => f.nombre,
+    detalle: (f) => f.alias,
+    eliminar: (f) => this.apiSeleccion.delete(f.idTiposClientes),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<TipoClienteResponse>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 240, filter: { type: 'text' }, align: 'left' },
     { id: 'alias', label: 'Alias', field: 'alias', width: 200, filter: { type: 'text' }, align: 'left' },

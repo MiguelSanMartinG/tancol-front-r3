@@ -192,8 +192,6 @@
       <p class="liq-totalizador__nota">
         Con los filtros aplicados; solo suma liquidaciones finalizadas (las canceladas van aparte). Usa el total estimado de cada liquidación.
         @if (t.sinConcluir) { {{ t.sinConcluir }} pendiente(s) o en borrador no se suman. }
-        @if (cargandoAyudantes) { Cargando ayudantes… }
-        @if (ayudantesIncompletos) { Ayudantes de las primeras {{ LIMITE_AYUDANTES }} liquidaciones. }
         @if (t.registros > LIMITE_TOTALIZADOR) { Solo se sumaron las primeras {{ LIMITE_TOTALIZADOR }} de {{ t.registros }}: acota las fechas. }
       </p>
     }

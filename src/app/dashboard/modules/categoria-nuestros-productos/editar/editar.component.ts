@@ -43,8 +43,12 @@ export class EditarComponent {
   readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
     const r = this.detalle();
     if (!r) return [];
+    // Buzón 17.4: cada producto trae al menos nombre, alias y enabled.
     const productos = Array.isArray(r.productoList)
-      ? r.productoList.map((p: any) => p?.nombre).filter((n: unknown): n is string => typeof n === 'string' && !!n)
+      ? (r.productoList as { nombre?: string | null; alias?: string | null; enabled?: boolean | null }[])
+          .filter((p) => typeof p?.nombre === 'string' && !!p.nombre.trim())
+          .map((p) => [p.nombre!.trim(), p.alias ? `(${p.alias})` : '', p.enabled === false ? '· inactivo' : ''].filter(Boolean).join(' '))
+          .sort((a, b) => a.localeCompare(b, 'es'))
       : [];
     return [
       {

@@ -23,6 +23,7 @@ import {
 } from '@angular/core';
 import { TcNativeTableCellDirective } from './native-table-cell.directive';
 import { TcNativeTableEmptyDirective } from './native-table-empty.directive';
+import { TcNativeTableHeaderDirective } from './native-table-header.directive';
 import { isFilterActive, parseRange } from './native-table-filter';
 import { autoPinSide, columnWidth, computePinVisual } from './native-table-pin';
 import { cycleSort, sortKeyOf } from './native-table-sort';
@@ -96,6 +97,7 @@ export class NativeTableComponent implements OnChanges {
 
   @ContentChildren(TcNativeTableCellDirective) cellDirs!: QueryList<TcNativeTableCellDirective>;
   @ContentChild(TcNativeTableEmptyDirective) emptyDir?: TcNativeTableEmptyDirective;
+  @ContentChildren(TcNativeTableHeaderDirective) headerDirs!: QueryList<TcNativeTableHeaderDirective>;
 
   @ViewChild('viewport') viewport?: ElementRef<HTMLDivElement>;
   @ViewChild('head') head?: ElementRef<HTMLDivElement>;
@@ -265,6 +267,10 @@ export class NativeTableComponent implements OnChanges {
       sum += this.widthOf(current);
     }
     return sum;
+  }
+
+  headerTemplate(columnId: string): TcNativeTableHeaderDirective | undefined {
+    return this.headerDirs?.find((dir) => dir.columnId === columnId);
   }
 
   cellTemplate(columnId: string): TcNativeTableCellDirective | undefined {

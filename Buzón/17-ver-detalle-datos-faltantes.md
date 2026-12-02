@@ -40,6 +40,19 @@ Todo hecho y publicado en `productivo`; probado en local contra PostgreSQL.
   almacén), no del producto. Solo cuenta empleados activos. Si el insumo no existe responde 409, como el resto del back.
 - **17.7:** la ruta real es `GET modulo` y `GET modulo/:id`; traen `enabled`, `createdAt` y `updatedAt`.
 
+## Estado en el front (2026-12-02, versión 1.7.1)
+
+Todas las tarjetas usan los campos nuevos:
+
+- **17.1:** la edición carga la fecha guardada y la tarjeta la muestra.
+- **17.2:** «Medidor padre» sale de `medidorPadre`; ya no se descarga la lista completa de medidores.
+- **17.3:** la tarjeta lista los empleados por nombre (marca los inactivos).
+- **17.4:** la tarjeta lista los productos con su alias.
+- **17.5:** los permisos salen de `GET rol/:id`; ya no se consulta `Profile?idRole=`. Muestra estado y fechas.
+- **17.6:** sección «Acceso por departamento» con cuántos empleados de cada uno tienen el insumo; si la lista de acceso
+  está apagada, lo indica. Pendiente opcional: que el diálogo «Asignar departamentos» abra con los ya asignados.
+- **17.7:** la tarjeta muestra estado y fechas del módulo.
+
 ---
 
 ## 17.1 Empleados: fecha de nacimiento (prioridad alta)

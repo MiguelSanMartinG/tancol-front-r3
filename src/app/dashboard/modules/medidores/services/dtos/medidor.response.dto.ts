@@ -17,6 +17,8 @@ export interface MedidorResetDto {
 }
 
 export interface MedidorResponseDto {
+  /** Medidor al que pertenece; null si es raíz (buzón 17.2). */
+  medidorPadre?: { id: string; nombre: string; alias: string | null } | null;
   createdAt: string;
   deleted: boolean;
   enabled: boolean;

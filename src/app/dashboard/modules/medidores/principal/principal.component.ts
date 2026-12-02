@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { FlujoVolumenComponent } from '../flujo/flujo-volumen.component';
 import { LITROS_POR_M3, LeyendaM3Pipe, LitrosAM3Pipe } from '../utils/equivalencia-m3.pipe';
@@ -115,7 +116,7 @@ type MedidorTreeCanvas = {
 @Component({
   selector: 'app-medidor-principal',
   standalone: true,
-  imports: [MasAccionesComponent, FlujoVolumenComponent, RequiredMarkerDirective, 
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, MasAccionesComponent, FlujoVolumenComponent, RequiredMarkerDirective, 
     CommonModule,
     LeyendaM3Pipe,
     LitrosAM3Pipe,
@@ -168,7 +169,19 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     { value: 'DESMINERALIZADA', label: 'DESMINERALIZADA' },
     { value: 'PURIFICADA', label: 'PURIFICADA' },
   ];
+  private readonly apiSeleccion = inject(MedidorApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<MedidorResponseDto>({
+    clave: (f) => f.idMedidor,
+    etiqueta: (f) => f.nombre,
+    detalle: (f) => f.alias,
+    eliminar: (f) => this.apiSeleccion.delete(f.idMedidor),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<MedidorResponseDto>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 220, filter: { type: 'text' }, align: 'left' },
     { id: 'alias', label: 'Alias', field: 'alias', width: 150, filter: { type: 'text' }, align: 'left' },

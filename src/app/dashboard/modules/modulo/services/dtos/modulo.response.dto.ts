@@ -3,4 +3,7 @@ export interface ModuloResponseDto {
   name: string;
   parent: ModuloResponseDto;
   ruta: string;
+  enabled?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }

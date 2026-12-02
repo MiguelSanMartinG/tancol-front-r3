@@ -194,84 +194,36 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   } | null = null;
   private totalizadorSub: { unsubscribe(): void } | null = null;
 
-  // Ayudantes por chofer: la lista no los trae, se toman del detalle de cada liquidación (solo al abrir el detalle).
-  readonly LIMITE_AYUDANTES = 150;
-  cargandoAyudantes = false;
-  ayudantesIncompletos = false;
+  // Ayudantes por chofer: vienen en cada renglón de GET liquidacion/page (buzón 18).
   private ayudantesPorChofer = new Map<string, string[]>();
-  private idsTotalizador: string[] = [];
-  private ayudantesCargadosPara = '';
-  private ayudantesSub: { unsubscribe(): void } | null = null;
 
   alternarTotalizador(): void {
     this.mostrarTotalizador = !this.mostrarTotalizador;
-    if (this.mostrarTotalizador) this.cargarAyudantes();
   }
 
   ayudantesDe(chofer: string): string[] {
     // Los nombres pueden traer espacios dobles (p. ej. «Luis Armando  Tudón»): se comparan normalizados.
-    return this.ayudantesPorChofer.get(String(chofer ?? '').replace(/\s+/g, ' ').trim()) ?? [];
+    return this.ayudantesPorChofer.get(normalizarNombre(chofer)) ?? [];
   }
 
-  private ayudantesPromesa: Promise<void> = Promise.resolve();
-  private terminarAyudantes: () => void = () => {};
-  private filasTotalizador: LiquidacionListItem[] = [];
-
-  private cargarAyudantes(): Promise<void> {
-    const nombreDe = (e: any) => [e?.nombre, e?.apellidoPaterno, e?.apellidoMaterno].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-    // Buzón 18: si la lista ya trae `ayudantes`, no hace falta pedir el detalle de cada liquidación.
-    if (this.filasTotalizador.some((l: any) => Array.isArray(l?.ayudantes))) {
-      const mapa = new Map<string, Set<string>>();
-      for (const l of this.filasTotalizador as any[]) {
-        const chofer = nombreDe(l?.chofer);
-        if (!chofer) continue;
-        const set = mapa.get(chofer) ?? new Set<string>();
-        for (const a of l?.ayudantes ?? []) { const n = nombreDe(a); if (n) set.add(n); }
-        mapa.set(chofer, set);
-      }
-      this.ayudantesPorChofer = new Map([...mapa].map(([k, v]) => [k, [...v].sort()]));
-      this.ayudantesIncompletos = false;
-      return Promise.resolve();
-    }
-    const ids = this.idsTotalizador.slice(0, this.LIMITE_AYUDANTES);
-    const clave = ids.join(',');
-    if (!ids.length || clave === this.ayudantesCargadosPara) return this.ayudantesPromesa;
-    this.ayudantesCargadosPara = clave;
-    this.ayudantesIncompletos = this.idsTotalizador.length > this.LIMITE_AYUDANTES;
+  private agruparAyudantes(filas: LiquidacionListItem[]): void {
     const mapa = new Map<string, Set<string>>();
-    const nombre = (e: any) => [e?.nombre, e?.apellidoPaterno, e?.apellidoMaterno].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-    // Si había una carga anterior, se cancela y se resuelve su promesa (el PDF que la esperaba no se queda colgado).
-    this.ayudantesSub?.unsubscribe();
-    this.terminarAyudantes();
-    this.cargandoAyudantes = true;
-    let terminar: () => void = () => {};
-    this.ayudantesPromesa = new Promise<void>((resolve) => (terminar = resolve));
-    this.terminarAyudantes = () => { this.cargandoAyudantes = false; terminar(); };
-    this.ayudantesSub = from(ids)
-      .pipe(mergeMap((id) => this.liquidacionApi.getOne(id).pipe(catchError(() => of(null))), 4))
-      .subscribe({
-        next: (detalle: any) => {
-          for (const t of detalle?.totalizados ?? []) {
-            for (const ch of t?.choferes ?? []) {
-              const nChofer = nombre(ch?.empleado);
-              if (!nChofer) continue;
-              const set = mapa.get(nChofer) ?? new Set<string>();
-              for (const a of ch?.ayudantes ?? []) {
-                const nA = nombre(a?.empleado);
-                if (nA) set.add(nA);
-              }
-              mapa.set(nChofer, set);
-            }
-          }
-          this.ayudantesPorChofer = new Map([...mapa].map(([k, v]) => [k, [...v].sort()]));
-        },
-        complete: () => this.terminarAyudantes(),
-        error: () => this.terminarAyudantes(),
-      });
-    return this.ayudantesPromesa;
+    for (const l of filas) {
+      const chofer = nombreEmpleado(l.chofer);
+      if (!chofer) continue;
+      const set = mapa.get(chofer) ?? new Set<string>();
+      for (const a of l.ayudantes ?? []) {
+        const n = nombreEmpleado(a);
+        if (n) set.add(n);
+      }
+      mapa.set(chofer, set);
+    }
+    this.ayudantesPorChofer = new Map([...mapa].map(([k, v]) => [k, [...v].sort()]));
   }
 
   // ===== Canceladas (opcional): totalizador aparte con su motivo =====
+  /** El motivo sale del detalle de cada cancelada: se piden como máximo estas. */
+  readonly LIMITE_MOTIVOS = 150;
   incluirCanceladas = false;
   liquidacionesCanceladas: LiquidacionListItem[] = [];
   cargandoMotivos = false;
@@ -290,7 +242,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   private cargarMotivosCancelacion(): Promise<void> {
-    const ids = this.liquidacionesCanceladas.slice(0, this.LIMITE_AYUDANTES).map((l) => l.idLiquidacion);
+    const ids = this.liquidacionesCanceladas.slice(0, this.LIMITE_MOTIVOS).map((l) => l.idLiquidacion);
     const clave = ids.join(',');
     if (!ids.length || clave === this.motivosCargadosPara) return this.motivosPromesa;
     this.motivosCargadosPara = clave;
@@ -360,7 +312,6 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     if (!this.totalizador || this.exportandoTotalizador) return;
     this.exportandoTotalizador = true;
     try {
-      await this.cargarAyudantes();
       if (this.incluirCanceladas) await this.cargarMotivosCancelacion();
       const t = this.totalizador;
       const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
@@ -461,7 +412,6 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       ];
       if (t.sinConcluir > 0) notas.push(`${t.sinConcluir} liquidación(es) pendiente(s) o en borrador no se incluyen.`);
       if (t.registros > this.LIMITE_TOTALIZADOR) notas.push(`Solo se sumaron las primeras ${this.LIMITE_TOTALIZADOR} de ${t.registros} liquidaciones.`);
-      if (this.ayudantesIncompletos) notas.push(`Ayudantes de las primeras ${this.LIMITE_AYUDANTES} liquidaciones.`);
       doc.text(notas, PDF_MARGEN, y, { maxWidth: doc.internal.pageSize.getWidth() - PDF_MARGEN * 2 });
 
       aplicarFormatoTancol(doc, datos);
@@ -497,10 +447,7 @@ export class PrincipalComponent implements OnInit, OnDestroy {
             }
             return [...mapa.values()].sort((a, b) => b.total - a.total);
           };
-          this.idsTotalizador = filas.map((l) => l.idLiquidacion);
-          this.filasTotalizador = filas;
-          this.ayudantesCargadosPara = '';
-          if (this.mostrarTotalizador) this.cargarAyudantes();
+          this.agruparAyudantes(filas);
           this.totalizador = {
             total: filas.reduce((acc, l) => acc + this.getTotalEstimado(l), 0),
             liquidaciones: filas.length,
@@ -547,9 +494,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // Al salir no se siguen pidiendo detalles de liquidaciones para el totalizador.
+    // Al salir no se siguen pidiendo motivos de cancelación.
     this.totalizadorSub?.unsubscribe();
-    this.ayudantesSub?.unsubscribe();
     this.motivosSub?.unsubscribe();
     this.page.destroy();
   }
@@ -682,4 +628,13 @@ export class PrincipalComponent implements OnInit, OnDestroy {
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
   }
+}
+
+/** Junta los espacios repetidos y quita los de los extremos. */
+function normalizarNombre(texto: string | null | undefined): string {
+  return String(texto ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function nombreEmpleado(e: { nombre?: string | null; apellidoPaterno?: string | null; apellidoMaterno?: string | null } | null | undefined): string {
+  return normalizarNombre([e?.nombre, e?.apellidoPaterno, e?.apellidoMaterno].filter(Boolean).join(' '));
 }

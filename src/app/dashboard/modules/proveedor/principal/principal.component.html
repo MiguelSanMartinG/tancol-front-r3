@@ -22,6 +22,7 @@
         >
           <div tcNativeTableToolbar>
             <p-button label="Registrar" icon="pi pi-plus" (onClick)="displayCreate()" />
+        <app-eliminar-seleccion [seleccion]="seleccion" nombre="proveedores" (eliminados)="resetAndLoad()" />
             <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="clearQuery()" />
             <p-button label="Importar" (onClick)="importFile.display = true" [outlined]="true" severity="success" icon="pi pi-upload" />
             <p-iconfield iconPosition="left">
@@ -31,6 +32,8 @@
               <input pInputText type="text" [value]="searchDraft" (input)="onSearch($any($event.target).value)" placeholder="Buscar en tabla" />
             </p-iconfield>
           </div>
+      <ng-template tcNativeTableHeader="seleccion"><app-casilla-seleccion [seleccion]="seleccion" [filas]="rows()" /></ng-template>
+      <ng-template tcNativeTableCell="seleccion" let-row><app-casilla-seleccion [seleccion]="seleccion" [fila]="row" /></ng-template>
           <ng-template tcNativeTableCell="index" let-index="index">
             <span class="cell-text">{{ index + 1 }}</span>
           </ng-template>

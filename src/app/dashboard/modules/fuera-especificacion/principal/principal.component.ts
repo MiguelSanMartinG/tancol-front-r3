@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -21,7 +22,7 @@ import { FueraEspecificacionApiService } from '../services/fuera-especificacion.
   selector: 'app-principal-fuera-especificacion',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     RouterOutlet,
     BotonRegresarComponent,
     HeaderComponent,
@@ -41,7 +42,19 @@ export class PrincipalFueraEspecificacionComponent implements OnInit, OnDestroy 
     this.page.table = table;
   }
 
+  private readonly apiSeleccion = inject(FueraEspecificacionApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<FueraEspecificacionResponse>({
+    clave: (f) => f.id,
+    etiqueta: (f) => f.motivo,
+    detalle: (f) => f.tipoRezago,
+    eliminar: (f) => this.apiSeleccion.delete(f.id),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<FueraEspecificacionResponse>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'motivo', label: 'Motivo', field: 'motivo', width: 320, filter: { type: 'text' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },

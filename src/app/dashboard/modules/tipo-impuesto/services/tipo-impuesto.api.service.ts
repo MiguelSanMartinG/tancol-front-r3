@@ -52,7 +52,7 @@ export class TipoImpuestoApiService {
     );
   }
   delete(id: string) {
-    return this.http.delete<TipoImpuestoResponseDto>('tipo-impuesto' + id).pipe(
+    return this.http.delete<TipoImpuestoResponseDto>('tipo-impuesto/' + id).pipe(
       tap((resp) => {
         this.listAll.update((list) => {
           const filter = list.filter((row) => row.id != id);

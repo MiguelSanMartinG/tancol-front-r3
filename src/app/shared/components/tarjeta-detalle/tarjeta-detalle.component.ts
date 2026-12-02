@@ -50,3 +50,15 @@ export class TarjetaDetalleComponent {
     return valor === null || valor === undefined || String(valor).trim() === '';
   }
 }
+
+/** Nombres completos de una lista de empleados, ordenados; marca los inactivos. */
+export function nombresEmpleados(lista: unknown): string[] {
+  if (!Array.isArray(lista)) return [];
+  return (lista as { nombre?: string | null; apellidoPaterno?: string | null; apellidoMaterno?: string | null; enabled?: boolean | null }[])
+    .map((e) => {
+      const nombre = [e?.nombre, e?.apellidoPaterno, e?.apellidoMaterno].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+      return nombre && e?.enabled === false ? `${nombre} (inactivo)` : nombre;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'es'));
+}

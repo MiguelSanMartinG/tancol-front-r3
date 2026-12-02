@@ -9,7 +9,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-read-only/status-binary-read-only.component';
 import { EmpleadoResponseDto } from '../services/dtos/empleado.response';
 import { EmpleadoApiService } from '../services/empleado.api.service';
-import { switchMap } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-eliminar',
@@ -47,13 +47,9 @@ export class EliminarComponent {
     });
   }
 
-  submit() {
-    const empleadoId = this.itemDto()?.idEmpleado;
-    if (!empleadoId) {
-      return;
-    }
-
-    this.tipoEmpleadoApiService
+  /** Desactiva al empleado (el catálogo no lo borra: conserva sus datos y lo marca inactivo). */
+  desactivar(empleadoId: string): Observable<unknown> {
+    return this.tipoEmpleadoApiService
       .getOne(empleadoId)
       .pipe(
         switchMap((empleado: any) =>
@@ -90,7 +86,16 @@ export class EliminarComponent {
             empleadoId
           )
         )
-      )
+      );
+  }
+
+  submit() {
+    const empleadoId = this.itemDto()?.idEmpleado;
+    if (!empleadoId) {
+      return;
+    }
+
+    this.desactivar(empleadoId)
       .subscribe(() => {
         this.handleHide();
         this.deleted.emit();

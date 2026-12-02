@@ -1,6 +1,6 @@
 import { HttpParams } from '@angular/common/http';
 import { signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { filtersToParams } from './native-table-filter';
 import { NativeTableComponent } from './native-table.component';
 import { sortToParams } from './native-table-sort';
@@ -37,6 +37,26 @@ export function catalogPageParams(query: CatalogPageQuery): HttpParams {
     params = params.set(key, value);
   }
   return params;
+}
+
+/** El back regresa como máximo 100 registros por página. */
+export const PAGINA_MAXIMA = 100;
+
+/**
+ * Todos los registros de una consulta paginada: pide la primera página y, con su total, las demás (de 100 en 100).
+ */
+export function cargarTodasLasPaginas<T>(
+  pedir: (page: number, pageSize: number) => Observable<CatalogPageResponse<T>>,
+): Observable<T[]> {
+  return pedir(1, PAGINA_MAXIMA).pipe(
+    switchMap((primera) => {
+      const items = primera?.items ?? [];
+      const paginas = Math.ceil(Number(primera?.total ?? items.length) / PAGINA_MAXIMA);
+      if (paginas <= 1) return of(items);
+      const resto = Array.from({ length: paginas - 1 }, (_, i) => pedir(i + 2, PAGINA_MAXIMA).pipe(map((r) => r?.items ?? [])));
+      return forkJoin(resto).pipe(map((demas) => items.concat(...demas)));
+    }),
+  );
 }
 
 export class CatalogTableState<T extends object> {
@@ -112,6 +132,12 @@ export class CatalogTableState<T extends object> {
     this.sort.set(null);
     this.filters.set({});
     this.resetAndLoad();
+  }
+
+  /** Todos los registros con la búsqueda, filtros y orden actuales (para «seleccionar todos»). */
+  cargarTodos(): Observable<T[]> {
+    const consulta = { search: this.searchDraft.trim(), filters: this.filters(), sort: this.sort() };
+    return cargarTodasLasPaginas((page, pageSize) => this.request({ ...consulta, page, pageSize }));
   }
 
   private fetchPage(page: number, isReset: boolean, gen: number): void {

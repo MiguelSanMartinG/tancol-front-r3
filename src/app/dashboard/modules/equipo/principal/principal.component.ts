@@ -1,3 +1,5 @@
+import { cargarTodasLasPaginas } from '@shared/ui/native-table';
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import { Component, computed, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { TagModule } from 'primeng/tag';
@@ -15,6 +17,7 @@ import {
   PageFetchController,
   placeNativeChunk,
   TcNativeTableCellDirective,
+  TcNativeTableHeaderDirective,
   TcNativeTableEmptyDirective,
   totalAfterChunk,
   VisibleRangeChange,
@@ -28,7 +31,7 @@ import { EquipoResponse } from '../services/equipo.response';
   selector: 'app-equipo-principal',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [MiniaturaComponent, 
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, MiniaturaComponent, 
     TagModule,
     AppPrimengModule,
     BotonRegresarComponent,
@@ -37,6 +40,7 @@ import { EquipoResponse } from '../services/equipo.response';
     EquipoEliminarComponent,
     NativeTableComponent,
     TcNativeTableCellDirective,
+    TcNativeTableHeaderDirective,
     TcNativeTableEmptyDirective,
   ],
 })
@@ -69,7 +73,22 @@ export class EquipoPrincipalComponent implements OnInit, OnDestroy {
     { value: 'BAJA', label: 'Baja' },
   ];
 
+  private readonly apiSeleccion = inject(EquipoApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<EquipoResponse>({
+    clave: (f) => f.id,
+    etiqueta: (f) => f.nombre,
+    detalle: (f) => f.sku,
+    eliminar: (f) => this.apiSeleccion.delete(f.id),
+    cargarTodos: () => {
+      const consulta = { search: this.searchDraft.trim(), filters: this.filters(), sort: this.sort() };
+      return cargarTodasLasPaginas((page, pageSize) => this.api.getPage({ ...consulta, page, pageSize }));
+    },
+    total: () => this.total(),
+  });
+
   readonly columns = computed<NativeColumn<EquipoResponse>[]>(() => [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 200, filter: { type: 'text' }, align: 'left' },

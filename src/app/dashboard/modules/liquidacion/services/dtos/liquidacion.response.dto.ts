@@ -26,6 +26,8 @@ export interface LiquidacionListItem {
     apellidoMaterno: string | null;
     nombreUsuario: string | null;
   } | null;
+  /** Ayudantes de la liquidación, sin repetir; [] si no hubo (buzón 18). */
+  ayudantes?: { idEmpleado: string; nombre: string; apellidoPaterno: string | null; apellidoMaterno: string | null }[];
   bloqueNota: string;
   numeroPartidas: number;
   totalEstimado: number;

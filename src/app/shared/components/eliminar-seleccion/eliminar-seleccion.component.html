@@ -1,0 +1,80 @@
+<p-button
+  [label]="cantidad() ? textos().verbo + ' (' + cantidad() + ')' : textos().verbo"
+  [icon]="accion() === 'desactivar' ? 'fa-solid fa-user-slash' : 'fa-solid fa-trash'"
+  severity="danger"
+  [outlined]="true"
+  [disabled]="!cantidad()"
+  [attr.title]="cantidad() ? null : 'Marca uno o más registros en la columna 1'"
+  (onClick)="abrir()"
+/>
+
+<p-drawer
+  [visible]="abierto()"
+  (visibleChange)="!$event && cerrar()"
+  position="right"
+  [modal]="false"
+  [blockScroll]="false"
+  appendTo="body"
+  [closeOnEscape]="!eliminando()"
+  [dismissible]="!eliminando()"
+  [style]="{ width: 'min(420px, 100vw)' }"
+>
+  <ng-template #headless>
+  <div class="es-panel" role="dialog" aria-labelledby="es-titulo">
+    <header class="es-cabeza">
+      <div class="es-titulo">
+        <h2 id="es-titulo">{{ textos().verbo }} {{ nombre() }}</h2>
+        <span class="es-conteo">{{ cantidad() }}</span>
+      </div>
+      <button type="button" class="es-cerrar" aria-label="Cerrar" [disabled]="eliminando()" (click)="cerrar()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </header>
+    <p class="es-ayuda">Sigue marcando en la tabla; aquí puedes quitar los que no quieras {{ textos().verbo.toLowerCase() }}.</p>
+
+    <ul class="es-lista">
+      @for (item of lista(); track item.clave) {
+        <li class="es-item" [class.is-error]="item.error">
+          <span class="es-item__icono" aria-hidden="true">
+            <i [class]="item.error ? 'fa-solid fa-triangle-exclamation' : 'fa-regular fa-trash-can'"></i>
+          </span>
+          <div class="es-item__texto">
+            <b>{{ item.etiqueta }}</b>
+            @if (item.detalle) { <small>{{ item.detalle }}</small> }
+            @if (item.error) { <small class="es-item__error">{{ textos().noSe }}: {{ item.error }}</small> }
+          </div>
+          <button
+            type="button"
+            class="es-quitar"
+            [attr.aria-label]="'Quitar ' + item.etiqueta + ' de la lista'"
+            title="Quitar de la lista"
+            [disabled]="eliminando()"
+            (click)="quitar(item.clave)"
+          >
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <footer class="es-pie">
+      @if (eliminando()) {
+        <p class="es-avance" role="status">{{ textos().gerundio }} {{ avance() }} de {{ totalProceso() }}…</p>
+      } @else {
+        <p class="es-aviso"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ textos().aviso }}</p>
+      }
+      <div class="es-acciones">
+        <button type="button" class="es-vaciar" [disabled]="eliminando()" (click)="vaciar()">Vaciar lista</button>
+        <app-boton-cuenta
+          [label]="textos().verbo + ' ' + cantidad()"
+          [icono]="accion() === 'desactivar' ? 'fa-solid fa-user-slash' : 'fa-solid fa-trash'"
+          [textoCuenta]="textos().gerundio + ' en'"
+          severidad="danger"
+          [cargando]="eliminando()"
+          (confirmado)="eliminar()"
+        />
+      </div>
+    </footer>
+  </div>
+  </ng-template>
+</p-drawer>

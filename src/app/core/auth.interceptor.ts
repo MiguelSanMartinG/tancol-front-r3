@@ -12,6 +12,12 @@ export const SKIP_LOADING = new HttpContextToken<boolean>(() => false);
 /** Consultas en segundo plano (p. ej. revisar notificaciones): si fallan no se muestra el aviso de error. */
 export const SKIP_ERROR_DIALOG = new HttpContextToken<boolean>(() => false);
 
+/**
+ * Mientras sea mayor que 0 no se muestra el aviso de error: lo usan procesos por lotes (p. ej. eliminar varios
+ * registros) que muestran el resultado de cada uno en su propia pantalla.
+ */
+export const erroresSilenciados = { activos: 0 };
+
 const ABS_RE = /^https?:\/\//i;
 const I18N_RE = /(^|\/)(assets\/)?i18n\/[^/]+\.json(\?.*)?$/i;
 const AUTH_RE = /\/auth\/(login|signin|register|refresh|forgot|reset)(\/|$)/i;
@@ -71,7 +77,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       // Un dato mal escrito en el login se muestra en el formulario.
       const authMistake = isAuth(url) && status >= 400 && status < 500;
-      if (!isI18n(req.url) && !authMistake && !req.context.get(SKIP_ERROR_DIALOG) && !dialogError.display()) {
+      if (!isI18n(req.url) && !authMistake && !req.context.get(SKIP_ERROR_DIALOG) && erroresSilenciados.activos === 0 && !dialogError.display()) {
         dialogError.dataError.set(error);
         dialogError.request = req.clone();
         dialogError.display.set(true);

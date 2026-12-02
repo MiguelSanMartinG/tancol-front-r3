@@ -28,12 +28,15 @@
         <p-button label="Ver árbol" severity="secondary" icon="pi pi-sitemap" (onClick)="displayArbol()" />
         <p-button label="Reporte anomalías" severity="warn" (onClick)="openAnomaliasDialog()" />
         <p-button label="Flujo de volumen" icon="pi pi-chart-bar" severity="info" [outlined]="true" (onClick)="showFlujoDialog = true" />
+        <app-eliminar-seleccion [seleccion]="seleccion" nombre="medidores" (eliminados)="onMedidorDeleted()" />
         <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="page.clearQuery()" />
         <p-iconfield iconPosition="left">
           <p-inputicon><i class="pi pi-search"></i></p-inputicon>
           <input pInputText type="text" [value]="page.searchDraft" (input)="page.onSearch($any($event.target).value)" placeholder="Buscar en tabla" />
         </p-iconfield>
       </div>
+      <ng-template tcNativeTableHeader="seleccion"><app-casilla-seleccion [seleccion]="seleccion" [filas]="page.rows()" /></ng-template>
+      <ng-template tcNativeTableCell="seleccion" let-row><app-casilla-seleccion [seleccion]="seleccion" [fila]="row" /></ng-template>
       <ng-template tcNativeTableCell="index" let-index="index"><span class="cell-text">{{ index + 1 }}</span></ng-template>
       <ng-template tcNativeTableCell="nombre" let-row>
         <span class="flex min-w-0 items-center gap-1.5">

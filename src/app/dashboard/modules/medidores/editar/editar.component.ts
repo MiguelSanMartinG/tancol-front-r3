@@ -66,7 +66,6 @@ export class EditarComponent {
       valor == null ? null : `${formatoLitros.format(valor)} LTS (${formatoM3.format(valor / LITROS_POR_M3)} m3)`;
     const nombreMedidor = (m?: { nombre?: string | null; alias?: string | null } | null) =>
       m ? [m.nombre, m.alias ? `(${m.alias})` : ''].filter(Boolean).join(' ') : null;
-    const padre = this.buscarPadre(this.medidorApi.listAll(), r.idMedidor);
     return [
       {
         titulo: 'Datos del medidor',
@@ -92,7 +91,7 @@ export class EditarComponent {
         titulo: 'Jerarquía',
         icono: 'fa-solid fa-sitemap',
         campos: [
-          { etiqueta: 'Medidor padre', valor: padre ? nombreMedidor(padre) : this.medidorApi.listAll().length ? 'Sin padre (raíz)' : null },
+          { etiqueta: 'Medidor padre', valor: r.medidorPadre ? nombreMedidor(r.medidorPadre) : 'Sin padre (raíz)' },
           { etiqueta: 'Medidores hijos', lista: (r.medidoresHijos ?? []).map((h) => nombreMedidor(h) ?? '') },
         ],
       },
@@ -109,20 +108,7 @@ export class EditarComponent {
     ];
   });
 
-  /** Medidor que tiene a `id` entre sus hijos (busca en todo el árbol). */
-  private buscarPadre(lista: MedidorResponseDto[], id: string): MedidorResponseDto | null {
-    for (const m of lista) {
-      const hijos = m.medidoresHijos ?? [];
-      if (hijos.some((h) => h.idMedidor === id)) return m;
-      const enHijos = this.buscarPadre(hijos, id);
-      if (enHijos) return enHijos;
-    }
-    return null;
-  }
-
   constructor() {
-    // El medidor padre se obtiene de la lista general (la de la pantalla principal si ya está cargada).
-    if (this.soloLectura && this.medidorApi.listAll().length === 0) this.medidorApi.getAll().subscribe();
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id');
       if (id) {

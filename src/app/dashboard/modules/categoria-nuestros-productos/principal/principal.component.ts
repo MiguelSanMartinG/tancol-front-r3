@@ -1,3 +1,4 @@
+import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -27,7 +28,7 @@ const ESTADO = [
   selector: 'app-principal',
   templateUrl: './principal.component.html',
   styleUrl: './principal.component.scss',
-  imports: [
+  imports: [CasillaSeleccionComponent, EliminarSeleccionComponent, 
     RouterOutlet,
     BotonRegresarComponent,
     HeaderComponent,
@@ -48,7 +49,18 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     this.page.table = table;
   }
 
+  private readonly apiSeleccion = inject(CategoriaNuestrosProductosApiService);
+  /** Registros marcados en la columna 1 para eliminarlos juntos. */
+  readonly seleccion = new SeleccionTabla<CategoriaNuestrosProductosResponse>({
+    clave: (f) => f.idCategoriaComercial,
+    etiqueta: (f) => f.nombre,
+    eliminar: (f) => this.apiSeleccion.delete(f.idCategoriaComercial),
+    cargarTodos: () => this.page.cargarTodos(),
+    total: () => this.page.total(),
+  });
+
   readonly columns: NativeColumn<CategoriaNuestrosProductosResponse>[] = [
+    COLUMNA_SELECCION,
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'nombre', label: 'Nombre', field: 'nombre', width: 260, filter: { type: 'text' }, align: 'left' },
     { id: 'createdAt', label: 'Creado', width: 170, filter: { type: 'date' }, align: 'left' },
