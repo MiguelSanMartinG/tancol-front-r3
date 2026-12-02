@@ -1,6 +1,7 @@
 // auth.interceptor.ts
-import { HttpInterceptorFn, HttpContextToken } from '@angular/common/http';
-import { catchError, finalize, throwError } from 'rxjs';
+import { HttpInterceptorFn, HttpContextToken, HttpEventType } from '@angular/common/http';
+import { catchError, finalize, from, map, retry, tap, throwError } from 'rxjs';
+import { ConexionService, esFalloDeConexion } from './conexion/conexion.service';
 import { environment } from '../../environments/environment';
 import { inject } from '@angular/core';
 import { LoadingService } from '@shared/components/loading/loading-service.service';
@@ -36,6 +37,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const dialogError = inject(DialogErrorService);
   const router = inject(Router);
   const ls = inject(LocalStorageService);
+  const conexion = inject(ConexionService);
 
   const skip = req.context.get(SKIP_LOADING);
 
@@ -64,7 +66,37 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   if (!skip) loading.show(req.method, url);
 
+  // Peticiones al back (no las traducciones ni otros dominios).
+  const esApi = !isI18n(req.url) && url.startsWith(environment.apiUrl.replace(/\/+$/, ''));
+  const esLectura = req.method === 'GET' || req.method === 'HEAD';
+  let fallosSinCaida = 0;
+
+  const mostrarError = (error: unknown) => {
+    const status = Number((error as any)?.status ?? 0);
+    // Un dato mal escrito en el login se muestra en el formulario.
+    const authMistake = isAuth(url) && status >= 400 && status < 500;
+    if (!isI18n(req.url) && !authMistake && !req.context.get(SKIP_ERROR_DIALOG) && erroresSilenciados.activos === 0 && !dialogError.display()) {
+      dialogError.dataError.set(error);
+      dialogError.request = req.clone();
+      dialogError.display.set(true);
+    }
+  };
+
   return next(cloned).pipe(
+    tap((ev) => { if (esApi && ev.type === HttpEventType.Response) conexion.respondio(); }),
+    // Lecturas sin respuesta del servidor (se está reiniciando o no hay red): esperan a que vuelva y se
+    // repiten solas. Si el servidor sí responde a la revisión, se reintenta 2 veces y luego se muestra el error.
+    retry({
+      delay: (error) => {
+        if (!esApi || !esLectura || !conexion.appLista || !esFalloDeConexion(error)) return throwError(() => error);
+        return from(conexion.esperar()).pipe(
+          map((caida) => {
+            if (!caida && ++fallosSinCaida > 2) throw error;
+            return 0;
+          })
+        );
+      },
+    }),
     catchError((error) => {
       const status = Number(error?.status ?? 0);
 
@@ -75,17 +107,29 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      // Un dato mal escrito en el login se muestra en el formulario.
-      const authMistake = isAuth(url) && status >= 400 && status < 500;
-      if (!isI18n(req.url) && !authMistake && !req.context.get(SKIP_ERROR_DIALOG) && erroresSilenciados.activos === 0 && !dialogError.display()) {
-        dialogError.dataError.set(error);
-        dialogError.request = req.clone();
-        dialogError.display.set(true);
+      if (esApi && esFalloDeConexion(error)) {
+        if (!conexion.appLista) {
+          // Al arrancar: sin modal; el aviso flotante aparece al mostrarse la pantalla y sigue revisando.
+          void conexion.esperar();
+          return throwError(() => error);
+        }
+        if (!esLectura) {
+          // Un guardado que no llegó: lo dice el aviso flotante. Si el servidor sí responde, es otro
+          // problema y se muestra el error de siempre.
+          conexion.guardadoPerdido.set(true);
+          conexion.esperar().then((caida) => {
+            if (!caida) {
+              conexion.guardadoPerdido.set(false);
+              mostrarError(error);
+            }
+          });
+          return throwError(() => error);
+        }
       }
+
+      mostrarError(error);
       return throwError(() => error);
     }),
     finalize(() => { if (!skip) loading.hide(req.method, url); })
   );
 };
-
-

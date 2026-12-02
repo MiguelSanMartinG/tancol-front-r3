@@ -1,0 +1,39 @@
+@switch (conexion.estado()) {
+  @case ('perdida') {
+    <div class="aviso-conexion perdida" role="status" aria-live="polite" @aviso>
+      <span class="giro" aria-hidden="true"></span>
+      <div class="texto">
+        <strong>Sin conexión con el servidor</strong>
+        <span>
+          @if (conexion.siguienteEn() > 0) {
+            Reintentando en {{ conexion.siguienteEn() }} s…
+          } @else {
+            Reintentando conexión…
+          }
+          @if (conexion.guardadoPerdido()) {
+            <br />El último cambio no se guardó.
+          }
+        </span>
+      </div>
+      <button type="button" class="accion" (click)="conexion.reintentarAhora()" [disabled]="conexion.siguienteEn() === 0">
+        Reintentar ahora
+      </button>
+    </div>
+  }
+  @case ('restaurada') {
+    <div class="aviso-conexion restaurada" role="status" aria-live="polite" @aviso>
+      <i class="pi pi-check-circle" aria-hidden="true"></i>
+      <div class="texto">
+        <strong>Conexión restaurada</strong>
+        @if (conexion.guardadoPerdido()) {
+          <span>Vuelve a guardar el último cambio.</span>
+        } @else {
+          <span>Los datos se actualizaron.</span>
+        }
+      </div>
+      <button type="button" class="cerrar" aria-label="Cerrar aviso" (click)="conexion.descartarAviso()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </div>
+  }
+}

@@ -14,6 +14,14 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.8.1',
+    fecha: '2026-12-02',
+    cambios: [
+      'Si se pierde la conexión con el servidor (por ejemplo, mientras se reinicia), abajo al centro aparece «Sin conexión con el servidor · Reintentando…» en lugar del error con código 0. Las pantallas que estaban cargando esperan y se llenan solas cuando vuelve, y aparece «Conexión restaurada».',
+      'Si en ese momento intentaste guardar, el aviso te dice que el cambio no se guardó para que lo vuelvas a intentar al restaurarse.',
+    ],
+  },
+  {
     version: '1.8.0',
     fecha: '2026-12-02',
     cambios: [

@@ -1,4 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { ConexionService } from './core/conexion/conexion.service';
+import { EstadoConexionComponent } from './shared/components/estado-conexion/estado-conexion.component';
 import { RouterOutlet } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
@@ -8,7 +10,7 @@ import { PrimeNG } from 'primeng/config';
 import { TranslateService } from '@ngx-translate/core';
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastModule, LoadingComponent, ErrorModalComponent],
+  imports: [RouterOutlet, ToastModule, LoadingComponent, ErrorModalComponent, EstadoConexionComponent],
   templateUrl: './app.component.html',
   providers: [MessageService]
 })
@@ -19,7 +21,11 @@ export class AppComponent implements OnInit {
   ){
 
   }
+  private readonly conexion = inject(ConexionService);
+
   ngOnInit() {
+    // Desde aquí las lecturas que fallen por falta de conexión esperan y se repiten solas.
+    this.conexion.appLista = true;
     this.translate('es');
 }
 
