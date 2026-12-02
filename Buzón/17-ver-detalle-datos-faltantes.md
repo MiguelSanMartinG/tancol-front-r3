@@ -11,15 +11,34 @@ request.
 
 | # | Catálogo | Qué falta | Prioridad | Estado |
 |---|----------|-----------|-----------|--------|
-| 17.1 | Empleados | `fechaNacimiento` en `GET empleados/:id` | **Alta** (riesgo de sobrescribir el dato) | Pendiente |
-| 17.2 | Medidores | Medidor padre en `GET medidores/:id` | Media | Pendiente |
-| 17.3 | Departamentos y tipos de empleado | Forma fija de `empleados[]` | Media | Pendiente |
-| 17.4 | Categorías de productos Tancol | Forma fija de `productoList[]` | Baja | Pendiente |
-| 17.5 | Roles | Permisos en `GET rol/:id`; fechas y estado | Baja | Pendiente |
-| 17.6 | Insumos | Departamentos con acceso al insumo (whitelist) | Media | Pendiente |
-| 17.7 | Módulos | `createdAt`, `updatedAt` y `enabled` | Baja | Pendiente |
+| 17.1 | Empleados | `fechaNacimiento` en `GET empleados/:id` | **Alta** (riesgo de sobrescribir el dato) | **Hecho** |
+| 17.2 | Medidores | Medidor padre en `GET medidores/:id` | Media | **Hecho** |
+| 17.3 | Departamentos y tipos de empleado | Forma fija de `empleados[]` | Media | **Hecho** |
+| 17.4 | Categorías de productos Tancol | Forma fija de `productoList[]` | Baja | **Hecho** |
+| 17.5 | Roles | Permisos en `GET rol/:id`; fechas y estado | Baja | **Hecho** |
+| 17.6 | Insumos | Departamentos con acceso al insumo (whitelist) | Media | **Hecho** |
+| 17.7 | Módulos | `createdAt`, `updatedAt` y `enabled` | Baja | **Hecho** |
 
 Mientras no llegue un campo, la tarjeta lo omite o muestra «—». No se rompe nada si el back tarda.
+
+## Estado en el back (2026-12-01)
+
+Todo hecho y publicado en `productivo`; probado en local contra PostgreSQL.
+
+- **17.1:** `fechaNacimiento` sale como `AAAA-MM-DD` (o `null`) en `GET empleados/:id`, la lista y la página. El PUT acepta
+  la fecha sola o con hora. La sobrescritura venía del front (`editar.component.ts` ponía `new Date()`); ya carga la
+  fecha guardada y la tarjeta la muestra. Para revisar si hay empleados con la fecha ya sobrescrita, buscar los que
+  tengan `fecha_nacimiento::date` igual a `updated_at::date` o `created_at::date`, o una edad menor a 16 años.
+- **17.2:** `medidorPadre { id, nombre, alias }` o `null`, también en las listas.
+- **17.3:** `GET departamento/:id` y `GET tipo-empleado/:id`: `empleados[]` con `idEmpleado, nombre, apellidoPaterno,
+  apellidoMaterno, enabled` (más el resto de campos del empleado), sin los borrados y con los nombres recortados.
+- **17.4:** la ruta real es `GET categoria-producto-comerciales/:id`. `productoList` antes venía en `null`; ahora trae los
+  productos sin borrar con la forma de `GET producto-comercial`. Las listas siguen con `null`.
+- **17.5:** `GET rol/:id` trae `enabled`, `createdAt`, `updatedAt` y `permisos[]` (`ver`=canRead, `crear`=canWrite,
+  `editar`=canUpdate, `eliminar`=canDelete). Las demás respuestas de rol traen fechas y estado, sin `permisos`.
+- **17.6:** `GET whitelist-insumo/producto/{idProducto}` como se pidió. `usarWhitelist` es global (configuración de
+  almacén), no del producto. Solo cuenta empleados activos. Si el insumo no existe responde 409, como el resto del back.
+- **17.7:** la ruta real es `GET modulo` y `GET modulo/:id`; traen `enabled`, `createdAt` y `updatedAt`.
 
 ---
 

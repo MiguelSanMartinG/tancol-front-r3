@@ -38,3 +38,9 @@ Cuando llegue `ayudantes` en la lista, el totalizador deja de pedir el detalle d
 del totalizador también los incluye.
 
 Archivo: `src/app/dashboard/modules/liquidacion/principal/principal.component.ts` (`cargarAyudantes`).
+
+## Estado en el back (2026-12-01)
+
+**Hecho** y publicado en `productivo`. Cada renglón de `GET liquidacion/page` trae `ayudantes[]` (sin repetir, `[]` si no
+hubo), cargados con una sola consulta por página. Los nombres del chofer y de los ayudantes salen recortados. Falta el
+ajuste del front para dejar de pedir el detalle de cada liquidación.
