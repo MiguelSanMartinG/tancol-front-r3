@@ -74,7 +74,7 @@
           <td class="actions-column">
             <div class="row-actions">
               <p-button icon="pi pi-pencil" [outlined]="true" pTooltip="Editar" ariaLabel="Editar regla" (onClick)="editar(fila)" />
-              <p-button icon="pi pi-trash" severity="danger" [outlined]="true" pTooltip="Eliminar" ariaLabel="Eliminar regla" (onClick)="eliminar(fila)" />
+              <p-button icon="pi pi-trash" severity="danger" [outlined]="true" pTooltip="Eliminar" ariaLabel="Eliminar regla" (onClick)="pedirEliminar(fila)" />
             </div>
           </td>
         </tr>
@@ -85,3 +85,16 @@
     </p-table>
   </section>
 </main>
+<app-dialog-eliminar
+  [visible]="!!porEliminar()"
+  (visibleChange)="!$event && porEliminar.set(null)"
+  title="Eliminar regla de amonestación"
+  message="La regla dejará de aplicarse a partir de ahora. Esta acción no se puede deshacer."
+  [details]="[
+    { label: 'Producto', value: porEliminar()?.productoNombre || porEliminar()?.productoId },
+    { label: 'Rango', value: porEliminar()?.cantidadDesde + '–' + porEliminar()?.cantidadHasta },
+    { label: 'Concepto', value: porEliminar()?.textoDescuento }
+  ]"
+  [loading]="eliminando()"
+  (confirm)="eliminar()"
+/>

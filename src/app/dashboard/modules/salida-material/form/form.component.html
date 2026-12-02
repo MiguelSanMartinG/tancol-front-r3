@@ -177,7 +177,7 @@
                 [outlined]="true"
                 severity="danger"
                 icon="fa-solid fa-trash"
-                (click)="eliminarPartida()"
+                (click)="pedirEliminarPartidas()"
               />
               }
             </div>
@@ -371,3 +371,10 @@
       </div> -->
     </div>
   </div>
+<app-dialog-eliminar
+  [(visible)]="confirmarEliminarPartidas"
+  title="Quitar partidas"
+  [message]="'Se quitarán ' + listaSeleccionada.length + (listaSeleccionada.length === 1 ? ' partida' : ' partidas') + ' de la salida de material. Se aplica al guardar.'"
+  confirmLabel="Quitar"
+  (confirm)="confirmarEliminacionPartidas()"
+/>

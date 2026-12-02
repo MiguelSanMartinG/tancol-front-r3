@@ -113,7 +113,7 @@
           <button
             type="button"
             class="fa-solid fa-trash cursor-pointer text-red-500"
-            (click)="removeVentaRuta(rowIndex)"
+            (click)="pedirQuitarVenta(rowIndex)"
             pTooltip="Eliminar fila"
           ></button>
         </td>
@@ -211,7 +211,7 @@
                       <i *ngIf="readonly" class="fa-solid fa-signature" [ngClass]="mermaRow.get('idImagenFirma')?.value ? 'text-green-600' : 'text-slate-400'"></i>
                     </td>
                     <td *ngIf="!readonly" class="text-center">
-                      <button type="button" class="fa-solid fa-trash cursor-pointer text-red-500" (click)="removeMerma(rowIndex, mermaIndex)" pTooltip="Eliminar merma"></button>
+                      <button type="button" class="fa-solid fa-trash cursor-pointer text-red-500" (click)="pedirQuitarMerma(rowIndex, mermaIndex)" pTooltip="Eliminar merma"></button>
                     </td>
                   </tr>
                 </ng-template>
@@ -280,3 +280,13 @@
   [showSignerLabel]="false"
   (confirmSignature)="firmaMermaConfirmada($event)"
 ></app-dialog-signature>
+<app-dialog-eliminar
+  [visible]="!!porQuitar"
+  (visibleChange)="!$event && (porQuitar = null)"
+  [title]="porQuitar?.tipo === 'merma' ? 'Quitar merma' : 'Quitar fila de venta'"
+  [message]="porQuitar?.tipo === 'merma'
+    ? 'Se quitará la merma de esta fila, con su firma si la tiene. Se aplica al guardar la partida.'
+    : 'Se quitará la fila de venta con sus mermas. Se aplica al guardar la partida.'"
+  confirmLabel="Quitar"
+  (confirm)="confirmarQuitar()"
+/>

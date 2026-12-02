@@ -21,6 +21,8 @@ export const CHANGELOG: Novedad[] = [
       'Al marcar se abre un panel a la derecha con la lista de los marcados, donde puedes quitar los que no quieras; el botón final tiene 4 segundos para cancelar. Los que no se puedan eliminar se quedan en la lista con el motivo.',
       'Empleados: la selección múltiple desactiva a los empleados, igual que el botón individual.',
       'Tipos de impuesto: el botón Eliminar ya funciona.',
+      'Confirmación antes de eliminar o quitar en: partidas de la bitácora de ventas, tablas de amonestaciones, permisos avanzados, partidas de liquidación, salida de material y transferencias, y filas de venta y mermas de la partida de bitácora.',
+      'Bitácora de ventas: si una partida no se pudo eliminar en el servidor, ya no desaparece de la lista.',
       'Importar (Clientes, Proveedores, Insumos, Almacenes, Inventario inicial, Sistemas de almacenamiento, Tipos de cliente y Tipos de proveedor): botón «Descargar plantilla» con los campos obligatorios marcados, listas desplegables con los valores registrados (rutas, tipos, unidades, almacenes…) y notas de cómo llenar cada columna. Al subirla, las columnas se relacionan solas, y si es la plantilla de otro catálogo te avisa.',
       'Importar: si un dato de otro catálogo (tipo de cliente, tipo de proveedor, categoría, unidad de medida, almacén, insumo o proveedor) no está registrado, esa fila no se importa y se indica que lo escribas tal cual está registrado. Ya no se crean registros nuevos desde el archivo, así una mala escritura no genera duplicados.',
     ],

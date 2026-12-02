@@ -1,3 +1,4 @@
+import { DialogEliminarComponent } from '@shared/components/dialog-eliminar/dialog-eliminar.component';
 import { cargarLogoTancol } from '@shared/utils/pdf-tancol';
 import { CommonModule } from '@angular/common';
 import { Component, Input, Output, EventEmitter, OnInit, ViewChild, inject, AfterViewInit, OnChanges, SimpleChanges, ChangeDetectorRef, Signal, computed, DestroyRef } from '@angular/core';
@@ -38,7 +39,7 @@ import { ResumenLiquidacion } from '../confirmar/confirmar-liquidacion.component
 @Component({
   selector: 'app-liquidacion-form',
   standalone: true,
-  imports: [
+  imports: [DialogEliminarComponent, 
     CommonModule,
     ReactiveFormsModule,
     AppPrimengModule,
@@ -763,6 +764,27 @@ lastFiltroCliente = '';
       },
     ].sort((a, b) => a.label.localeCompare(b.label));
   }
+
+  /** Confirmación antes de quitar las partidas seleccionadas. */
+
+  confirmarEliminarPartidas = false;
+
+
+  pedirEliminarPartidas(): void {
+
+    if (this.listaSeleccionada?.length) this.confirmarEliminarPartidas = true;
+
+  }
+
+
+  confirmarEliminacionPartidas(): void {
+
+    this.eliminarPartida();
+
+    this.confirmarEliminarPartidas = false;
+
+  }
+
 
   eliminarPartida(): void {
     if (this.readonly) return;

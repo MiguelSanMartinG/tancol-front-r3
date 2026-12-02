@@ -364,7 +364,7 @@
           [outlined]="true"
           severity="danger"
           icon="fa-solid fa-trash"
-          (click)="eliminarPartida()"
+          (click)="pedirEliminarPartidas()"
         />
       </div>
     </div>
@@ -971,3 +971,10 @@
     <p-button label="Cerrar" icon="fa-solid fa-xmark" [outlined]="true" (onClick)="closePartidaModal()" />
   </ng-template>
 </p-dialog>
+<app-dialog-eliminar
+  [(visible)]="confirmarEliminarPartidas"
+  title="Quitar partidas"
+  [message]="'Se quitarán ' + listaSeleccionada.length + (listaSeleccionada.length === 1 ? ' partida' : ' partidas') + ' de la liquidación. Se aplica al guardar o liquidar.'"
+  confirmLabel="Quitar"
+  (confirm)="confirmarEliminacionPartidas()"
+/>
