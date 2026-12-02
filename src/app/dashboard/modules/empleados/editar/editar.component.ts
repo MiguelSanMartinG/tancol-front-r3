@@ -18,7 +18,7 @@ import { AppSharedModule } from '@shared/app-shared.module';
 import { EmpleadoApiService } from '../services/empleado.api.service';
 import { FormComponent } from '../form/form.component';
 import { EmpleadoDto } from '../services/dtos/empleado.create.dto';
-import { datosLaboralesControles, datosLaboralesDesdeResponse, datosLaboralesRequest } from '../form/datos-laborales';
+import { datosLaboralesControles, datosLaboralesDesdeResponse, datosLaboralesRequest, parsearFechaApi } from '../form/datos-laborales';
 import {
   ajustarContactosEmergencia,
   ArchivosSubidos,
@@ -124,6 +124,7 @@ export class EditarComponent {
           { etiqueta: 'Nombre(s)', valor: r.nombre },
           { etiqueta: 'Primer apellido', valor: r.apellidoPaterno },
           { etiqueta: 'Segundo apellido', valor: r.apellidoMaterno },
+          { etiqueta: 'Fecha de nacimiento', valor: fechaSolo(r.fechaNacimiento) },
           { etiqueta: 'Nacionalidad', valor: etiqueta(NACIONALIDADES, r.nacionalidad) },
           { etiqueta: 'Sexo', valor: etiqueta(SEXOS, r.sexo) },
           { etiqueta: 'Estado civil', valor: etiqueta(ESTADOS_CIVILES, r.estadoCivil) },
@@ -228,7 +229,7 @@ export class EditarComponent {
           correo:resp.email,
           enabled:resp.enabled,
           telefono:resp.telefono,
-          fechaNacimiento:new Date(),
+          fechaNacimiento: parsearFechaApi(resp.fechaNacimiento),
           departamento:resp.departamento?.idDepartamento,
           pass:'',
           confirmPassword:'',

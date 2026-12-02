@@ -24,6 +24,8 @@ export interface EmpleadoResponseDto{
     createdAt: string;
     updatedAt?: any;
     enabled: boolean;
+    /** 'yyyy-MM-dd' (versiones anteriores del back: con hora) */
+    fechaNacimiento?: string | null;
     // Datos laborales (opcionales para tolerar respuestas/mocks previos)
     nss?: string | null;
     rfc?: string | null;
