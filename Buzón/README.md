@@ -27,7 +27,7 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 16 | [Importación por lotes: pendientes](16-importacion-por-lotes-pendientes.md) | Media | **Publicado**; 16.1, 16.3, 16.4 y 16.5 hechos | Subir catálogo de CP (16.7); 16.6 pendiente |
 | 17 | [«Ver detalle»: datos que faltan en las respuestas](17-ver-detalle-datos-faltantes.md) | Alta (17.1) / Media | Terminado: tarjeta de consulta en los 24 catálogos; omite lo que no llega | **Hecho** en back y front (1.7.1): las tarjetas usan los campos nuevos |
 | 18 | [Lista de liquidaciones con ayudantes](18-liquidaciones-lista-con-ayudantes.md) | Media | Terminado; usa los ayudantes de la lista | **Hecho** en back y front (1.7.1): el totalizador usa `ayudantes` de la lista |
-| 19 | [Medidor de reemplazo con el historial del anterior](19-medidor-reemplazo-con-historial.md) | Media | Pendiente: hoy la bitácora del medidor nuevo arranca vacía | `incluirReemplazados=true` en `GET bitacora-medicion` para traer las lecturas de los medidores que reemplazó |
+| 19 | [Medidor de reemplazo con el historial del anterior](19-medidor-reemplazo-con-historial.md) | Media | Pendiente: hoy la bitácora del medidor nuevo arranca vacía | **Hecho** en back (`productivo`): `incluirReemplazados=true` y `reemplazos` en `GET medidores/{id}`; falta usarlo en el front |
 
 ## Convenciones
 

@@ -76,3 +76,17 @@ prefiere resolverlo en el back.
 - Bitácora y reemplazo: `src/app/dashboard/modules/medidores/bitacora/bitacora.component.ts` (`cargarBitacora`, `resetForm`)
 - Servicio: `src/app/dashboard/modules/medidores/services/bitacora-medicion.api.service.ts`
 - Gráfica: `src/app/dashboard/modules/medidores/flujo/flujo-volumen.component.ts`
+
+## Estado en el back (2026-12-02)
+
+**Hecho** y publicado en `productivo`; probado en local con una cadena de tres medidores.
+
+- `GET bitacora-medicion?idMedidor={B}&incluirReemplazados=true` trae las lecturas de B y de toda la cadena (corta ciclos,
+  máximo 50), en una sola consulta y ordenadas por fecha. Cada renglón trae `deMedidorAnterior` y `fechaReemplazo`
+  (`null` en las de B). Sin el parámetro, o en `false`, la respuesta no cambia (ni siquiera aparecen los campos nuevos).
+- El consumo se guarda al capturar cada lectura y solo contra lecturas del mismo medidor: la primera de B nunca resta la
+  última de A.
+- **Opcional hecho:** `GET medidores/{B}` trae `reemplazos: [{ idMedidorAnterior, nombreAnterior, fecha,
+  medicionAnterior, mensaje }]`, del más reciente al más antiguo. `fecha` es la `fechaReemplazo` del anterior,
+  `medicionAnterior` su lectura de cierre y `mensaje` sale del comentario de esa lectura («Cierre por reemplazo: …»).
+  Solo en `GET medidores/{id}`; las listas no lo traen.
