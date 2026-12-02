@@ -91,6 +91,8 @@ export class EliminarSeleccionComponent<T = any> {
   protected eliminar(): void {
     const seleccion = this.seleccion();
     const filas = [...seleccion.marcados()];
+    const orden = seleccion.config.ordenEliminar;
+    if (orden) filas.sort(([, a], [, b]) => orden(a, b));
     if (!filas.length || this.eliminando()) {
       this.boton()?.reiniciar();
       return;
@@ -103,11 +105,14 @@ export class EliminarSeleccionComponent<T = any> {
     erroresSilenciados.activos += 1;
     this.proceso = from(filas)
       .pipe(
+        // Lo que se desmarcó mientras se procesaba la lista ya no se elimina.
         concatMap(([clave, fila]) =>
-          seleccion.config.eliminar(fila).pipe(
-            map(() => ({ clave, error: '' })),
-            catchError((e) => of({ clave, error: mensajeError(e) })),
-          ),
+          !seleccion.marcados().has(clave)
+            ? of({ clave, error: '', omitido: true })
+            : seleccion.config.eliminar(fila).pipe(
+                map(() => ({ clave, error: '', omitido: false })),
+                catchError((e) => of({ clave, error: mensajeError(e), omitido: false })),
+              ),
         ),
         finalize(() => {
           erroresSilenciados.activos = Math.max(0, erroresSilenciados.activos - 1);
@@ -116,8 +121,9 @@ export class EliminarSeleccionComponent<T = any> {
         }),
       )
       .subscribe({
-        next: ({ clave, error }) => {
+        next: ({ clave, error, omitido }) => {
           this.avance.update((n) => n + 1);
+          if (omitido) return;
           if (error) {
             fallidos += 1;
             seleccion.marcarError(clave, error);

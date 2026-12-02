@@ -72,7 +72,23 @@ export class PrincipalComponent implements OnInit, OnDestroy {
     eliminar: (f) => this.apiSeleccion.delete(f.idCategoria),
     cargarTodos: () => this.page.cargarTodos(),
     total: () => this.page.total(),
+    // El back no deja borrar una categoría con subcategorías: primero las más profundas.
+    ordenEliminar: (a, b) => this.profundidad(b) - this.profundidad(a),
   });
+
+  /** Niveles hasta la raíz, con la lista completa (no depende de qué ramas estén abiertas). */
+  private profundidad(fila: CategoriaFila): number {
+    const porId = new Map(this.api.listAll().map((c) => [c.idCategoria, c]));
+    let nivel = 0;
+    let padre = fila.idCategoriaPadre;
+    const vistos = new Set<string>();
+    while (padre && !vistos.has(padre) && nivel < 50) {
+      vistos.add(padre);
+      nivel += 1;
+      padre = porId.get(padre)?.idCategoriaPadre;
+    }
+    return nivel;
+  }
 
   readonly columns: NativeColumn<CategoriaFila>[] = [
     COLUMNA_SELECCION,

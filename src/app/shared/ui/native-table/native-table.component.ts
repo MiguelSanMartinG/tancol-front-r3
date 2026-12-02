@@ -676,7 +676,7 @@ export class NativeTableComponent implements OnChanges {
         id: col.id,
         width,
         min: Math.min(width, col.minWidth ?? 56),
-        fixed: col.id === 'index' || col.id === 'acciones',
+        fixed: col.id === 'index' || col.id === 'acciones' || col.id === 'seleccion',
       };
     });
     const key = `${this.manualWidths ? 'manual' : this.viewportWidth}:${items.map((item) => item.width).join(',')}`;

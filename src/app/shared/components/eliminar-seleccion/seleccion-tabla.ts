@@ -16,6 +16,8 @@ export interface ConfigSeleccion<T> {
   cargarTodos: () => Observable<T[]>;
   /** Total de registros con la búsqueda y filtros actuales. */
   total: () => number;
+  /** Orden opcional para eliminar (p. ej. hijas antes que su padre). Por defecto, el orden en que se marcaron. */
+  ordenEliminar?: (a: T, b: T) => number;
 }
 
 /** Columna 1 de las tablas con selección múltiple. */

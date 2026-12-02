@@ -250,8 +250,9 @@ export class ImportFileComponent {
       // Se cerró el diálogo o se eligió otro archivo mientras se leía este.
       if (lectura !== this.lectura) return;
       // La plantilla tiene «Instrucciones» primero: se lee la hoja «Datos» si existe.
-      const worksheet = workbook.getWorksheet('Datos') ?? workbook.worksheets[0];
+      // La hoja «Datos» solo se toma de una plantilla; en otro Excel se lee la primera hoja.
       const deCatalogo = catalogoDePlantilla(workbook);
+      const worksheet = (deCatalogo ? workbook.getWorksheet('Datos') : null) ?? workbook.worksheets[0];
       const plantilla = this.plantilla;
       if (plantilla && deCatalogo && deCatalogo !== plantilla.titulo.trim().toLowerCase()) {
         this.errorArchivo = `Este archivo es la plantilla de ${deCatalogo}, no de ${plantilla.titulo.toLowerCase()}. Descarga la plantilla correcta.`;
