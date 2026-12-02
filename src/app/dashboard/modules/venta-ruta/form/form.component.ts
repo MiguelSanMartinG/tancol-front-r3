@@ -23,6 +23,7 @@ import { SelectModel } from '@core/common/select.model';
 import { VehiculosResponse } from '../../vehiculos/services/vehiculos.response';
 import { NuestrosProductosService } from '../../nuestros-productos/service/nuestros-productos.service';
 import { DialogPartidaComponent } from '../dialog-partida/dialog-partida.component';
+import { DialogEliminarComponent } from '@shared/components/dialog-eliminar/dialog-eliminar.component';
 import { DialogSignatureComponent } from '@shared/components/dialog-signature/dialog-signature.component';
 import { UploadFileApiService } from '@shared/services/upload-file.api.service';
 import { VentaRutaApiService } from '../services/venta-ruta.api.service';
@@ -31,7 +32,7 @@ import {
   PartidaBitacoraRutaService,
 } from '../services/partida-bitacora-ruta.service';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { FueraEspecificacionApiService } from '../../fuera-especificacion/services/fuera-especificacion.api.service';
 import { LocalStorageService } from '@shared/services/local-storage.service';
 import { SoloNumerosEnterosDirective } from '@shared/directive/solo-numeros-enteros.directive';
@@ -51,6 +52,7 @@ import { environment } from '../../../../../environments/environment';
     AppSharedModule,
     MessageErrorComponent,
     DialogPartidaComponent,
+    DialogEliminarComponent,
     DialogSignatureComponent,
     SoloNumerosEnterosDirective,
     DatetimePipe,
@@ -701,33 +703,55 @@ addPartida(): void {
     this.syncPartidaResumen(item);
   }
 
+  /** Confirmación antes de borrar partidas: se eliminan en el servidor y no se puede deshacer. */
+  confirmarEliminarPartidas = false;
+  eliminandoPartidas = false;
+
+  /** Las firmadas no se eliminan. */
+  get partidasPorEliminar(): PartidaVenta[] {
+    return this.listaSeleccionada.filter((element) => element.estadoVentaRuta !== 'FIRMADO');
+  }
+
+  pedirEliminarPartidas(): void {
+    if (this.readonly || !this.listaSeleccionada.length) return;
+    if (!this.partidasPorEliminar.length) {
+      this.messageService.add({ key: 'top-right', severity: 'warn', summary: 'Partidas firmadas', detail: 'Las partidas firmadas no se pueden eliminar.' });
+      return;
+    }
+    this.confirmarEliminarPartidas = true;
+  }
+
   eliminarPartida(): void {
-    if (this.readonly) return;
+    if (this.readonly || this.eliminandoPartidas) return;
 
-    const partidasAEliminar = this.listaSeleccionada.filter(
-      (element) => element.estadoVentaRuta !== 'FIRMADO'
-    );
-
+    const partidasAEliminar = this.partidasPorEliminar;
     if (partidasAEliminar.length === 0) return;
 
+    this.eliminandoPartidas = true;
+    // Una partida sin id aún no está en el servidor: solo se quita de la lista.
     const eliminaciones$ = partidasAEliminar.map((element) =>
-      this.viajeService.delete(element.id).pipe(
-        catchError((err) => {
-          console.error('Error al eliminar partida', element.id, err);
-          return of(null);
-        })
-      )
+      element.id == null
+        ? of({ id: element.id, ok: true })
+        : this.viajeService.delete(element.id).pipe(
+            map(() => ({ id: element.id, ok: true })),
+            catchError(() => of({ id: element.id, ok: false }))
+          )
     );
 
-    forkJoin(eliminaciones$).subscribe(() => {
-      // ✅ Solo eliminamos las que sí se eliminaron (no FIRMADO)
-      this.listaPartidas = this.listaPartidas.filter(
-        (p) => !partidasAEliminar.some((e) => e.id === p.id)
-      );
-
-      this.listaSeleccionada = [];
-
-      console.log('Solo se eliminaron las partidas no firmadas');
+    forkJoin(eliminaciones$).subscribe((resultados) => {
+      // Solo salen de la lista las que el servidor sí eliminó.
+      const eliminadas = new Set(partidasAEliminar.filter((_, i) => resultados[i].ok));
+      const fallidas = resultados.length - eliminadas.size;
+      this.listaPartidas = this.listaPartidas.filter((p) => !eliminadas.has(p));
+      this.listaSeleccionada = this.listaSeleccionada.filter((p) => !eliminadas.has(p));
+      this.eliminandoPartidas = false;
+      this.confirmarEliminarPartidas = false;
+      if (eliminadas.size) {
+        this.messageService.add({ key: 'top-right', severity: 'success', summary: 'Partidas eliminadas', detail: eliminadas.size === 1 ? 'Se eliminó 1 partida.' : `Se eliminaron ${eliminadas.size} partidas.` });
+      }
+      if (fallidas) {
+        this.messageService.add({ key: 'top-right', severity: 'warn', summary: 'No se eliminaron todas', detail: `${fallidas} ${fallidas === 1 ? 'partida sigue' : 'partidas siguen'} seleccionada(s).` });
+      }
     });
   }
 

@@ -1,3 +1,4 @@
+import { DialogEliminarComponent } from '@shared/components/dialog-eliminar/dialog-eliminar.component';
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, DoCheck, EventEmitter, OnDestroy, Output, computed, inject, Input, OnInit, Signal, ViewChild, signal } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ import { environment } from '../../../../../environments/environment';
 @Component({
   selector: 'app-form',
   templateUrl: './form.component.html',
-  imports:[
+  imports:[DialogEliminarComponent, 
     MessageErrorComponent,
     ReactiveFormsModule,
     CommonModule,
@@ -331,6 +332,18 @@ export class FormComponent implements OnInit,AfterViewInit, DoCheck, OnDestroy {
      * Quita las partidas seleccionadas. Se modifica el mismo arreglo que recibe la pantalla
      * padre, para que lo que se guarda coincida con lo que se ve.
      */
+    /** Confirmación antes de quitar las partidas seleccionadas. */
+    confirmarEliminarPartidas = false;
+
+    pedirEliminarPartidas(): void {
+      if (this.listaSeleccionada?.length) this.confirmarEliminarPartidas = true;
+    }
+
+    confirmarEliminacionPartidas(): void {
+      this.eliminarPartida();
+      this.confirmarEliminarPartidas = false;
+    }
+
     eliminarPartida(){
       const seleccionadas = new Set(this.listaSeleccionada);
       if (!seleccionadas.size) return;

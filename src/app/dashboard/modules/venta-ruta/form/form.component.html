@@ -46,7 +46,7 @@
       <ng-template #caption>
         <div class="flex justify-between">
           <div class="flex gap-5">
-            <p-button *ngIf="!readonly && listaSeleccionada.length > 0" label="Eliminar" [outlined]="true" severity="danger" icon="fa-solid fa-trash" (click)="eliminarPartida()" />
+            <p-button *ngIf="!readonly && listaSeleccionada.length > 0" label="Eliminar" [outlined]="true" severity="danger" icon="fa-solid fa-trash" (click)="pedirEliminarPartidas()" />
           </div>
         </div>
       </ng-template>
@@ -364,3 +364,11 @@
     </p-popover>
 <app-dialog-partida (updatePartida)="guardarPartida($event)"></app-dialog-partida>
 <app-dialog-signature (confirmSignature)="firmaConfirmada($event)" [partida]="itemFirma"></app-dialog-signature>
+<app-dialog-eliminar
+  [(visible)]="confirmarEliminarPartidas"
+  title="Eliminar partidas"
+  message="Las partidas se eliminarán de la bitácora. Esta acción no se puede deshacer."
+  [details]="[{ label: 'Partidas a eliminar', value: partidasPorEliminar.length }, { label: 'Firmadas (se conservan)', value: listaSeleccionada.length - partidasPorEliminar.length }]"
+  [loading]="eliminandoPartidas"
+  (confirm)="eliminarPartida()"
+/>

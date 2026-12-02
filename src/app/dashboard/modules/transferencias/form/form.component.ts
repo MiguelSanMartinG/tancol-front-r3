@@ -1,3 +1,4 @@
+import { DialogEliminarComponent } from '@shared/components/dialog-eliminar/dialog-eliminar.component';
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, inject, Input, OnInit, ViewChild } from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { InventarioResponse } from '../../inventario/services/dto/inventario.res
 @Component({
   selector: 'app-form',
   templateUrl: './form.component.html',
-  imports: [
+  imports: [DialogEliminarComponent, 
     CommonModule,
     ReactiveFormsModule,
     AppPrimengModule,
@@ -162,6 +163,27 @@ export class FormComponent implements OnInit, AfterViewInit {
       this.table.initRowEdit(this.listaPartidas[this.listaPartidas.length - 1]);
     });
   }
+
+  /** Confirmación antes de quitar las partidas seleccionadas. */
+
+  confirmarEliminarPartidas = false;
+
+
+  pedirEliminarPartidas(): void {
+
+    if (this.listaSeleccionada?.length) this.confirmarEliminarPartidas = true;
+
+  }
+
+
+  confirmarEliminacionPartidas(): void {
+
+    this.eliminarPartida();
+
+    this.confirmarEliminarPartidas = false;
+
+  }
+
 
   eliminarPartida(): void {
     this.listaPartidas = this.listaPartidas.filter(p => !this.listaSeleccionada.includes(p));

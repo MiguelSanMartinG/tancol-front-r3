@@ -1,3 +1,4 @@
+import { DialogEliminarComponent } from '@shared/components/dialog-eliminar/dialog-eliminar.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RequiredMarkerDirective } from '@shared/directive/required-marker.directive';
@@ -19,7 +20,7 @@ import { environment } from '../../../../../environments/environment';
 @Component({
   selector: 'app-dialog-partida',
   standalone: true,
-  imports: [RequiredMarkerDirective, CommonModule, FormsModule, ReactiveFormsModule, AppPrimengModule, MessageErrorComponent, DialogSignatureComponent],
+  imports: [RequiredMarkerDirective, CommonModule, FormsModule, ReactiveFormsModule, AppPrimengModule, MessageErrorComponent, DialogSignatureComponent, DialogEliminarComponent],
   templateUrl: './dialog-partida.component.html',
   styleUrl: './dialog-partida.component.scss'
 })
@@ -135,6 +136,25 @@ export class DialogPartidaComponent implements OnInit {
 
     // sync partida source with new row
     this.syncPartida(this.formulario.getRawValue());
+  }
+
+  /** Fila de venta o merma por quitar; abre la confirmación. */
+  porQuitar: { tipo: 'venta' | 'merma'; fila: number; merma?: number } | null = null;
+
+  pedirQuitarVenta(index: number): void {
+    if (!this.readonly) this.porQuitar = { tipo: 'venta', fila: index };
+  }
+
+  pedirQuitarMerma(rowIndex: number, mermaIndex: number): void {
+    if (!this.readonly) this.porQuitar = { tipo: 'merma', fila: rowIndex, merma: mermaIndex };
+  }
+
+  confirmarQuitar(): void {
+    const q = this.porQuitar;
+    this.porQuitar = null;
+    if (!q) return;
+    if (q.tipo === 'venta') this.removeVentaRuta(q.fila);
+    else if (q.merma != null) this.removeMerma(q.fila, q.merma);
   }
 
   removeVentaRuta(index: number): void {
