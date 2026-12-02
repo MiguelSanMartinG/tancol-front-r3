@@ -9,7 +9,9 @@ import { CpHintComponent } from '@shared/components/cp-hint/cp-hint.component';
 import { AutollenadoCodigoPostal, autollenarCodigoPostal } from '@shared/utils/codigo-postal.util';
 import { CAMPOS_DOMICILIO_FISCAL, TabFormulario, tabConErrores } from '@shared/utils/form-tabs.util';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, effect, inject, signal, untracked, DestroyRef } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, DestroyRef } from '@angular/core';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { telefonoLegible } from '@shared/directive/telefono.directive';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { MessageErrorComponent } from '@shared/components/message-error/message-error.component';
@@ -36,7 +38,8 @@ import { CommonService } from '@shared/services/common.service';
     MessageErrorComponent,  
     NgTemplateOutlet,
     HeaderComponent,
-    AppSharedModule
+    AppSharedModule,
+    TarjetaDetalleComponent
   ],
   templateUrl: './editar.component.html',
   styleUrl: './editar.component.scss',
@@ -112,6 +115,75 @@ export class EditarComponent {
   route = inject(ActivatedRoute);
   titleTooltip:string = 'En el caso de contar con la Constancia de Situación Fiscal (CSF) para facturar la información debe ser idéntica a la constancia incluyendo: Mayúsculas y signos.'
 
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<ProveedorResponseDto | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const f = r.infoFiscal;
+    const contribuyentes: Record<string, string> = { FISICO: 'Física', MORAL: 'Moral' };
+    const condicion = r.condicionPago?.toUpperCase();
+    const constancia = r.constanciaFiscal;
+    return [
+      {
+        titulo: 'Datos generales',
+        icono: 'fa-solid fa-id-card',
+        campos: [
+          { etiqueta: 'Nombre comercial', valor: r.nombreComercial },
+          { etiqueta: 'Condición de pago', valor: this.condicionPago.find((c) => c.code === condicion)?.name ?? r.condicionPago },
+          { etiqueta: 'Días de crédito', valor: condicion === 'CREDITO' && r.diasDeCredito != null ? `${r.diasDeCredito} días` : null },
+          {
+            etiqueta: 'Tipos de proveedor',
+            lista: r.tiposProveedor?.length ? r.tiposProveedor.map((t) => t.nombre) : r.nombreTipoProveedor ? [r.nombreTipoProveedor] : [],
+          },
+        ],
+      },
+      {
+        titulo: 'Contacto',
+        icono: 'fa-solid fa-address-book',
+        campos: [
+          { etiqueta: 'Correo', valor: r.correo },
+          { etiqueta: 'Teléfono', valor: telefonoLegible(r.telefono) },
+        ],
+      },
+      {
+        titulo: 'Datos fiscales',
+        icono: 'fa-solid fa-file-invoice',
+        campos: [
+          { etiqueta: 'Tipo de contribuyente', valor: f?.tipoContribuyente ? contribuyentes[f.tipoContribuyente.toUpperCase()] ?? f.tipoContribuyente : null },
+          { etiqueta: 'Razón social', valor: f?.razonSocial },
+          { etiqueta: 'RFC', valor: f?.rfc },
+        ],
+      },
+      {
+        titulo: 'Domicilio fiscal',
+        icono: 'fa-solid fa-location-dot',
+        campos: [
+          { etiqueta: 'Código postal', valor: f?.codigoPostal },
+          { etiqueta: 'Tipo de vialidad', valor: f?.tipoVialidad },
+          { etiqueta: 'Nombre de vialidad', valor: f?.nombreVialidad },
+          { etiqueta: 'Número exterior', valor: f?.numeroExterior },
+          { etiqueta: 'Número interior', valor: f?.numeroInterior },
+          { etiqueta: 'Colonia', valor: f?.colonia },
+          { etiqueta: 'Localidad', valor: f?.localidad },
+          { etiqueta: 'Municipio o demarcación', valor: f?.municipio },
+          { etiqueta: 'Entidad federativa', valor: f?.entidadFederativa },
+          { etiqueta: 'Entre calle', valor: f?.calle1 },
+          { etiqueta: 'Y calle', valor: f?.calle2 },
+        ],
+      },
+      {
+        titulo: 'Constancia de situación fiscal',
+        icono: 'fa-solid fa-file-pdf',
+        campos: [
+          { etiqueta: 'Archivo', valor: constancia?.archivo ? 'Cargada' : 'Sin constancia' },
+          { etiqueta: 'Fecha de emisión', valor: fechaSolo(constancia?.fechaEmision) },
+          { etiqueta: 'Vigencia', valor: constancia?.archivo ? (fechaSolo(constancia.fechaVigencia, true) ?? 'Sin vigencia') : null },
+        ],
+      },
+    ];
+  });
+
   constructor(){
     this.route.paramMap.subscribe(params => {
       const id = params.get('id');
@@ -129,6 +201,7 @@ export class EditarComponent {
   cargarDatos(id:string){
     this.proveedorApiService.getOne(id).subscribe((resp)=>{
       console.log(resp);
+      this.detalle.set(resp);
 
       this.formulario.patchValue({
         constanciaFiscal: constanciaDesdeResponse(resp.constanciaFiscal),
@@ -265,4 +338,15 @@ export class EditarComponent {
   validarRegistros(){
     this.submit();
   }
+}
+
+/** 'yyyy-MM-dd' -> «12 nov 2026»; con `marcarVencida` agrega «(vencida)» si ya pasó. */
+function fechaSolo(valor?: string | null, marcarVencida = false): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor ?? '');
+  if (!m) return null;
+  const fecha = new Date(+m[1], +m[2] - 1, +m[3]);
+  const texto = fecha.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  const hoy = new Date();
+  const vencida = fecha.getTime() < new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
+  return marcarVencida && vencida ? `${texto} (vencida)` : texto;
 }

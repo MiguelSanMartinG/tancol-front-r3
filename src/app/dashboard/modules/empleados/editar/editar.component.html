@@ -3,13 +3,36 @@
   [formulario]="formulario"
   icono="fa-solid fa-id-badge"
   titulo="Editar empleado"
-  subtitulo="Actualiza los datos del empleado."
+  [subtitulo]="soloLectura ? 'Todos los datos del empleado.' : 'Actualiza los datos del empleado.'"
+  [conImagen]="soloLectura"
+  tituloImagen="Fotografía"
   [cancelarRuta]="['../../']"
   [dirty]="formulario.dirty"
   [saveDisabled]="formulario.invalid"
   saveLabel="Actualizar"
   (guardar)="validarRegistros()"
 >
+  @if (soloLectura) {
+    <div fp-imagen>
+      @if (detalle()?.idImagen) {
+        <img class="detalle-foto" [src]="imagenesUrl + detalle()?.idImagen" [alt]="'Foto de ' + detalle()?.nombre" />
+      } @else {
+        <p class="detalle-foto detalle-foto--vacia"><i class="pi pi-user" aria-hidden="true"></i> Sin fotografía</p>
+      }
+    </div>
+  }
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-id-badge"
+      [titulo]="nombreCompleto()"
+      [subtitulo]="detalle()?.departamento?.nombre || detalle()?.tipoEmpleado?.nombre || ''"
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
   <app-form [formulario]="formulario">
     <app-image-picker
       [compact]="true"
@@ -20,4 +43,5 @@
       (existingRemoved)="formulario.patchValue({ idImagen: '' })"
     />
   </app-form>
+  }
 </app-form-pantalla>

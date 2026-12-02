@@ -1,6 +1,8 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { TipoEmpleadoResponse } from '../services/dtos/tipo-empleado.response';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { alreadyTaken } from '@core/common/already-taken.validator';
@@ -17,6 +19,7 @@ import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-
   selector: 'app-editar',
   templateUrl: './editar.component.html',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
@@ -32,6 +35,25 @@ import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-
 export class EditarComponent {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<TipoEmpleadoResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const empleados = Array.isArray(r.empleados) ? r.empleados.length : null;
+    return [
+      {
+        titulo: 'Datos del tipo de empleado',
+        icono: 'fa-solid fa-id-badge',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'Alias', valor: r.alias },
+          { etiqueta: 'Empleados', valor: empleados != null ? empleados.toLocaleString('es-MX') : null },
+        ],
+      },
+    ];
+  });
     tipoEmpleadoApiService = inject(TipoEmpleadoApiService);
     fb = inject(FormBuilder);
     router = inject(Router);
@@ -59,6 +81,7 @@ export class EditarComponent {
 
     cargarDatos(id:string){
       this.tipoEmpleadoApiService.getOne(id).subscribe((resp)=>{
+        this.detalle.set(resp);
         console.log(resp);
 
         this.formulario.patchValue({

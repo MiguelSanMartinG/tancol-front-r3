@@ -10,16 +10,29 @@
   saveLabel="Actualizar"
   (save)="guardar()"
 >
-  <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
-    <div class="col-span-6">
-      <label class="block font-medium">Nombre</label>
-      <input pInputText formControlName="nombre" class="w-full" />
-      <app-message-error [control]="formulario.get('nombre')" />
-    </div>
-    <div class="col-span-6">
-      <label class="block font-medium">Alias</label>
-      <input pInputText formControlName="alias" class="w-full" />
-      <app-message-error [control]="formulario.get('alias')" />
-    </div>
-  </form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-toolbox"
+      [titulo]="detalle()?.nombre"
+      subtitulo="Tipo de equipo."
+      [activo]="detalle()?.enabled"
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
+      <div class="col-span-6">
+        <label class="block font-medium">Nombre</label>
+        <input pInputText formControlName="nombre" class="w-full" />
+        <app-message-error [control]="formulario.get('nombre')" />
+      </div>
+      <div class="col-span-6">
+        <label class="block font-medium">Alias</label>
+        <input pInputText formControlName="alias" class="w-full" />
+        <app-message-error [control]="formulario.get('alias')" />
+      </div>
+    </form>
+  }
 </app-form-dialog>

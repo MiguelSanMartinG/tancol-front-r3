@@ -11,6 +11,16 @@
     <div class="insumo-dialog__body">
       <section class="insumo-dialog__image-column">
         <h3>Imagen del insumo</h3>
+        @if (soloLectura()) {
+          <div class="insumo-upload">
+            @if (formulario.get('image')?.value?.url) {
+              <img class="insumo-upload__preview" [src]="formulario.get('image')?.value?.url" alt="Imagen del insumo" />
+            } @else {
+              <span class="insumo-upload__icon"><i class="fa-regular fa-image"></i></span>
+              <strong>Sin imagen</strong>
+            }
+          </div>
+        } @else {
         <label class="insumo-upload" for="uploadimageproductoEditar" (dragover)="onDragOver($event)" (drop)="onDrop($event)">
           @if (isUpload || formulario.get('image')?.value?.url) {
             <img class="insumo-upload__preview" [src]="formulario.get('image')?.value?.url" alt="Vista previa del insumo" />
@@ -21,8 +31,23 @@
           <input id="uploadimageproductoEditar" type="file" accept="image/png,image/jpeg" (change)="uploadFile($event)" />
         </label>
         <p class="insumo-upload__hint">PNG o JPG · Máximo 5 MB</p>
+        }
       </section>
 
+      @if (soloLectura()) {
+      <section class="insumo-dialog__details">
+        <app-tarjeta-detalle
+          icono="fa-solid fa-cube"
+          [titulo]="itemDto()?.nombre"
+          [subtitulo]="itemDto()?.sku ? 'SKU ' + itemDto()?.sku : 'Insumo'"
+          [activo]="itemDto()?.enabled"
+          [creado]="itemDto()?.createdAt"
+          [actualizado]="itemDto()?.updatedAt"
+          [secciones]="seccionesDetalle()"
+          [cargando]="!itemDto()"
+        />
+      </section>
+      } @else {
       <section class="insumo-dialog__details">
         <div class="insumo-section-title"><span><i class="fa-regular fa-file-lines"></i></span><h3>Información general</h3></div>
         <div class="insumo-fields">
@@ -44,8 +69,9 @@
           <div class="insumo-field insumo-field--full"><label for="descripcionInsumoEditar">Descripción</label><textarea id="descripcionInsumoEditar" pTextarea formControlName="descripcion" rows="3" placeholder="Añade detalles o especificaciones del insumo..."></textarea></div>
         </div>
       </section>
+      }
     </div>
-    <div class="insumo-dialog__footer"><span class="insumo-dialog__required"><b>*</b> Campos obligatorios</span><div class="insumo-dialog__actions"><p-button [label]="soloLectura() ? 'Cerrar' : 'Cancelar'" [outlined]="true" severity="secondary" (onClick)="display = false" />@if (!soloLectura()) { <p-button label="Actualizar" icon="fa-solid fa-check" type="submit" [disabled]="!puedeGuardar" /> }</div></div>
+    <div class="insumo-dialog__footer">@if (!soloLectura()) { <span class="insumo-dialog__required"><b>*</b> Campos obligatorios</span> } @else { <span></span> }<div class="insumo-dialog__actions"><p-button [label]="soloLectura() ? 'Cerrar' : 'Cancelar'" [outlined]="true" severity="secondary" (onClick)="display = false" />@if (!soloLectura()) { <p-button label="Actualizar" icon="fa-solid fa-check" type="submit" [disabled]="!puedeGuardar" /> }</div></div>
   </form>
 </p-dialog>
 

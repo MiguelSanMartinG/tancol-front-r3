@@ -12,6 +12,12 @@ export function formatearTelefono(valor: string | null | undefined): string {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)} ${d.slice(6)}`;
 }
 
+/** Para mostrar un teléfono guardado: con formato si tiene 10 dígitos; si no, tal como está. */
+export function telefonoLegible(valor: string | null | undefined): string {
+  const texto = (valor ?? '').toString().trim();
+  return texto.replace(/\D/g, '').length === 10 ? formatearTelefono(texto) : texto;
+}
+
 /**
  * Máscara de teléfono: muestra «(LADA) 123 4567» mientras se escribe y guarda en el
  * formulario solo los 10 dígitos. Uso: `<input pInputText appTelefono formControlName="telefono" />`.

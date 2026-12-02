@@ -1,5 +1,8 @@
 :host { display: block; }
 
+.detalle-imagen { display: block; width: 100%; max-height: 320px; object-fit: contain; border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 12px; background: var(--tcb-f8fafc, #f8fafc); }
+.detalle-imagen--vacia { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 160px; margin: 0; border: 1px dashed var(--tcl-cbd8e7, #cbd8e7); border-radius: 12px; color: var(--tct-94a3b8, #94a3b8); }
+
 .equipo-form { display: grid; grid-template-columns: 305px minmax(0, 1fr); overflow: hidden; border: 1px solid var(--tcl-e3eaf2, #e3eaf2); border-radius: 18px; background: var(--tcb-ffffff, #ffffff); }
 .equipo-form__image { padding: 34px; border-right: 1px solid var(--tcl-e5ebf2, #e5ebf2); }
 .equipo-form__image h3, .equipo-form__title h3 { margin: 0; color: var(--tct-142e50, #142e50); font-weight: 700; }

@@ -1,14 +1,18 @@
 <app-form-pantalla
   icono="fa-solid fa-store"
-  titulo="Detalle del cliente"
-  subtitulo="Consulta los datos del cliente."
+  titulo="Consultar cliente"
+  subtitulo="Todos los datos del cliente."
   [cancelarRuta]="['../../']"
   [soloLectura]="true"
 >
-  <app-form
-      [formulario]="formulario"
-      [readonly]="true"
-      [nombreComercialAnterior]="nombreComercialAnterior"
-      [razonSocialAnterior]="razonSocialAnterior"
-    ></app-form>
+  <app-tarjeta-detalle
+    icono="fa-solid fa-store"
+    [titulo]="detalle()?.nombreComercial"
+    [subtitulo]="detalle()?.noCliente ? 'Cliente número ' + detalle()?.noCliente : ''"
+    [activo]="detalle()?.enabled"
+    [creado]="detalle()?.createdAt"
+    [actualizado]="detalle()?.updatedAt"
+    [secciones]="seccionesDetalle()"
+    [cargando]="!detalle()"
+  />
 </app-form-pantalla>

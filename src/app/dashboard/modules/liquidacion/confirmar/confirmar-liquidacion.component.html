@@ -1,0 +1,176 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="!$event && regresar()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="fase() === 'resumen'"
+  [closeOnEscape]="fase() === 'resumen'"
+  appendTo="body"
+  styleClass="cl-dialog"
+  [style]="{ width: 'min(64rem, 96vw)' }"
+  [showHeader]="fase() !== 'exito'"
+  header="Confirmar liquidación"
+>
+  @if (fase() === 'exito') {
+    <div class="cl-exito" role="status" aria-live="polite">
+      <svg class="cl-check" viewBox="0 0 52 52" aria-hidden="true">
+        <circle class="cl-check__circulo" cx="26" cy="26" r="24" fill="none" />
+        <path class="cl-check__palomita" fill="none" d="M15 27l7 7 15-16" />
+      </svg>
+      <span class="cl-chispa cl-chispa--1"></span><span class="cl-chispa cl-chispa--2"></span>
+      <span class="cl-chispa cl-chispa--3"></span><span class="cl-chispa cl-chispa--4"></span>
+      <span class="cl-chispa cl-chispa--5"></span><span class="cl-chispa cl-chispa--6"></span>
+      <h3>¡Liquidación realizada con éxito!</h3>
+      @if (resumen(); as r) {
+        <p>{{ r.ruta }} · {{ r.fecha }}</p>
+        <strong class="cl-exito__total">{{ r.totalLiquidar | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</strong>
+      }
+    </div>
+  } @else {
+    @if (resumen(); as r) {
+    <div class="cl-cuerpo">
+      <p class="cl-aviso">
+        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+        <span>Al liquidar, la liquidación queda <b>FINALIZADA</b> y ya no se podrán editar partidas, folios ni totales.</span>
+      </p>
+
+      <dl class="cl-datos">
+        <div><dt>Ruta</dt><dd>{{ r.ruta || '—' }}</dd></div>
+        <div><dt>Fecha</dt><dd>{{ r.fecha || '—' }}</dd></div>
+        <div><dt>Bloque de nota</dt><dd>{{ r.bloqueNota || '—' }}</dd></div>
+        <div>
+          <dt>Partidas</dt>
+          <dd>{{ r.partidas }}@if (r.canceladas) { <span class="cl-suave"> ({{ r.canceladas }} cancelada{{ r.canceladas === 1 ? '' : 's' }})</span> }</dd>
+        </div>
+        @if (r.personal?.length) {
+          <div class="cl-datos__completo">
+            <dt>Personal</dt>
+            <dd class="cl-personal">
+              @for (p of r.personal; track $index) {
+                <span class="cl-persona" [class.is-chofer]="p.rol === 'Chofer'">
+                  <app-miniatura [idImagen]="p.idImagen" [nombre]="p.nombre" [expandible]="true" />
+                  <span><small>{{ p.rol }}</small>{{ p.nombre || '—' }}</span>
+                </span>
+              }
+            </dd>
+          </div>
+        } @else {
+          <div><dt>Chofer</dt><dd>{{ r.chofer || '—' }}</dd></div>
+          @if (r.ayudantes.length) {
+            <div class="cl-datos__completo"><dt>Ayudantes</dt><dd>{{ r.ayudantes.join(', ') }}</dd></div>
+          }
+        }
+      </dl>
+
+      <div class="cl-kpis">
+        <div class="cl-kpi cl-kpi--total"><span>Venta total</span><b>{{ (r.totalVenta ?? r.totalGeneral) | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b><small>todas las formas de pago</small></div>
+        @for (f of r.porFormaPago; track f.label) {
+          <div class="cl-kpi" [class.is-efectivo]="f.label === 'Efectivo'"><span>{{ f.label }}</span><b>{{ f.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b><small>{{ f.cantidad }} venta{{ f.cantidad === 1 ? '' : 's' }}</small></div>
+        }
+      </div>
+
+      <div class="cl-columnas">
+        @if (r.porProducto?.length) {
+          <div>
+            <h4 class="cl-sub">Por producto</h4>
+            <table class="tc-tabla">
+              <thead><tr><th>Producto</th><th class="cl-num">Piezas</th><th class="cl-num">Venta</th></tr></thead>
+              <tbody>
+                @for (p of r.porProducto; track p.nombre) {
+                  <tr><td>{{ p.nombre }}</td><td class="cl-num">{{ p.cantidad }}</td><td class="cl-num">{{ p.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (r.porConcepto?.length) {
+          <div>
+            <h4 class="cl-sub">Por concepto de venta</h4>
+            <table class="tc-tabla">
+              <thead><tr><th>Concepto</th><th class="cl-num">Ventas</th><th class="cl-num">Total</th></tr></thead>
+              <tbody>
+                @for (c of r.porConcepto; track c.label) {
+                  <tr><td>{{ c.label }}</td><td class="cl-num">{{ c.cantidad }}</td><td class="cl-num">{{ c.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      @if (r.partidasDetalle?.length) {
+        <details class="cl-detalle">
+          <summary>Ver las {{ r.partidasDetalle?.length }} partidas</summary>
+          <div class="cl-detalle__tabla">
+            <table class="tc-tabla">
+              <thead><tr><th>Folio</th><th>Producto</th><th class="cl-num">Cant.</th><th class="cl-num">Precio</th><th>Cliente</th><th>Concepto</th><th>Pago</th><th class="cl-num">Importe</th></tr></thead>
+              <tbody>
+                @for (p of r.partidasDetalle; track $index) {
+                  <tr [class.cl-cancelada]="p.cancelada">
+                    <td>{{ p.folio ?? '—' }}</td><td>{{ p.producto }}</td><td class="cl-num">{{ p.cantidad }}</td>
+                    <td class="cl-num">{{ p.precio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</td><td>{{ p.cliente }}</td>
+                    <td>{{ p.concepto }}</td><td>{{ p.formaPago }}</td><td class="cl-num">{{ p.importe | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      }
+
+      <div class="cl-totales">
+        <div><span>Total general (efectivo)</span><b>{{ r.totalGeneral | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b></div>
+        @if (r.descuentos) {
+          <div><span>Descuentos</span><b class="cl-rojo">−{{ r.descuentos | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b></div>
+        }
+        <div class="cl-totales__final"><span>Total a liquidar</span><b>{{ r.totalLiquidar | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b></div>
+      </div>
+
+      @if (r.alertas.length) {
+        <div class="cl-alertas" role="alert">
+          <b><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Revisa antes de liquidar</b>
+          <ul>
+            @for (a of r.alertas; track a) { <li>{{ a }}</li> }
+          </ul>
+        </div>
+      }
+
+      @if (error()) {
+        <p class="cl-error" role="alert"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> {{ error() }}</p>
+      }
+    </div>
+    }
+  }
+
+  <ng-template #footer>
+    @if (fase() !== 'exito') {
+      <div class="cl-pie">
+        @if (fase() === 'resumen') {
+          <p-button label="Regresar a la liquidación" severity="secondary" [outlined]="true" (onClick)="regresar()" />
+        } @else if (fase() === 'cuenta') {
+          <p-button label="Cancelar" icon="fa-solid fa-xmark" severity="danger" [outlined]="true" (onClick)="cancelarCuenta()" />
+        }
+        <button
+          type="button"
+          class="cl-boton"
+          [class.is-cuenta]="fase() === 'cuenta'"
+          [class.is-enviando]="fase() === 'enviando'"
+          [style.--cl-duracion.s]="segundos"
+          [disabled]="fase() !== 'resumen'"
+          [attr.aria-live]="fase() === 'resumen' ? null : 'polite'"
+          (click)="liquidar()"
+        >
+          <span class="cl-boton__relleno" aria-hidden="true"></span>
+          <span class="cl-boton__texto">
+            @switch (fase()) {
+              @case ('resumen') { <i class="fa-solid fa-circle-check" aria-hidden="true"></i> Liquidar }
+              @case ('cuenta') { <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Liquidando en {{ restante() }} s… }
+              @case ('enviando') { <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Guardando… }
+            }
+          </span>
+        </button>
+      </div>
+    }
+  </ng-template>
+</p-dialog>

@@ -15,7 +15,7 @@
       <div class="insumo-dialog__header-icon"><i class="fa-solid fa-bottle-water"></i></div>
       <div>
         <h2>{{ soloLectura() ? 'Detalle del producto Tancol' : 'Editar producto Tancol' }}</h2>
-        <p>Actualiza los datos del producto Tancol.</p>
+        <p>{{ soloLectura() ? 'Consulta los datos del producto Tancol.' : 'Actualiza los datos del producto Tancol.' }}</p>
       </div>
       <button type="button" class="insumo-dialog__close" aria-label="Cerrar" (click)="display = false"><i class="fa-solid fa-xmark"></i></button>
     </div>
@@ -26,6 +26,16 @@
     <div class="insumo-dialog__body">
       <section class="insumo-dialog__image-column">
         <h3>Imagen del producto</h3>
+        @if (soloLectura()) {
+          <div class="insumo-upload">
+            @if (itemDto()?.idImagen) {
+              <img class="insumo-upload__preview" [src]="formulario.get('image')?.value?.url" alt="Imagen del producto" />
+            } @else {
+              <span class="insumo-upload__icon"><i class="fa-regular fa-image"></i></span>
+              <strong>Sin imagen</strong>
+            }
+          </div>
+        } @else {
         <label class="insumo-upload" for="imagenProductoEditar" (dragover)="onDragOver($event)" (drop)="onDrop($event)">
           @if (isUpload) {
             <img class="insumo-upload__preview" [src]="formulario.get('image')?.value?.url" alt="Vista previa del producto" />
@@ -38,8 +48,23 @@
           <input id="imagenProductoEditar" type="file" accept="image/png,image/jpeg" (change)="uploadFile($event)" />
         </label>
         <p class="insumo-upload__hint">PNG o JPG · Máximo 5 MB</p>
+        }
       </section>
 
+      @if (soloLectura()) {
+      <section class="insumo-dialog__details">
+        <app-tarjeta-detalle
+          icono="fa-solid fa-bottle-water"
+          [titulo]="itemDto()?.nombre"
+          [subtitulo]="itemDto()?.sku ? 'SKU ' + itemDto()?.sku : 'Producto Tancol'"
+          [activo]="itemDto()?.enabled"
+          [creado]="itemDto()?.createdAt"
+          [actualizado]="itemDto()?.updatedAt"
+          [secciones]="seccionesDetalle()"
+          [cargando]="!itemDto()"
+        />
+      </section>
+      } @else {
       <section class="insumo-dialog__details">
         <div class="insumo-section-title">
           <span><i class="fa-regular fa-file-lines"></i></span>
@@ -106,9 +131,10 @@
           </div>
         </div>
       </section>
+      }
     </div>
     <div class="insumo-dialog__footer">
-      <span class="insumo-dialog__required"><b>*</b> Campos obligatorios</span>
+      @if (!soloLectura()) { <span class="insumo-dialog__required"><b>*</b> Campos obligatorios</span> } @else { <span></span> }
       <div class="insumo-dialog__actions">
         <app-boton-cancelar [label]="soloLectura() ? 'Cerrar' : 'Cancelar'" [confirm]="formulario.dirty && !soloLectura()" (exit)="display = false" />
         @if (!soloLectura()) { <p-button label="Actualizar" icon="fa-solid fa-check" type="submit" [disabled]="!formulario.valid" /> }

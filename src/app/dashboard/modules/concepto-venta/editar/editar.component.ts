@@ -1,7 +1,9 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { ConceptoVentaResponseDto } from '../services/dtos/concepto-venta.response.dto';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -14,10 +16,13 @@ import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
 import { StatusBinaryReadOnlyComponent } from '@shared/components/status-binary-read-only/status-binary-read-only.component';
 import { ConceptoVentaCreateDto } from '../services/dtos/concepto-venta.create.dto';
 
+const siNo = (v?: boolean | null) => (v == null ? null : v ? 'Sí' : 'No');
+
 @Component({
   selector: 'app-editar-concepto-venta',
   templateUrl: './editar.component.html',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
     AppPrimengModule,
     ReactiveFormsModule,
@@ -31,6 +36,32 @@ import { ConceptoVentaCreateDto } from '../services/dtos/concepto-venta.create.d
 export class EditarConceptoVentaComponent {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<ConceptoVentaResponseDto | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    return [
+      {
+        titulo: 'Datos del concepto',
+        icono: 'fa-solid fa-receipt',
+        campos: [
+          { etiqueta: 'Concepto', valor: r.concepto },
+          { etiqueta: 'Nombre', valor: r.name },
+        ],
+      },
+      {
+        titulo: 'Comportamiento',
+        icono: 'fa-solid fa-sliders',
+        campos: [
+          { etiqueta: 'Descuento', valor: siNo(r.descuento) },
+          { etiqueta: 'Cancelar', valor: siNo(r.cancelado) },
+          { etiqueta: 'F1', valor: siNo(r.exclude) },
+        ],
+      },
+    ];
+  });
   apiService = inject(ConceptoVentaApiService);
   fb = inject(FormBuilder);
   router = inject(Router);
@@ -58,6 +89,7 @@ export class EditarConceptoVentaComponent {
 
   cargarDatos(id: string) {
     this.apiService.getOne(id).subscribe((resp) => {
+      this.detalle.set(resp);
       this.formulario.patchValue({
         concepto: resp.concepto,
         name: resp.name,

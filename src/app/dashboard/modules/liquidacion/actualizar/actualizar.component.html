@@ -20,7 +20,7 @@
       (cancelarPartida)="openCancelarPartida($event)"></app-liquidacion-form>
   </div>
 
-  <div class="form-actions">
+  <div class="form-actions form-actions--grande">
     <ng-container *ngIf="!readonly">
       <app-boton-cancelar [route]="['../../']" />
       <p-button label="Borrador" severity="secondary" (onClick)="borrador()"></p-button>
@@ -35,7 +35,8 @@
   </div>
 
   <p-toast />
-  <app-dialog-confirm #dialogConfirm (dialogEvent)="confirmarLiquidacion()"></app-dialog-confirm>
+  <app-confirmar-salida #salida />
+  <app-confirmar-liquidacion #confirmarLiq [resumen]="resumenConfirmacion" (confirmar)="confirmarLiquidacion()" (terminado)="handleHide()" />
 
   <p-dialog
     header="Cancelar liquidación"
@@ -53,7 +54,7 @@
       </div>
       <div class="flex justify-end gap-3">
         <p-button type="button" label="Cerrar" severity="secondary" (onClick)="cerrarCancelacionLiquidacion()" />
-        <p-button type="button" label="Cancelar liquidación" severity="danger" [loading]="cancelandoLiquidacion" (onClick)="confirmarCancelacionLiquidacion()" />
+        <app-boton-cuenta #cuentaLiquidacion label="Cancelar liquidación" icono="fa-solid fa-ban" textoCuenta="Cancelando en" severidad="danger" [validar]="validarCancelacionLiquidacion" [cargando]="cancelandoLiquidacion" (confirmado)="confirmarCancelacionLiquidacion()" />
       </div>
     </form>
   </p-dialog>
@@ -272,13 +273,7 @@
           severity="secondary"
           (onClick)="cerrarModalCancelacion()"
         />
-        <p-button
-          type="button"
-          label="Cancelar partida"
-          severity="danger"
-          [loading]="cancelandoPartida"
-          (onClick)="confirmarCancelacionPartida()"
-        />
+        <app-boton-cuenta #cuentaPartida label="Cancelar partida" icono="fa-solid fa-ban" textoCuenta="Cancelando en" severidad="danger" [validar]="validarCancelacionPartida" [cargando]="cancelandoPartida" (confirmado)="confirmarCancelacionPartida()" />
       </div>
     </form>
   </p-dialog>

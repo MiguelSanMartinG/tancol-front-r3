@@ -23,11 +23,11 @@
   flex: 0 0 auto;
 }
 
-/* Bloque compacto de filtros previos al listado (fechas, ruta, chofer, ayudante, vehículo, estatus). */
+/* Filtros previos al listado: contraídos muestran fechas, ruta y chofer; «Más filtros» agrega el resto. */
 .catalog-filters {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) auto;
+  grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr) auto;
   align-items: end;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
@@ -35,12 +35,6 @@
   border-radius: 1rem;
   background: var(--tcb-ffffff, #ffffff);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-}
-
-.catalog-filters__fechas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
 }
 
 .catalog-filters__field {
@@ -56,37 +50,39 @@
   }
 }
 
-.catalog-filters__selects {
+.catalog-filters__selects,
+.catalog-filters__extra {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
+}
+
+.catalog-filters__extra {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--tcl-e2e8f0, #e2e8f0);
 }
 
 .catalog-filters__actions {
   display: flex;
   justify-content: flex-end;
+  gap: 0.5rem;
 }
 
-:host ::ng-deep .catalog-filters .p-datepicker,
 :host ::ng-deep .catalog-filters .p-multiselect {
   width: 100%;
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1100px) {
   .catalog-filters {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 900px) {
-  .catalog-filters__selects {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 600px) {
-  .catalog-filters__fechas,
-  .catalog-filters__selects {
+  .catalog-filters__selects,
+  .catalog-filters__extra {
     grid-template-columns: 1fr;
   }
 }
@@ -104,3 +100,38 @@
   min-height: 0;
   height: 100%;
 }
+
+/* Totalizador de venta por ruta y por chofer (mismos filtros que la tabla). */
+.liq-totalizador { flex: 0 0 auto; padding: 0.5rem 1rem; border: 1px solid var(--tcl-e2e8f0, #e2e8f0); border-radius: 1rem; background: var(--tcb-ffffff, #ffffff); }
+.liq-totalizador__barra { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.75rem; }
+.liq-totalizador__barra p-button:first-of-type { margin-left: auto; }
+.liq-totalizador__dato { display: flex; flex-direction: column; }
+.liq-totalizador__dato span { color: var(--tct-64748b, #64748b); font-size: 0.75rem; }
+.liq-totalizador__dato b { color: var(--tct-0b2340, #0b2340); font-size: 1.1rem; }
+.liq-totalizador__dato:first-child b { color: var(--tct-007aa1, #007aa1); font-size: 1.35rem; }
+.liq-totalizador__detalle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 0.75rem; }
+.liq-totalizador__grupo h4 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.4rem; color: var(--tct-007aa1, #007aa1); font-size: 0.9rem; font-weight: 700; }
+.liq-totalizador__grupo ul { max-height: 14rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.liq-totalizador__grupo li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.15rem 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--tcl-eef2f6, #eef2f6); font-size: 0.85rem; }
+.liq-totalizador__nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liq-totalizador__n { color: var(--tct-64748b, #64748b); font-size: 0.75rem; }
+.liq-totalizador__barrita { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: var(--tcb-eef2f6, #eef2f6); }
+.liq-totalizador__barrita span { display: block; height: 100%; border-radius: 4px; background: #00afe6; }
+.liq-totalizador__vacio { color: var(--tct-64748b, #64748b); }
+.liq-totalizador__nota { margin: 0.5rem 0 0; color: var(--tct-64748b, #64748b); font-size: 0.75rem; }
+@media (max-width: 760px) { .liq-totalizador__detalle { grid-template-columns: 1fr; } }
+
+.liq-totalizador { margin-top: 0.25rem; }
+.liq-totalizador__nombre { display: flex; flex-direction: column; }
+.liq-totalizador__ayudantes { overflow: hidden; color: var(--tct-64748b, #64748b); font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; }
+.liq-totalizador__ayudantes i { margin-right: 2px; color: var(--tct-007aa1, #007aa1); }
+
+.liq-totalizador__rango b { font-size: 0.85rem !important; font-weight: 600; color: var(--tct-1b2740, #1b2740) !important; }
+
+.liq-totalizador__check { display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.85rem; color: var(--tct-334155, #334155); cursor: pointer; }
+.liq-totalizador__barra p-button:first-of-type { margin-left: 0; }
+.liq-totalizador__canceladas b { color: #dc2626 !important; font-size: 1rem !important; }
+.liq-totalizador__dato span small { font-size: 0.68rem; }
+.liq-totalizador__grupo--canceladas { margin-top: 0.75rem; }
+.liq-totalizador__grupo--canceladas h4 { color: #dc2626; }
+.liq-totalizador__motivo { color: var(--tct-64748b, #64748b); font-size: 0.72rem; white-space: normal; }

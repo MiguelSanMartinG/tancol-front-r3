@@ -1,6 +1,8 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { FueraEspecificacionResponse } from '../services/fuera-especificacion-response';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -16,6 +18,7 @@ import { alreadyTaken } from '@core/common/already-taken.validator';
   selector: 'app-editar-fuera-especificacion',
   templateUrl: './editar.component.html',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
     AppPrimengModule,
     ReactiveFormsModule,
@@ -28,6 +31,24 @@ import { alreadyTaken } from '@core/common/already-taken.validator';
 export class EditarFueraEspecificacionComponent {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<FueraEspecificacionResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const tipo = r.tipoRezago ? r.tipoRezago.charAt(0).toUpperCase() + r.tipoRezago.slice(1).toLowerCase() : null;
+    return [
+      {
+        titulo: 'Datos del motivo',
+        icono: 'fa-solid fa-triangle-exclamation',
+        campos: [
+          { etiqueta: 'Motivo', valor: r.motivo, completo: true },
+          { etiqueta: 'Tipo de rezago', valor: tipo },
+        ],
+      },
+    ];
+  });
   apiService = inject(FueraEspecificacionApiService);
   fb = inject(FormBuilder);
   router = inject(Router);
@@ -50,6 +71,7 @@ export class EditarFueraEspecificacionComponent {
 
   cargarDatos(id: string) {
     this.apiService.getOne(id).subscribe((resp) => {
+      this.detalle.set(resp);
       this.formulario.patchValue({
         motivo: resp.motivo,
         // El campo no se muestra (igual que en Registrar): sin tipo, el registro quedaba sin poder actualizarse.

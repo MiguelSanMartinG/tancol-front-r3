@@ -12,6 +12,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { AlmacenResponseDto } from '../services/dtos/almacen.response.dto';
 import { StatusBinaryReadOnlyComponent } from '../../../../shared/components/status-binary-read-only/status-binary-read-only.component';
 import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
 
 @Component({
   selector: 'app-editar',
@@ -21,6 +22,7 @@ import { alreadyTakenUpdate } from '@core/common/already-taken.validator';
     MessageErrorComponent,
     NgTemplateOutlet,
     StatusBinaryReadOnlyComponent,
+    TarjetaDetalleComponent,
   ],
   templateUrl: './editar.component.html',
   styleUrl: './editar.component.scss',
@@ -58,6 +60,21 @@ export class EditarComponent {
       .map((e) => ({ label: getEmpleadoNombreCompleto(e), value: e.idEmpleado }));
   });
   messageService = inject(MessageService);
+  /** Datos de la tarjeta de «Ver detalle». */
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.itemDto();
+    if (!r) return [];
+    return [
+      {
+        titulo: 'Datos del almacén',
+        icono: 'fa-solid fa-warehouse',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'Responsable', valor: r.responsableNombre || 'Sin responsable' },
+        ],
+      },
+    ];
+  });
   constructor() {
     effect(() => {
       if (this.itemDto() !== null) {

@@ -3,7 +3,11 @@ import { FormPantallaComponent } from '@shared/components/form-pantalla/form-pan
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { telefonoLegible } from '@shared/directive/telefono.directive';
+import { CommonService } from '@shared/services/common.service';
+import { ClienteResponse } from '../services/cliente.response';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { AppSharedModule } from '@shared/app-shared.module';
@@ -27,7 +31,8 @@ import { forkJoin } from 'rxjs';
       NgTemplateOutlet,
       HeaderComponent,
       AppSharedModule,
-      FormComponent
+      FormComponent,
+      TarjetaDetalleComponent
     ],
 })
 export class DetalleComponent {
@@ -68,6 +73,85 @@ export class DetalleComponent {
 
   });
     messageService = inject(MessageService);
+  private readonly condicionesPago = inject(CommonService).getCondicionPago();
+  /** Último nombre comercial / razón social distintos al actual (historial). */
+  readonly anteriores = signal<{ nombre: string | null; razon: string | null }>({ nombre: null, razon: null });
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<ClienteResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const f = r.informacionFiscal;
+    const anteriores = this.anteriores();
+    const contribuyentes: Record<string, string> = { FISICA: 'Física', FISICO: 'Física', MORAL: 'Moral' };
+    const contribuyente = (v?: string | null) => (v ? contribuyentes[v.toUpperCase()] ?? v : null);
+    const condicion = r.tipoPago?.toUpperCase();
+    const constancia = r.constanciaFiscal;
+    const ruta = r.rutaAsociada;
+    return [
+      {
+        titulo: 'Datos generales',
+        icono: 'fa-solid fa-id-card',
+        campos: [
+          { etiqueta: 'Nombre comercial', valor: r.nombreComercial },
+          { etiqueta: 'Nombre comercial anterior', valor: anteriores.nombre },
+          { etiqueta: 'Número de cliente', valor: r.noCliente },
+          { etiqueta: 'Tipo de cliente', valor: r.tipoDeCliente?.nombre },
+          { etiqueta: 'Condición de pago', valor: this.condicionesPago.find((c) => c.code === condicion)?.name ?? r.tipoPago },
+          { etiqueta: 'Días de crédito', valor: condicion === 'CREDITO' && r.diasDeCredito != null ? `${r.diasDeCredito} días` : null },
+          { etiqueta: 'Ruta asociada', valor: ruta ? [ruta.numero ? `#${ruta.numero}` : '', ruta.nombre].filter(Boolean).join(' · ') : 'Sin ruta' },
+          { etiqueta: 'Cliente desde', valor: fechaSolo(r.fechaAlta) },
+          { etiqueta: 'Es empleado', valor: r.esEmpleado == null ? null : r.esEmpleado ? 'Sí' : 'No' },
+          { etiqueta: 'Comentarios', valor: r.comentario, completo: true },
+        ],
+      },
+      {
+        titulo: 'Contacto',
+        icono: 'fa-solid fa-address-book',
+        campos: [
+          { etiqueta: 'Correo', valor: r.correo },
+          { etiqueta: 'Teléfono', valor: telefonoLegible(r.telefono) },
+        ],
+      },
+      {
+        titulo: 'Datos fiscales',
+        icono: 'fa-solid fa-file-invoice',
+        campos: [
+          { etiqueta: 'Tipo de contribuyente', valor: contribuyente(f?.tipoContribuyente ?? r.tipoContribuyente) },
+          { etiqueta: 'Razón social', valor: f?.razonSocial },
+          { etiqueta: 'Razón social anterior', valor: anteriores.razon },
+          { etiqueta: 'RFC', valor: f?.rfc },
+        ],
+      },
+      {
+        titulo: 'Domicilio fiscal',
+        icono: 'fa-solid fa-location-dot',
+        campos: [
+          { etiqueta: 'Código postal', valor: f?.codigoPostal },
+          { etiqueta: 'Tipo de vialidad', valor: f?.tipoVialidad },
+          { etiqueta: 'Nombre de vialidad', valor: f?.nombreVialidad },
+          { etiqueta: 'Número exterior', valor: f?.numeroExterior },
+          { etiqueta: 'Número interior', valor: f?.numeroInterior },
+          { etiqueta: 'Colonia', valor: f?.colonia },
+          { etiqueta: 'Localidad', valor: f?.localidad },
+          { etiqueta: 'Municipio o demarcación', valor: f?.municipio },
+          { etiqueta: 'Entidad federativa', valor: f?.entidadFederativa },
+          { etiqueta: 'Entre calle', valor: f?.calle1 },
+          { etiqueta: 'Y calle', valor: f?.calle2 },
+        ],
+      },
+      {
+        titulo: 'Constancia de situación fiscal',
+        icono: 'fa-solid fa-file-pdf',
+        campos: [
+          { etiqueta: 'Archivo', valor: constancia?.archivo ? 'Cargada' : 'Sin constancia' },
+          { etiqueta: 'Fecha de emisión', valor: fechaSolo(constancia?.fechaEmision) },
+          { etiqueta: 'Vigencia', valor: constancia?.archivo ? (fechaSolo(constancia.fechaVigencia, true) ?? 'Sin vigencia') : null },
+        ],
+      },
+    ];
+  });
     
     constructor(){
       this.route.paramMap.subscribe(params => {
@@ -81,12 +165,20 @@ export class DetalleComponent {
 
     cargarDatos(id:string){
     this.clienteApiService.getOne(id).subscribe((resp)=>{
+      this.detalle.set(resp);
       forkJoin({
         historialNombre: this.clienteApiService.getUltimoNombreComercial(id),
         historialRazon: this.clienteApiService.getUltimaRazonSocial(id),
       }).subscribe(({ historialNombre, historialRazon }) => {
         this.nombreComercialAnterior = historialNombre || '-';
         this.razonSocialAnterior = historialRazon || '-';
+        // Solo se muestra si es distinto al actual (igual que en el formulario).
+        const distinto = (anterior: string | null | undefined, actual: string | null | undefined) =>
+          anterior && anterior.trim() && anterior.trim() !== '-' && anterior.trim() !== (actual ?? '').trim() ? anterior : null;
+        this.anteriores.set({
+          nombre: distinto(historialNombre, resp.nombreComercial),
+          razon: distinto(historialRazon, resp.informacionFiscal?.razonSocial),
+        });
       });
 
       this.formulario.patchValue({
@@ -188,4 +280,15 @@ this.messageService.add({
         return password === confirmPassword ? null : { passwordMismatch: true };
       }
 
+}
+
+/** 'yyyy-MM-dd' (o ISO) -> «12 nov 2026»; con `marcarVencida` agrega «(vencida)» si ya pasó. */
+function fechaSolo(valor?: string | null, marcarVencida = false): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor ?? '');
+  if (!m) return null;
+  const fecha = new Date(+m[1], +m[2] - 1, +m[3]);
+  const texto = fecha.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  const hoy = new Date();
+  const vencida = fecha.getTime() < new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
+  return marcarVencida && vencida ? `${texto} (vencida)` : texto;
 }

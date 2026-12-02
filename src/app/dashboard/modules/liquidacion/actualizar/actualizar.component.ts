@@ -1,6 +1,9 @@
+import { BotonCuentaComponent } from '@shared/components/boton-cuenta/boton-cuenta.component';
+import { ConfirmarSalidaComponent, ConSalidaProtegida } from '../salida/salida';
+import { ConfirmarLiquidacionComponent, ResumenLiquidacion } from '../confirmar/confirmar-liquidacion.component';
 import { CommonModule } from '@angular/common';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, AfterViewInit, ViewChild, inject, OnDestroy } from '@angular/core';
+import { Component, AfterViewInit, ViewChild, inject, OnDestroy , HostListener } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -24,7 +27,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-liquidacion-actualizar',
   standalone: true,
-  imports: [BotonCancelarComponent, 
+  imports: [BotonCuentaComponent, ConfirmarSalidaComponent, ConfirmarLiquidacionComponent, BotonCancelarComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -40,7 +43,7 @@ import { Subscription } from 'rxjs';
   templateUrl: './actualizar.component.html',
   styleUrl: './actualizar.component.scss',
 })
-export class ActualizarComponent implements AfterViewInit, OnDestroy {
+export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaProtegida {
   liquidacionApi = inject(LiquidacionApiService);
   viajeService = inject(ViajeService);
   empleadoApi = inject(EmpleadoApiService);
@@ -54,6 +57,8 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
   @ViewChild(FormComponent) formComponent!: FormComponent;
   @ViewChild('liquidacionForm') liquidacionForm!: FormComponent;
   @ViewChild('dialogConfirm') dialogConfirm!: DialogConfirmComponent;
+  @ViewChild('confirmarLiq') confirmarLiq!: ConfirmarLiquidacionComponent;
+  resumenConfirmacion: ResumenLiquidacion | null = null;
 
   formulario = this.fb.group({
     folio: [{ value: '', disabled: true }],
@@ -145,6 +150,8 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
         this.formulario.patchValue(formularioValues);
         this.listaPartidas = listaPartidas;
         this.listadoChoferes = listadoChoferes;
+        // Foto de cómo llegó la liquidación, para avisar al salir solo si se cambió algo.
+        setTimeout(() => (this.firmaInicial = this.firmaPartidas()), 1500);
         this.liquidacionForm.nombreProductos = nombreProductos;
         this.liquidacionForm.resumenBloqueado = this.resumenBloqueado;
         this.liquidacionForm.comentarios = response.observaciones ?? '';
@@ -180,25 +187,52 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
     this.cancelacionLiquidacionForm.reset({ motivo: '' });
   }
 
+  @ViewChild('cuentaLiquidacion') cuentaLiquidacion?: BotonCuentaComponent;
+  @ViewChild('cuentaPartida') cuentaPartida?: BotonCuentaComponent;
+
+  /** Valida antes de arrancar los 4 s del botón «Cancelar liquidación». */
+  readonly validarCancelacionLiquidacion = (): boolean => {
+    if (this.cancelacionLiquidacionForm.invalid || !String(this.cancelacionLiquidacionForm.getRawValue().motivo ?? '').trim()) {
+      this.cancelacionLiquidacionForm.markAllAsTouched();
+      return false;
+    }
+    return true;
+  };
+
+  /** Valida antes de arrancar los 4 s del botón «Cancelar partida» (mismas reglas que al confirmar). */
+  readonly validarCancelacionPartida = (): boolean => {
+    if (!this.partidaSeleccionadaParaCancelar?.id || !this.nuevaPartidaReemplazo) return false;
+    if (this.cancelacionForm.invalid || !String(this.cancelacionForm.getRawValue().motivo ?? '').trim()) {
+      this.cancelacionForm.markAllAsTouched();
+      return false;
+    }
+    const errores = this.validarNuevaPartida(this.nuevaPartidaReemplazo);
+    this.erroresNuevaPartida = errores;
+    return Object.keys(errores).length === 0;
+  };
+
   confirmarCancelacionLiquidacion(): void {
     if (this.cancelacionLiquidacionForm.invalid) {
       this.cancelacionLiquidacionForm.markAllAsTouched();
+      this.cuentaLiquidacion?.reiniciar();
       return;
     }
 
     const motivo = String(this.cancelacionLiquidacionForm.getRawValue().motivo ?? '').trim();
-    if (!motivo) return;
+    if (!motivo) { this.cuentaLiquidacion?.reiniciar(); return; }
 
     this.cancelandoLiquidacion = true;
     this.liquidacionApi.cancelar(this.idRegistro, motivo).subscribe({
       next: () => {
         this.cancelandoLiquidacion = false;
+        this.cuentaLiquidacion?.reiniciar();
         this.cerrarCancelacionLiquidacion();
         this.messageService.add({ severity: 'success', summary: 'Liquidación cancelada' });
         this.loadLiquidacion();
       },
       error: (error) => {
         this.cancelandoLiquidacion = false;
+        this.cuentaLiquidacion?.reiniciar();
         this.messageService.add({
           severity: 'error',
           summary: error?.status === 403 ? 'Sin permiso' : 'Error',
@@ -256,23 +290,28 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
 
   confirmarCancelacionPartida(): void {
     if (!this.partidaSeleccionadaParaCancelar?.id || !this.nuevaPartidaReemplazo) {
+      this.cuentaPartida?.reiniciar();
       return;
     }
 
+    // Si algo cambió durante los 4 s y ya no es válido, el botón vuelve a quedar listo.
     if (this.cancelacionForm.invalid) {
       this.cancelacionForm.markAllAsTouched();
+      this.cuentaPartida?.reiniciar();
       return;
     }
 
     const motivo = String(this.cancelacionForm.getRawValue().motivo ?? '').trim();
     if (!motivo) {
       this.cancelacionForm.get('motivo')?.setErrors({ required: true });
+      this.cuentaPartida?.reiniciar();
       return;
     }
 
     const errores = this.validarNuevaPartida(this.nuevaPartidaReemplazo);
     if (Object.keys(errores).length > 0) {
       this.erroresNuevaPartida = errores;
+      this.cuentaPartida?.reiniciar();
       return;
     }
 
@@ -285,6 +324,7 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
       .subscribe({
         next: () => {
           this.cancelandoPartida = false;
+          this.cuentaPartida?.reiniciar();
           this.cerrarModalCancelacion();
           this.messageService.add({
             key: 'top-right',
@@ -296,6 +336,7 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
         },
         error: (error) => {
           this.cancelandoPartida = false;
+          this.cuentaPartida?.reiniciar();
           this.messageService.add({
             key: 'top-right',
             severity: 'error',
@@ -726,32 +767,18 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
     request.estado = 'FINALIZADA';
 
     this.liquidacionApi.update(request, this.idRegistro).subscribe({
-      next: () => {
-        this.messageService.add({
-          key: 'top-right',
-          severity: 'success',
-          summary: '¡Liquidación guardada!',
-          detail: 'Se ha guardado la liquidación exitosamente'
-        });
-        this.handleHide();
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'No se pudo guardar la liquidación'
-        });
-      }
+      // El diálogo muestra la animación de éxito y, al terminar, emite (terminado) → handleHide().
+      // Ya se guardó: durante la animación de éxito no debe avisar «datos sin guardar».
+      next: () => { this.salidaPermitida = true; this.confirmarLiq.exito(); },
+      error: (err) => this.confirmarLiq.fallo(err?.error?.message || 'No se pudo guardar la liquidación. Intenta de nuevo.'),
     });
   }
 
   private openConfirmLiquidacion() {
-    this.dialogConfirm.icon = 'fa-circle-check';
-    this.dialogConfirm.title = '¿Confirmar Liquidación?';
-    this.dialogConfirm.description = 'Esta operación establecerá el estado FINALIZADA y bloqueará la edición de partidas, folios y totalizados.';
-    this.dialogConfirm.labelBtn = 'Confirmar';
-    this.dialogConfirm.display = true;
+    this.resumenConfirmacion = this.liquidacionForm.resumenParaConfirmar();
+    this.confirmarLiq.abrir();
   }
+
 
   borrador() {
     let request = this.buildLiquidacionDTOForPut(
@@ -851,9 +878,44 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy {
   }
 
 
+
+  // ===== Aviso al salir con cambios sin guardar =====
+  @ViewChild('salida') salidaDialog?: ConfirmarSalidaComponent;
+  /** true después de guardar/liquidar o al salir confirmado: ya no se pregunta. */
+  salidaPermitida = false;
+
+  hayCambiosSinGuardar(): boolean {
+    if (this.salidaPermitida || this.readonly) return false;
+    const pendiente = Number((this.liquidacionForm as any)?.activa?.cantidad ?? 0) > 0 && !!(this.liquidacionForm as any)?.hayCaptura;
+    return this.formulario.dirty || pendiente || (this.firmaInicial !== null && this.firmaPartidas() !== this.firmaInicial);
+  }
+
+  private firmaInicial: string | null = null;
+
+  /** Resumen de las partidas para saber si cambiaron desde que se abrió la liquidación. */
+  private firmaPartidas(): string {
+    const partidas = (this.liquidacionForm as any)?.listaPartidas ?? [];
+    // Sin descuento ni factura: el sistema los ajusta solo (cuentas, forma de pago) y no son cambios del usuario.
+    return JSON.stringify(partidas.map((p: any) => [p.conceptoVenta, p.cliente, p.producto, Number(p.cantidad), Number(p.precio), p.folio, p.formaPago]));
+  }
+
+  confirmarSalida(): Promise<boolean> {
+    return this.salidaDialog ? this.salidaDialog.preguntar() : Promise.resolve(window.confirm('Tienes cambios sin guardar. ¿Salir de la liquidación?'));
+  }
+
+  /** Recargar o cerrar la pestaña: el navegador muestra su propio aviso. */
+  @HostListener('window:beforeunload', ['$event'])
+  alSalirDelNavegador(event: BeforeUnloadEvent): void {
+    if (this.hayCambiosSinGuardar()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
   handleHide() {
     this.formulario.reset();
     this.listaPartidas = [];
+    this.salidaPermitida = true;
     this.router.navigate(['../../'], { relativeTo: this.route });
   }
 

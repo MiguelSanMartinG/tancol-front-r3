@@ -1,6 +1,7 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { alreadyTaken } from '@core/common/already-taken.validator';
@@ -20,6 +21,7 @@ import { CategoriaNuestrosProductosDTO } from '../service/categoria-nuestros-pro
   selector: 'app-editar',
   templateUrl: './editar.component.html',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
@@ -35,6 +37,28 @@ import { CategoriaNuestrosProductosDTO } from '../service/categoria-nuestros-pro
 export class EditarComponent {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<CategoriaNuestrosProductosResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    const productos = Array.isArray(r.productoList)
+      ? r.productoList.map((p: any) => p?.nombre).filter((n: unknown): n is string => typeof n === 'string' && !!n)
+      : [];
+    return [
+      {
+        titulo: 'Datos de la categoría',
+        icono: 'fa-solid fa-tags',
+        campos: [{ etiqueta: 'Nombre', valor: r.nombre }],
+      },
+      {
+        titulo: 'Productos',
+        icono: 'fa-solid fa-bottle-water',
+        campos: [{ etiqueta: 'Productos en la categoría', lista: productos }],
+      },
+    ];
+  });
   categoriaNuestrosProductosApiService = inject(CategoriaNuestrosProductosApiService);
     fb = inject(FormBuilder);
     router = inject(Router);
@@ -61,6 +85,7 @@ export class EditarComponent {
 
     cargarDatos(id:string){
       this.categoriaNuestrosProductosApiService.getOne(id).subscribe((resp)=>{
+        this.detalle.set(resp);
         console.log(resp);
 
         this.formulario.patchValue({

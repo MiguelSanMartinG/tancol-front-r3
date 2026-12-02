@@ -12,7 +12,7 @@
     ></app-liquidacion-form>
   </div>
 
-  <div class="form-actions">
+  <div class="form-actions form-actions--grande">
     <app-boton-cancelar [route]="['../']" />
     <!-- <p-button
       label="Guardar"
@@ -33,5 +33,6 @@
   </div>
 
   <p-toast />
-  <app-dialog-confirm #dialogConfirm (dialogEvent)="confirmarLiquidacion()"></app-dialog-confirm>
+  <app-confirmar-salida #salida />
+  <app-confirmar-liquidacion #confirmarLiq [resumen]="resumenConfirmacion" (confirmar)="confirmarLiquidacion()" (terminado)="handleHide()" />
 </div>

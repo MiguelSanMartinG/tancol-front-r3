@@ -358,7 +358,7 @@
         <span class="idi-resumen__count">{{ resumenPorInsumo().length }} insumos</span>
       </header>
       <div class="idi-resumen__body">
-        <table>
+        <table class="tc-tabla">
           <thead>
             <tr>
               <th>Insumo</th><th>Unidad</th>
@@ -404,7 +404,7 @@
         <span class="idi-resumen__count is-violet">{{ resumenPorRuta().length }} grupos</span>
       </header>
       <div class="idi-resumen__body">
-        <table>
+        <table class="tc-tabla">
           <thead><tr><th>Ruta</th><th>Insumo</th><th>Unidad</th><th>Partidas</th><th>Total</th></tr></thead>
           <tbody>
             @for (r of resumenPorRuta(); track r.ruta + r.insumo) {
@@ -429,7 +429,7 @@
         <span class="idi-resumen__count is-rose">{{ resumenPorRotoPor().length }} grupos</span>
       </header>
       <div class="idi-resumen__body">
-        <table>
+        <table class="tc-tabla">
           <thead><tr><th>Roto por</th><th>Insumo</th><th>Unidad</th><th>Partidas</th><th>Total</th></tr></thead>
           <tbody>
             @for (r of resumenPorRotoPor(); track r.rotoPor + r.insumo) {

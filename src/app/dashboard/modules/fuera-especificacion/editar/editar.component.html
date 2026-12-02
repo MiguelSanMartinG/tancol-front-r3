@@ -10,11 +10,23 @@
   saveLabel="Actualizar"
   (save)="validarRegistros()"
 >
-  <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
-    <div class="col-span-12">
-      <label class="block font-medium">Motivo</label>
-      <input type="text" pInputText class="w-full" formControlName="motivo" />
-      <app-message-error [control]="formulario.get('motivo')"></app-message-error>
-    </div>
-  </form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-triangle-exclamation"
+      [titulo]="detalle()?.motivo"
+      subtitulo="Motivo fuera de especificación."
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <form class="grid grid-cols-12 form-grid" [formGroup]="formulario">
+      <div class="col-span-12">
+        <label class="block font-medium">Motivo</label>
+        <input type="text" pInputText class="w-full" formControlName="motivo" />
+        <app-message-error [control]="formulario.get('motivo')"></app-message-error>
+      </div>
+    </form>
+  }
 </app-form-dialog>

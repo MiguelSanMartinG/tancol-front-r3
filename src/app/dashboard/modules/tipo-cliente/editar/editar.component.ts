@@ -1,6 +1,8 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { TipoClienteResponse } from '../services/tipo-cliente-response';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { alreadyTaken } from '@core/common/already-taken.validator';
@@ -16,6 +18,7 @@ import { TipoClienteApiService } from '../services/tipo-cliente.api.service';
   selector: 'app-editar',
   templateUrl: './editar.component.html',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
       AppPrimengModule, 
       ReactiveFormsModule, 
@@ -30,6 +33,23 @@ import { TipoClienteApiService } from '../services/tipo-cliente.api.service';
 export class EditarComponent {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<TipoClienteResponse | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    return [
+      {
+        titulo: 'Datos del tipo de cliente',
+        icono: 'fa-solid fa-store',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.nombre },
+          { etiqueta: 'Alias', valor: r.alias },
+        ],
+      },
+    ];
+  });
     tipoEmpleadoApiService = inject(TipoClienteApiService);
     fb = inject(FormBuilder);
     router = inject(Router);
@@ -56,6 +76,7 @@ export class EditarComponent {
 
     cargarDatos(id:string){
       this.tipoEmpleadoApiService.getOne(id).subscribe((resp)=>{
+        this.detalle.set(resp);
         console.log(resp);
 
         this.formulario.patchValue({

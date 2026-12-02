@@ -1,6 +1,8 @@
+import { TarjetaDetalleComponent, SeccionDetalle } from '@shared/components/tarjeta-detalle/tarjeta-detalle.component';
+import { ModuloResponseDto } from '../services/dtos/modulo.response.dto';
 import { FormDialogComponent } from '@shared/components/form-dialog/form-dialog.component';
 import { BotonCancelarComponent } from '@shared/components/boton-cancelar/boton-cancelar.component';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, computed, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
@@ -16,6 +18,7 @@ import { ModuloCreateDto } from '../services/dtos/modulo.create.dto';
   templateUrl: './editar.component.html',
   styleUrl: './editar.component.scss',
   imports: [
+    TarjetaDetalleComponent,
     FormDialogComponent,BotonCancelarComponent, 
     AppPrimengModule,
     ReactiveFormsModule,
@@ -27,6 +30,24 @@ import { ModuloCreateDto } from '../services/dtos/modulo.create.dto';
 export class EditarModuloComponent implements OnInit {
   /** Abierto desde «Ver detalle» (ruta ver/:id): solo consulta. */
   readonly soloLectura = inject(ActivatedRoute).snapshot.data['soloLectura'] === true;
+
+  /** Respuesta completa para la tarjeta de «Ver detalle». */
+  readonly detalle = signal<ModuloResponseDto | null>(null);
+  readonly seccionesDetalle = computed<SeccionDetalle[]>(() => {
+    const r = this.detalle();
+    if (!r) return [];
+    return [
+      {
+        titulo: 'Datos del módulo',
+        icono: 'fa-solid fa-table-cells-large',
+        campos: [
+          { etiqueta: 'Nombre', valor: r.name },
+          { etiqueta: 'Ruta', valor: r.ruta },
+          { etiqueta: 'Módulo padre', valor: r.parent ? r.parent.name : 'Ninguno (menú principal)' },
+        ],
+      },
+    ];
+  });
   moduloApiService = inject(ModuloApiService);
   fb = inject(FormBuilder);
   router = inject(Router);
@@ -56,6 +77,7 @@ export class EditarModuloComponent implements OnInit {
 
   cargarDatos(id: string) {
     this.moduloApiService.getOne(id).subscribe((resp) => {
+      this.detalle.set(resp);
       this.formulario.patchValue({
         name: resp.name,
         rutaModulo: resp.ruta,

@@ -307,7 +307,7 @@
             <span class="ml-auto rounded-full bg-white px-3 py-1 text-xs font-semibold text-sky-700 shadow-sm">{{ totalizadoresVenta.porRutaProducto.length }} grupos</span>
           </header>
           <div class="overflow-x-auto px-5 py-2">
-            <table class="w-full min-w-[32rem] text-sm">
+            <table class="tc-tabla w-full min-w-[32rem] text-sm">
               <thead><tr class="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400"><th class="py-3 font-semibold">Ruta</th><th class="font-semibold">Producto</th><th class="font-semibold">Unidad</th><th class="text-left font-semibold">Vendidos</th></tr></thead>
               <tbody>
                 <tr *ngFor="let total of totalizadoresVenta.porRutaProducto" class="border-b border-slate-50 transition-colors last:border-0 hover:bg-sky-50/60">
@@ -327,7 +327,7 @@
             <span class="ml-auto rounded-full bg-white px-3 py-1 text-xs font-semibold text-violet-700 shadow-sm">{{ totalizadoresVenta.porEmpleado.length }} grupos</span>
           </header>
           <div class="overflow-x-auto px-5 py-2">
-            <table class="w-full min-w-[30rem] text-sm">
+            <table class="tc-tabla w-full min-w-[30rem] text-sm">
               <thead><tr class="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400"><th class="py-3 font-semibold">Empleado</th><th class="font-semibold">Función</th><th class="font-semibold">Unidad</th><th class="text-left font-semibold">Vendidos</th></tr></thead>
               <tbody>
                 <tr *ngFor="let total of totalizadoresVenta.porEmpleado" class="border-b border-slate-50 transition-colors last:border-0 hover:bg-violet-50/60">

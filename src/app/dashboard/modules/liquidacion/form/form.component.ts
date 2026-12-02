@@ -1,6 +1,7 @@
 import { cargarLogoTancol } from '@shared/utils/pdf-tancol';
 import { CommonModule } from '@angular/common';
-import { Component, Input, Output, EventEmitter, OnInit, ViewChild, inject, AfterViewInit, OnChanges, SimpleChanges, ChangeDetectorRef, Signal, computed } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, ViewChild, inject, AfterViewInit, OnChanges, SimpleChanges, ChangeDetectorRef, Signal, computed, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormGroup, Validators } from '@angular/forms';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { AppSharedModule } from '@shared/app-shared.module';
@@ -30,6 +31,9 @@ import { NoNegativosDirective } from '@shared/directive/noNegativos.directive';
 import { TablaDescuentosResponse, TablaDescuentosService } from '@shared/services/tabla-descuentos.service';
 import { FormCuentasComponent } from '../../cuentas/form/form.component';
 import { getEmpleadoNombreCompleto } from '../../empleados/services/dtos/empleado.response';
+import { ActivatedRoute } from '@angular/router';
+import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
+import { ResumenLiquidacion } from '../confirmar/confirmar-liquidacion.component';
 
 @Component({
   selector: 'app-liquidacion-form',
@@ -41,7 +45,8 @@ import { getEmpleadoNombreCompleto } from '../../empleados/services/dtos/emplead
     AppSharedModule,
     MessageErrorComponent,
     NoNegativosDirective,
-    FormCuentasComponent
+    FormCuentasComponent,
+    MiniaturaComponent
   ],
   templateUrl: './form.component.html',
   styleUrl: './form.component.scss',
@@ -184,6 +189,11 @@ export class FormComponent implements OnInit, AfterViewInit, OnChanges {
   partidaModalVisible = false;
   partidaModal: PartidaLiquidacion | null = null;
 
+  /** El resumen de venta del chofer se muestra al elegir ruta o al haber choferes (p. ej. de la bitácora). */
+  get mostrarResumenChofer(): boolean {
+    return !!this.formulario?.getRawValue()?.idRuta || (this.listadoChoferes?.length ?? 0) > 0;
+  }
+
   get resumenSoloLectura(): boolean {
     return this.isResumenLocked();
   }
@@ -195,7 +205,212 @@ export class FormComponent implements OnInit, AfterViewInit, OnChanges {
     return this.hasResumenChoferMismatch();
   }
 
-  private isResumenLocked(): boolean {
+  // ===== Confirmación, avisos en vivo, barra de totales y fotos =====
+
+  private readonly rutaActiva = inject(ActivatedRoute);
+  /** Otra liquidación (no cancelada) de la misma ruta y fecha, si existe. */
+  liquidacionDuplicada: { folio: string; estado: string } | null = null;
+  private claveDuplicada = '';
+
+  /** Foto del empleado (chofer o ayudante) para mostrarla junto a su nombre. */
+  fotoEmpleado(idEmpleado: string | null | undefined): string | null {
+    if (!idEmpleado) return null;
+    return this._empleadosFull.find((e) => String(e.idEmpleado) === String(idEmpleado))?.idImagen ?? null;
+  }
+
+  nombreEmpleado(idEmpleado: string | null | undefined): string {
+    if (!idEmpleado) return '';
+    return this.getNombreEmpleadoPorId(String(idEmpleado));
+  }
+
+  /** Fecha de la liquidación como AAAA-MM-DD (la fecha del formulario puede venir como Date o texto). */
+  private fechaLiquidacionYmd(): string | null {
+    const valor = this.formulario?.getRawValue()?.fecha;
+    if (!valor) return null;
+    const fecha = valor instanceof Date ? valor : new Date(String(valor).replace(/\//g, '-').replace(' ', 'T'));
+    if (Number.isNaN(fecha.getTime())) return null;
+    const dd = (n: number) => String(n).padStart(2, '0');
+    return `${fecha.getFullYear()}-${dd(fecha.getMonth() + 1)}-${dd(fecha.getDate())}`;
+  }
+
+  /** Busca si ya hay una liquidación de la misma ruta en el mismo día (solo consulta). */
+  revisarLiquidacionDuplicada(): void {
+    if (this.readonly) return;
+    const idRuta = this.formulario?.getRawValue()?.idRuta;
+    const dia = this.fechaLiquidacionYmd();
+    const clave = `${idRuta}|${dia}`;
+    if (!idRuta || !dia) {
+      this.liquidacionDuplicada = null;
+      this.claveDuplicada = '';
+      return;
+    }
+    if (clave === this.claveDuplicada) return;
+    this.claveDuplicada = clave;
+    const idActual = this.rutaActiva.snapshot.paramMap.get('id');
+    this.liquidacionApiService
+      .getPage({ page: 1, pageSize: 10, filters: { rutaIds: String(idRuta), fecha: `${dia}..${dia}` }, sort: null })
+      .subscribe({
+        next: (resp) => {
+          if (clave !== this.claveDuplicada) return;
+          const otra = (resp?.items ?? []).find(
+            (l) => l.idLiquidacion !== idActual && String(l.estadosLiquidacion).toUpperCase() !== 'CANCELADA'
+          );
+          this.liquidacionDuplicada = otra ? { folio: otra.folio, estado: String(otra.estadosLiquidacion) } : null;
+        },
+        error: () => (this.liquidacionDuplicada = null),
+      });
+  }
+
+  protected esPartidaCancelada(p: PartidaLiquidacion): boolean {
+    if (p?.cancelada) return true;
+    const concepto = this.listaConceptoVenta.find((c) => String(c.value) === String(p?.conceptoVenta));
+    return concepto?.data?.cancelado === true;
+  }
+
+  /** Avisos en vivo mientras se captura (no bloquean; «Liquidar» valida lo obligatorio). */
+  get avisosCaptura(): string[] {
+    if (this.readonly) return [];
+    const avisos: string[] = [];
+    const activas = (this.listaPartidas || []).filter((p) => !this.esPartidaCancelada(p));
+    const contar = (fn: (p: PartidaLiquidacion) => boolean) => activas.filter(fn).length;
+    const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+    if (this.liquidacionDuplicada) {
+      avisos.push(`Ya existe la liquidación ${this.liquidacionDuplicada.folio} (${this.liquidacionDuplicada.estado.toLowerCase()}) para esta ruta y fecha.`);
+    }
+    const repetidos = this.foliosRepetidos();
+    if (repetidos.length) avisos.push(`Folio de nota repetido: ${repetidos.join(', ')}.`);
+    const noConsecutivos = contar((p) => p.errores?.['folio'] === 'No es consecutivo');
+    if (noConsecutivos) avisos.push(`${plural(noConsecutivos, 'partida', 'partidas')} con folio no consecutivo.`);
+    const sinCliente = contar((p) => !p.cliente);
+    if (sinCliente) avisos.push(`${plural(sinCliente, 'partida', 'partidas')} sin cliente.`);
+    const sinProducto = contar((p) => !p.producto);
+    if (sinProducto) avisos.push(`${plural(sinProducto, 'partida', 'partidas')} sin producto.`);
+    const cantidadCero = contar((p) => !(Number(p.cantidad) > 0));
+    if (cantidadCero) avisos.push(`${plural(cantidadCero, 'partida', 'partidas')} con cantidad en 0.`);
+    const precioCero = contar((p) => !(Number(p.precio) > 0));
+    if (precioCero) avisos.push(`${plural(precioCero, 'partida', 'partidas')} con precio en 0.`);
+    const sinFormaPago = contar((p) => !p.formaPago);
+    if (sinFormaPago) avisos.push(`${plural(sinFormaPago, 'partida', 'partidas')} sin forma de pago.`);
+    if (this.resumenDesfasado) avisos.push('El resumen de venta del chofer no coincide con las partidas.');
+    return avisos;
+  }
+
+  /** Folios de nota que aparecen en más de una partida activa. */
+  foliosRepetidos(): number[] {
+    const vistos = new Map<number, number>();
+    for (const p of this.listaPartidas || []) {
+      if (this.esPartidaCancelada(p)) continue;
+      const f = Number(p.folio);
+      if (Number.isFinite(f) && f > 0) vistos.set(f, (vistos.get(f) ?? 0) + 1);
+    }
+    return [...vistos.entries()].filter(([, n]) => n > 1).map(([f]) => f).sort((a, b) => a - b);
+  }
+
+  esFolioRepetido(p: PartidaLiquidacion): boolean {
+    const f = Number(p?.folio);
+    return Number.isFinite(f) && f > 0 && !this.esPartidaCancelada(p) && this.foliosRepetidos().includes(f);
+  }
+
+  /** Totales de la barra fija (punto 6). */
+  get totalesBarra() {
+    const activas = (this.listaPartidas || []).filter((p) => !this.esPartidaCancelada(p));
+    return {
+      partidas: activas.length,
+      formas: this.getKpisPorFormaPago(),
+      total: this.totalGeneralImporte || 0,
+      descuentos: this.totalGeneralDescuentos || 0,
+      neto: this.totalNetoLiquidacion || 0,
+    };
+  }
+
+  /** Venta total: todas las partidas activas, en cualquier forma de pago (el «Total a liquidar» solo cuenta efectivo). */
+  get totalVenta(): number {
+    return (this.listaPartidas || [])
+      .filter((p) => !this.esPartidaCancelada(p))
+      .reduce((acc, p) => acc + (Number(p.importe) || 0), 0);
+  }
+
+  /** Ventas por concepto de venta (todas las formas de pago). */
+  getKpisPorConcepto(): { label: string; total: number; cantidad: number }[] {
+    const mapa = new Map<string, { label: string; total: number; cantidad: number }>();
+    for (const p of this.listaPartidas || []) {
+      if (this.esPartidaCancelada(p) || !p.conceptoVenta) continue;
+      const label = this.getConceptoVentaLabel(p.conceptoVenta) || 'Sin concepto';
+      const kpi = mapa.get(label) ?? { label, total: 0, cantidad: 0 };
+      kpi.total += Number(p.importe) || 0;
+      kpi.cantidad += 1;
+      mapa.set(label, kpi);
+    }
+    return [...mapa.values()].sort((a, b) => b.total - a.total);
+  }
+
+  /** Piezas y venta por producto (todas las formas de pago). */
+  getVentaPorProducto(): { nombre: string; cantidad: number; total: number }[] {
+    const mapa = new Map<string, { nombre: string; cantidad: number; total: number }>();
+    for (const p of this.listaPartidas || []) {
+      if (this.esPartidaCancelada(p) || !p.producto) continue;
+      const nombre = this.listaProductos.find((x) => x.value === p.producto)?.label ?? 'Producto';
+      const fila = mapa.get(p.producto) ?? { nombre, cantidad: 0, total: 0 };
+      fila.cantidad += Number(p.cantidad) || 0;
+      fila.total += Number(p.importe) || 0;
+      mapa.set(p.producto, fila);
+    }
+    return [...mapa.values()].sort((a, b) => b.total - a.total);
+  }
+
+  /** Resumen para el diálogo de «Liquidar». */
+  resumenParaConfirmar(): ResumenLiquidacion {
+    const v = this.formulario?.getRawValue() ?? {};
+    const ruta = this.listaRutas.find((r) => String(r.value) === String(v.idRuta))?.label ?? '';
+    const dia = this.fechaLiquidacionYmd();
+    const fecha = dia
+      ? new Date(`${dia}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+      : '';
+    const choferes = (this.listadoChoferes || []).filter((c) => c?.id);
+    const ayudantes = choferes.flatMap((c) => (c.ayudantes || []).filter((a: any) => a?.id).map((a: any) => this.nombreEmpleado(a.id) || a.nombre));
+    const alertas = [...this.avisosCaptura];
+    const t = this.totalesBarra;
+    if (!t.partidas) alertas.push('La liquidación no tiene partidas.');
+    return {
+      ruta,
+      fecha,
+      bloqueNota: v.bloqueNota ?? '',
+      chofer: choferes.map((c) => this.nombreEmpleado(c.id) || c.nombre).join(', '),
+      ayudantes,
+      personal: choferes.flatMap((c) => [
+        { rol: 'Chofer' as const, nombre: this.nombreEmpleado(c.id) || c.nombre, idImagen: this.fotoEmpleado(c.id) },
+        ...(c.ayudantes || []).filter((a: any) => a?.id).map((a: any) => ({
+          rol: 'Ayudante' as const,
+          nombre: this.nombreEmpleado(a.id) || a.nombre,
+          idImagen: this.fotoEmpleado(a.id),
+        })),
+      ]),
+      partidas: t.partidas,
+      canceladas: (this.listaPartidas || []).length - t.partidas,
+      totalGeneral: t.total,
+      descuentos: t.descuentos,
+      totalLiquidar: t.neto,
+      porFormaPago: t.formas,
+      porConcepto: this.getKpisPorConcepto(),
+      porProducto: this.getVentaPorProducto(),
+      totalVenta: this.totalVenta,
+      partidasDetalle: (this.listaPartidas || []).map((p) => ({
+        folio: p.folio,
+        producto: this.listaProductos.find((x) => x.value === p.producto)?.label ?? '',
+        cantidad: Number(p.cantidad) || 0,
+        precio: Number(p.precio) || 0,
+        cliente: this.listaClientes.find((c) => String(c.value) === String(p.cliente))?.label ?? '',
+        formaPago: this.listaFormaPago.find((f) => f.code === p.formaPago)?.name ?? p.formaPago ?? '',
+        concepto: this.getConceptoVentaLabel(p.conceptoVenta),
+        importe: Number(p.importe) || 0,
+        cancelada: this.esPartidaCancelada(p),
+      })),
+      alertas,
+    };
+  }
+
+  protected isResumenLocked(): boolean {
     return this.readonly || this.resumenBloqueado;
   }
 
@@ -302,7 +517,12 @@ lastFiltroCliente = '';
     this.partidaChanged.emit();
   }
 
+  private readonly destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
+    // Punto 5: avisa si ya hay una liquidación de la misma ruta y fecha.
+    this.formulario?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.revisarLiquidacionDuplicada());
+    setTimeout(() => this.revisarLiquidacionDuplicada());
     this.rutasService.getAllFilter('?enabled=true').subscribe((resp) => {
       this.rutasData = resp;
       this.listaRutas = resp.map((r) => ({ label: r.nombre, value: r.id }));
@@ -439,7 +659,7 @@ lastFiltroCliente = '';
     // this.updateChoferResumen();
   }
 
-  private getDefaultClienteId(): string {
+  protected getDefaultClienteId(): string {
     const publicoGeneral = this.listaClientes.find((cliente) =>
       this.normalizeClienteLabel(cliente.label) === 'PUBLICO GENERAL'
     );
@@ -447,7 +667,7 @@ lastFiltroCliente = '';
     return String(publicoGeneral?.value ?? '');
   }
 
-  private getDefaultConceptoVentaId(): string {
+  protected getDefaultConceptoVentaId(): string {
     const conceptoPG = this.listaConceptoVenta.find((concepto) =>
       [concepto.label, concepto.data?.concepto, concepto.data?.name]
         .some((value) => String(value ?? '').trim().toUpperCase() === 'PG')
@@ -456,7 +676,7 @@ lastFiltroCliente = '';
     return String(conceptoPG?.value ?? '');
   }
 
-  private getProductoRutaDefault(): string {
+  protected getProductoRutaDefault(): string {
     if (this.productoRutaSeleccionado) return this.productoRutaSeleccionado;
 
     const idRuta = this.formulario.getRawValue().idRuta;
@@ -688,7 +908,7 @@ lastFiltroCliente = '';
     // Puedes usar ViewChildren para obtener las celdas y enfocar la siguiente
   }
 
-  private updateChoferResumen() {
+  protected updateChoferResumen() {
     if (this.isResumenLocked()) return;
     if (this.listadoChoferes.length === 0) return;
 
@@ -1054,7 +1274,7 @@ lastFiltroCliente = '';
   }
 
   // Valida que el precio no sea menor que el descuento y setea errores de campo
-  private validatePrecioVsDescuento(p: PartidaLiquidacion) {
+  protected validatePrecioVsDescuento(p: PartidaLiquidacion) {
     const precio = Number(p.precio || 0);
     const descuento = Number(p.descuento || 0);
     if (precio < descuento) {
@@ -1567,7 +1787,7 @@ get totalizadorDescuentos() {
     return this.totalGeneralImporte - this.totalGeneralDescuentos;
   }
 
-private renumerarFoliosPartidas(): void {
+protected renumerarFoliosPartidas(): void {
   const base = Number(this.ultimaNota || 0);
   const minimoEsperado = (Number.isFinite(base) ? base : 0) + 1;
   let siguiente = minimoEsperado;
@@ -1596,7 +1816,7 @@ private renumerarFoliosPartidas(): void {
   this.listaPartidas = [...this.listaPartidas];
 }
 
-private getSiguienteFolio(): number {
+protected getSiguienteFolio(): number {
   const ultimo = this.getUltimoFolioPartidas();
   if (Number.isFinite(ultimo) && ultimo > 0) {
     return ultimo + 1;
@@ -1620,13 +1840,13 @@ private getUltimoFolioPartidas(): number {
 }
 
 // --- Helpers para manejar errores por campo ---
-private setFieldError(p: PartidaLiquidacion, field: string, msg: string) {
+protected setFieldError(p: PartidaLiquidacion, field: string, msg: string) {
   p.errores = p.errores || {};
   p.errores[field] = msg;
   p.hasError = true;
 }
 
-private clearFieldError(p: PartidaLiquidacion, field: string) {
+protected clearFieldError(p: PartidaLiquidacion, field: string) {
   if (p?.errores && p.errores[field]) {
     delete p.errores[field];
   }

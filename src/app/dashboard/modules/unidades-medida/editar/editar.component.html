@@ -10,5 +10,17 @@
   saveLabel="Actualizar"
   (save)="validarRegistros()"
 >
-  <app-form [formulario]="formulario"></app-form>
+  @if (soloLectura) {
+    <app-tarjeta-detalle
+      icono="fa-solid fa-ruler"
+      [titulo]="detalle()?.nombre"
+      subtitulo="Unidad de medida."
+      [creado]="detalle()?.createdAt"
+      [actualizado]="detalle()?.updatedAt"
+      [secciones]="seccionesDetalle()"
+      [cargando]="!detalle()"
+    />
+  } @else {
+    <app-form [formulario]="formulario"></app-form>
+  }
 </app-form-dialog>

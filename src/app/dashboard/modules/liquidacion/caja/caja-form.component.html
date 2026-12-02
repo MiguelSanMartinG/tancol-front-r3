@@ -1,0 +1,451 @@
+@if (formulario) {
+<div class="caja-barra">
+  <div class="caja-barra__estado">
+    @if (folioLiquidacion) {
+      <span class="caja-barra__folio"><i class="fa-solid fa-receipt" aria-hidden="true"></i> {{ folioLiquidacion }}</span>
+      <span class="caja-barra__chip" [attr.data-estado]="estadoLiquidacion">{{ estadoLiquidacion || '—' }}</span>
+    } @else {
+      <span class="caja-barra__folio"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Nueva liquidación</span>
+    }
+    @if (resumenBloqueado) {
+      <span class="caja-barra__chip caja-barra__chip--bitacora"><i class="fa-solid fa-book" aria-hidden="true"></i> De bitácora de ventas</span>
+    }
+    @if (readonly) {
+      <span class="caja-barra__chip caja-barra__chip--consulta"><i class="fa-solid fa-lock" aria-hidden="true"></i> Solo consulta</span>
+    }
+  </div>
+  <div class="caja-barra__acciones">
+    <button type="button" class="caja-barra__btn" (click)="abrirPendientes()"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Pendientes</button>
+    @if (folioLiquidacion) {
+      <button type="button" class="caja-barra__btn" (click)="abrirEnCaja(null)"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva</button>
+    }
+    <button type="button" class="caja-barra__btn caja-barra__btn--principal" [attr.aria-pressed]="pantallaCompleta" (click)="alternarPantallaCompleta()">
+      <i class="fa-solid" [class.fa-expand]="!pantallaCompleta" [class.fa-compress]="pantallaCompleta" aria-hidden="true"></i>
+      {{ pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa' }}
+    </button>
+  </div>
+</div>
+
+<p-dialog header="Liquidaciones pendientes de la semana" [(visible)]="mostrarPendientes" [modal]="true" [draggable]="false" appendTo="body" [style]="{ width: 'min(52rem, 95vw)' }">
+  @if (cargandoPendientes) {
+    <p class="caja__ayuda">Cargando…</p>
+  } @else {
+    <ul class="caja-pendientes">
+      @for (l of pendientes; track l.idLiquidacion) {
+        <li>
+          <button type="button" (click)="abrirEnCaja(l.idLiquidacion)">
+            <span class="caja-pendientes__folio">{{ l.folio }}</span>
+            <span class="caja-pendientes__info">{{ l.ruta?.nombre || '—' }} · {{ nombreChoferLista(l) }}<small>{{ fechaLista(l.fecha) }} · {{ l.numeroPartidas }} partida{{ l.numeroPartidas === 1 ? '' : 's' }}</small></span>
+            @if (l.origenBitacora) { <span class="caja-barra__chip caja-barra__chip--bitacora">Bitácora</span> }
+            <span class="caja-barra__chip" [attr.data-estado]="l.estadosLiquidacion">{{ l.estadosLiquidacion }}</span>
+            <b>{{ l.totalEstimado | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b>
+          </button>
+        </li>
+      } @empty {
+        <li class="caja__ayuda">No hay liquidaciones pendientes esta semana.</li>
+      }
+    </ul>
+  }
+</p-dialog>
+
+<div class="caja">
+  <!-- ===== Izquierda: datos, personal y captura de la partida ===== -->
+  <section class="caja__captura" aria-label="Captura de partidas">
+    <div class="caja__card">
+      <div class="caja__card-titulo">
+        <h3><i class="fa-solid fa-route" aria-hidden="true"></i> Datos de la liquidación</h3>
+        <button type="button" class="caja__cuentas" aria-label="Cuentas (descuentos)" pTooltip="Cuentas (descuentos)" tooltipPosition="left" (click)="mostrarCuentas = true">
+          <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i>
+        </button>
+      </div>
+      <form class="caja__datos" [formGroup]="formulario">
+        <div class="caja__campo">
+          <label for="cajaRuta">Ruta</label>
+          <p-select inputId="cajaRuta" [options]="listaRutas" formControlName="idRuta" optionLabel="label" optionValue="value" appendTo="body" [filter]="true" filterPlaceholder="Buscar ruta" placeholder="Elige la ruta" styleClass="w-full" (onChange)="changeRuta()" />
+          <app-message-error [control]="formulario.get('idRuta')" />
+        </div>
+        @if (esAutoservicio()) {
+          <div class="caja__campo">
+            <label for="cajaTurno">Turno</label>
+            <p-select inputId="cajaTurno" [options]="turnos" formControlName="turno" optionLabel="label" optionValue="value" appendTo="body" placeholder="Selecciona el turno" styleClass="w-full" />
+            <app-message-error [control]="formulario.get('turno')" />
+          </div>
+        }
+        <div class="caja__campo">
+          <label for="cajaFecha">Fecha</label>
+          <p-datepicker inputId="cajaFecha" formControlName="fecha" dateFormat="yy/mm/dd" [showTime]="true" appendTo="body" styleClass="w-full" />
+          <app-message-error [control]="formulario.get('fecha')" />
+        </div>
+        <div class="caja__campo">
+          <label for="cajaBloque">Bloque de nota</label>
+          <input id="cajaBloque" pInputText formControlName="bloqueNota" (input)="searchFolio()" />
+          <small class="caja__ayuda">Último folio: <b>{{ ultimaNota || '—' }}</b></small>
+        </div>
+      </form>
+
+      <!-- Personal: cada chofer en una fila con sus ayudantes -->
+      <div class="caja__personal">
+        @if (!mostrarResumenChofer) {
+          <p class="caja__ayuda">Elige la ruta para cargar al chofer y sus ayudantes.</p>
+        }
+        @for (chofer of listadoChoferes; track $index; let ci = $index) {
+          <div class="caja__equipo">
+            <div class="caja__persona caja__persona--chofer">
+              <app-miniatura [idImagen]="fotoEmpleado(chofer.id)" [nombre]="nombreEmpleado(chofer.id)" [expandible]="true" />
+              <div class="caja__persona-sel">
+                <span class="caja__rol"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Chofer</span>
+                <p-select [options]="getChoferOptions(chofer)" [(ngModel)]="chofer.id" optionLabel="label" optionValue="value" optionDisabled="disabled" appendTo="body" [filter]="true" placeholder="Chofer" styleClass="w-full" [disabled]="resumenSoloLectura" />
+              </div>
+              @if (!resumenSoloLectura && listadoChoferes.length > 1) {
+                <button type="button" class="caja__icono" aria-label="Quitar chofer" pTooltip="Quitar chofer" tooltipPosition="top" (click)="removeChofer(ci)"><i class="fa-solid fa-xmark"></i></button>
+              }
+            </div>
+            @for (a of chofer.ayudantes; track $index; let ai = $index) {
+              <div class="caja__persona">
+                <app-miniatura [idImagen]="fotoEmpleado(a.id)" [nombre]="nombreEmpleado(a.id)" [expandible]="true" />
+                <div class="caja__persona-sel">
+                  <span class="caja__rol"><i class="fa-solid fa-people-carry-box" aria-hidden="true"></i> Ayudante</span>
+                  <p-select [options]="getAyudanteOptions(a)" [(ngModel)]="a.id" optionLabel="label" optionValue="value" optionDisabled="disabled" appendTo="body" [filter]="true" placeholder="Ayudante" styleClass="w-full" [disabled]="resumenSoloLectura" />
+                </div>
+                @if (!resumenSoloLectura) {
+                  <button type="button" class="caja__icono" aria-label="Quitar ayudante" pTooltip="Quitar ayudante" tooltipPosition="top" (click)="removeAyudante(ci, ai)"><i class="fa-solid fa-xmark"></i></button>
+                }
+              </div>
+            }
+            @if (!resumenSoloLectura) {
+              <button type="button" class="caja__agregar-persona" (click)="addAyudante(chofer)" pTooltip="Agregar ayudante a este chofer" tooltipPosition="top">
+                <i class="pi pi-user-plus" aria-hidden="true"></i><span>Ayudante</span>
+              </button>
+            }
+          </div>
+        }
+        @if (!resumenSoloLectura) {
+          <button type="button" class="caja__link caja__link--sm" (click)="addChofer()"><i class="pi pi-user-plus" aria-hidden="true"></i> Agregar chofer</button>
+        }
+      </div>
+    </div>
+
+    <!-- Captura de la partida -->
+    @if (!readonly && activa; as a) {
+      <div class="caja__card caja__card--partida" [class.is-editando]="editando" (keydown.enter)="alPresionarEnter($event)">
+        <div class="caja__card-titulo">
+          <h3>
+            <i class="fa-solid" [class.fa-cart-plus]="!editando" [class.fa-pen]="editando" aria-hidden="true"></i>
+            {{ editando ? 'Editando partida' : 'Nueva partida' }}
+            @if (a.folio) { <span class="caja__folio" [class.is-error]="folioActivaRepetido"><small>Folio</small> {{ a.folio }}</span> }
+          </h3>
+          @if (editando) {
+            <button type="button" class="caja__link" (click)="cancelarEdicion()">Cancelar edición</button>
+          }
+        </div>
+
+        <div class="caja__fila">
+          <div class="caja__campo caja__campo--grow">
+            <label for="cajaCliente">Cliente <span class="caja__req">*</span></label>
+            <p-select
+              #selCliente
+              inputId="cajaCliente"
+              [options]="listaClientes"
+              [(ngModel)]="a.cliente"
+              optionLabel="label"
+              optionValue="value"
+              appendTo="body"
+              [filter]="true"
+              filterBy="label,razonSocial"
+              filterPlaceholder="Buscar por nombre o razón social"
+              placeholder="Elige el cliente"
+              styleClass="w-full"
+              [class.ng-invalid]="erroresActiva['cliente']"
+              [disabled]="checkCancelado(a)"
+              [virtualScroll]="true"
+              [virtualScrollItemSize]="38"
+              (onChange)="alCambiarCliente()"
+              (onFilter)="lastFiltroCliente = $event?.filter || ''"
+            >
+              <ng-template let-option pTemplate="item">
+                <div class="caja__opcion">
+                  @if (option.data?.esEmpleado) { <i class="fa-solid fa-helmet-safety" aria-label="Empleado" pTooltip="Empleado"></i> }
+                  <span>{{ option.label }}</span>
+                  @if (option.razonSocial) { <small>{{ option.razonSocial }}</small> }
+                </div>
+              </ng-template>
+              <ng-template pTemplate="emptyfilter">
+                <div class="caja__vacio">
+                  <p>«{{ lastFiltroCliente }}» no está registrado.</p>
+                  <p-button label="Registrar cliente" icon="pi pi-plus" size="small" (onClick)="registrarCliente(lastFiltroCliente, a)" />
+                </div>
+              </ng-template>
+            </p-select>
+            @if (erroresActiva['cliente']) { <small class="caja__error">{{ erroresActiva['cliente'] }}</small> }
+          </div>
+          <div class="caja__campo">
+            <label for="cajaConcepto">Concepto <span class="caja__req">*</span></label>
+            <p-select inputId="cajaConcepto" [options]="listaConceptoVenta" [(ngModel)]="a.conceptoVenta" optionLabel="label" optionValue="value" appendTo="body" [filter]="true" placeholder="Concepto" styleClass="w-full" (onChange)="alCambiarConcepto()" />
+            @if (erroresActiva['conceptoVenta']) { <small class="caja__error">{{ erroresActiva['conceptoVenta'] }}</small> }
+          </div>
+        </div>
+
+        <div class="caja__campo">
+          <span class="caja__etiqueta">Producto <span class="caja__req">*</span></span>
+          <div class="caja__productos" role="radiogroup" aria-label="Producto">
+            @for (prod of productosOrdenados; track prod.value) {
+              <div class="caja__producto-wrap">
+                <button type="button" class="caja__producto" role="radio" [attr.aria-checked]="a.producto === prod.value" [class.is-on]="a.producto === prod.value" [class.is-destacado]="esDestacado(prod.value)" [disabled]="checkCancelado(a)" (click)="elegirProducto(prod.value)">
+                  <span class="caja__producto-icono"><i class="fa-solid fa-bottle-water" aria-hidden="true"></i></span>
+                  <span class="caja__producto-nombre" [title]="prod.label">{{ prod.label }}</span>
+                  <span class="caja__producto-precio">{{ (a.producto === prod.value ? a.precio : prod.price) | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span>
+                </button>
+                <button type="button" class="caja__estrella" [class.is-on]="esDestacado(prod.value)" [attr.aria-pressed]="esDestacado(prod.value)" [attr.aria-label]="(esDestacado(prod.value) ? 'Quitar de destacados: ' : 'Destacar: ') + prod.label" [pTooltip]="esDestacado(prod.value) ? 'Quitar de destacados' : 'Destacar (aparece al inicio)'" tooltipPosition="top" (click)="alternarDestacado(prod.value)">
+                  <i class="fa-star" [class.fa-solid]="esDestacado(prod.value)" [class.fa-regular]="!esDestacado(prod.value)" aria-hidden="true"></i>
+                </button>
+              </div>
+            } @empty {
+              <span class="caja__ayuda">Cargando productos…</span>
+            }
+          </div>
+          @if (erroresActiva['producto']) { <small class="caja__error">{{ erroresActiva['producto'] }}</small> }
+        </div>
+
+        <div class="caja__fila caja__fila--numeros">
+          <div class="caja__campo">
+            <label for="cajaCantidad">Cantidad <span class="caja__req">*</span></label>
+            <div class="caja__contador">
+              <button type="button" aria-label="Restar uno" (click)="cambiarCantidad(-1)" [disabled]="checkCancelado(a)">−</button>
+              <input id="cajaCantidad" type="number" min="0" [(ngModel)]="a.cantidad" (ngModelChange)="alCambiarImporte()" [disabled]="checkCancelado(a)" noNegativos />
+              <button type="button" aria-label="Sumar uno" (click)="cambiarCantidad(1)" [disabled]="checkCancelado(a)">+</button>
+            </div>
+            @if (erroresActiva['cantidad']) { <small class="caja__error">{{ erroresActiva['cantidad'] }}</small> }
+          </div>
+          <div class="caja__campo">
+            <label for="cajaPrecio">Precio <span class="caja__req">*</span></label>
+            <div class="caja__grande caja__moneda" [class.is-disabled]="checkCancelado(a)">
+              <span aria-hidden="true">$</span>
+              <input id="cajaPrecio" type="number" min="0" step="0.01" [(ngModel)]="a.precio" (ngModelChange)="alCambiarImporte()" [disabled]="checkCancelado(a)" noNegativos />
+            </div>
+            @if (erroresActiva['precio']) { <small class="caja__error">{{ erroresActiva['precio'] }}</small> }
+          </div>
+          @if (checkDescuento(a)) {
+            <div class="caja__campo">
+              <label for="cajaDescuento">Descuento</label>
+              <div class="caja__grande caja__moneda is-disabled">
+                <span aria-hidden="true">$</span>
+                <input id="cajaDescuento" type="number" [ngModel]="a.descuento" disabled title="Descuento automático: suma de las cuentas" />
+              </div>
+              <small class="caja__ayuda">Automático (cuentas)</small>
+            </div>
+          }
+          <div class="caja__campo">
+            <label for="cajaFolio">Folio de nota</label>
+            <div class="caja__grande" [class.is-disabled]="isFolioDisabledPartida(a)" [class.is-error]="folioActivaRepetido">
+              <span aria-hidden="true">#</span>
+              <input id="cajaFolio" type="number" [(ngModel)]="a.folio" (ngModelChange)="alCambiarFolio()" [disabled]="isFolioDisabledPartida(a)" noNegativos />
+            </div>
+            @if (folioActivaRepetido) { <small class="caja__error">Ese folio ya está en el carrito</small> }
+          </div>
+        </div>
+
+        <div class="caja__campo">
+          <span class="caja__etiqueta">Forma de pago <span class="caja__req">*</span></span>
+          <div class="caja__chips" role="radiogroup" aria-label="Forma de pago">
+            @for (f of listaFormaPago; track f.code) {
+              <button type="button" class="caja__chip" role="radio" [attr.aria-checked]="a.formaPago === f.code" [class.is-on]="a.formaPago === f.code" (click)="elegirFormaPago(f.code)">{{ f.name }}</button>
+            }
+          </div>
+          @if (erroresActiva['formaPago']) { <small class="caja__error">{{ erroresActiva['formaPago'] }}</small> }
+        </div>
+
+        <div class="caja__campo caja__obs">
+          <label for="cajaObs">Observaciones de la liquidación</label>
+          <textarea id="cajaObs" pTextarea rows="2" class="w-full" [(ngModel)]="comentarios" placeholder="Opcional"></textarea>
+        </div>
+
+        <label class="caja__check">
+          <p-checkbox [(ngModel)]="a.factura" [binary]="true" [disabled]="checkCancelado(a) || checkFacturaDisabled(a)" />
+          Requiere factura
+        </label>
+
+        <button type="button" class="caja__agregar" (click)="agregar()">
+          <span><i class="fa-solid" [class.fa-cart-plus]="!editando" [class.fa-check]="editando" aria-hidden="true"></i> {{ editando ? 'Guardar cambios' : 'Agregar al carrito' }}</span>
+          <b>{{ a.importe | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b>
+          <kbd>Enter</kbd>
+        </button>
+      </div>
+    }
+
+    <!-- Secciones del formulario actual que se conservan -->
+    @if (mostrarResumenChofer) {
+    <details class="caja__card caja__plegable">
+      <summary><i class="fa-solid fa-people-carry-box" aria-hidden="true"></i> Reparto de producto por empleado @if (resumenSoloLectura) { <small class="caja__ayuda">(de la bitácora de ventas, solo consulta)</small> }</summary>
+      <div class="caja__reparto">
+        <table class="tc-tabla">
+          <thead><tr><th>Empleado</th>@for (p of nombreProductos; track p.id) { <th>{{ p.nombre }}</th> }</tr></thead>
+          <tbody>
+            @for (chofer of listadoChoferes; track $index) {
+              <tr>
+                <td>{{ nombreEmpleado(chofer.id) || 'Chofer' }}</td>
+                @for (item of (chofer.productos || []); track $index) {
+                  <td><input type="number" pInputText class="caja__mini" [(ngModel)]="item.cantidad" [disabled]="resumenSoloLectura" (blur)="onEditChoferCantidad(chofer, item)" noNegativos /></td>
+                }
+              </tr>
+              @for (a of chofer.ayudantes; track $index) {
+                <tr>
+                  <td class="caja__sangria">{{ nombreEmpleado(a.id) || 'Ayudante' }}</td>
+                  @for (prod of (a.productos || []); track $index) {
+                    <td><input type="number" pInputText class="caja__mini" [(ngModel)]="prod.cantidad" [disabled]="resumenSoloLectura" (blur)="onEditAyudanteCantidad(chofer, a, prod)" noNegativos /></td>
+                  }
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+    }
+
+    <p-dialog header="Cuentas (descuentos)" [(visible)]="mostrarCuentas" [modal]="true" [draggable]="false" appendTo="body" [style]="{ width: 'min(46rem, 95vw)' }">
+      <app-form [edit]="cuentaEdit" (click)="toggleEdit()" (editchange)="onCuentaEditChange($event)" (totalChange)="onCuentasTotalChange($event)"></app-form>
+    </p-dialog>
+
+    <!-- Totalizador (el de la versión original, en tarjetas) -->
+    <div class="caja__card">
+      <div class="caja__card-titulo"><h3><i class="fa-solid fa-table-list" aria-hidden="true"></i> Totalizador</h3></div>
+      @if (resumenDesfasado) {
+        <p class="caja__pendiente">Los productos y cantidades del resumen de venta del chofer no coinciden con las partidas. Revisa la información antes de guardar.</p>
+      }
+      @if (!listaPartidas.length) {
+        <p class="caja__ayuda">Aquí verás los totales al agregar partidas.</p>
+      } @else {
+        <h4 class="caja__subtitulo">Por forma de pago</h4>
+        <div class="caja__kpis">
+          @for (f of totalesBarra.formas; track f.label) {
+            <div class="caja__kpi" [class.is-efectivo]="f.label === formaPagoLabel('CONTADO')"><span>{{ f.label }}</span><b>{{ f.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b><small>{{ f.cantidad }} venta{{ f.cantidad === 1 ? '' : 's' }}</small></div>
+          }
+        </div>
+        <h4 class="caja__subtitulo">Por concepto de venta</h4>
+        <div class="caja__kpis">
+          @for (c of getKpisPorConcepto(); track c.label) {
+            <div class="caja__kpi"><span>{{ c.label }}</span><b>{{ c.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b><small>{{ c.cantidad }} venta{{ c.cantidad === 1 ? '' : 's' }}</small></div>
+          }
+        </div>
+        <h4 class="caja__subtitulo">Por producto <small>(efectivo, sin F1)</small></h4>
+        <div class="caja__kpis">
+          @for (row of totalizadorPorProducto; track row.nombre) {
+            <div class="caja__kpi is-efectivo"><span>{{ row.nombre }}</span><b>{{ row.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b><small>{{ row.cantidad }} pzas · prom. {{ row.precioPromedio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</small></div>
+          } @empty { <span class="caja__ayuda">Sin ventas en efectivo</span> }
+          <div class="caja__kpi caja__kpi--total"><span>Total general</span><b>{{ totalGeneralImporte | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b></div>
+        </div>
+        @if (totalizadorConceptoVentaF1.length) {
+          <h4 class="caja__subtitulo">Concepto F1</h4>
+          <div class="caja__kpis">
+            @for (row of totalizadorConceptoVentaF1; track row.nombre) {
+              <div class="caja__kpi"><span>{{ row.nombre }}</span><b>{{ row.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b><small>{{ row.cantidad }} pzas · prom. {{ row.precioPromedio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</small></div>
+            }
+            <div class="caja__kpi caja__kpi--total"><span>Total F1</span><b>{{ totalGeneralConceptoVentaF1 | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b></div>
+          </div>
+        }
+        @if (totalizadorDescuentos.length) {
+          <h4 class="caja__subtitulo">Descuentos aplicados</h4>
+          <div class="caja__kpis">
+            @for (row of totalizadorDescuentos; track row.nombre) {
+              <div class="caja__kpi is-descuento"><span>{{ row.nombre }}</span><b>−{{ row.totalDescuento | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b><small>{{ row.cantidad }} pzas</small></div>
+            }
+            <div class="caja__kpi is-descuento caja__kpi--total"><span>Total descuentos</span><b>−{{ totalGeneralDescuentos | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b></div>
+          </div>
+        }
+      }
+    </div>
+
+  </section>
+
+  <!-- ===== Derecha: carrito ===== -->
+  <aside class="caja__carrito" aria-label="Carrito de partidas">
+    <div class="caja__carrito-cab">
+      <h3><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Partidas <span class="caja__conteo">{{ totalesBarra.partidas }}</span></h3>
+      @if (avisosCaptura.length) {
+        <button type="button" class="caja__avisos-btn" [attr.aria-expanded]="mostrarAvisos" (click)="mostrarAvisos = !mostrarAvisos">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ avisosCaptura.length }} aviso{{ avisosCaptura.length === 1 ? '' : 's' }}
+        </button>
+      }
+    </div>
+    @if (mostrarAvisos && avisosCaptura.length) {
+      <ul class="caja__avisos" role="status">
+        @for (aviso of avisosCaptura; track aviso) { <li>{{ aviso }}</li> }
+      </ul>
+    }
+
+    <ul class="caja__lista">
+      @for (p of listaPartidas; track $index) {
+        <li class="caja__item" [class.is-cancelada]="readonly && (checkCancelado(p) || p.cancelada)" [class.is-error]="tieneProblema(p)" [class.is-editando]="esEditada(p)" [class.is-efectivo]="p.formaPago === 'CONTADO'">
+          <div class="caja__item-info">
+            <span class="caja__item-prod">{{ etiqueta(listaProductos, p.producto) || 'Sin producto' }}</span>
+            <span class="caja__item-precio">{{ p.precio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }} × {{ p.cantidad }}</span>
+            <span class="caja__item-meta">{{ etiqueta(listaClientes, p.cliente) || 'Sin cliente' }} · {{ formaPagoLabel(p.formaPago) }}@if (p.folio) { · #{{ p.folio }} }</span>
+            <span class="caja__item-meta">{{ getConceptoVentaLabel(p.conceptoVenta) }}@if (p.factura) { · Factura }</span>
+            @if (tieneProblema(p)) { <span class="caja__item-error">{{ textoProblema(p) }}</span> }
+          </div>
+          <b class="caja__item-importe">{{ p.importe | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b>
+          <div class="caja__item-acciones">
+            @if (!readonly) {
+              <button type="button" class="caja__icono" aria-label="Editar partida" pTooltip="Editar" tooltipPosition="top" (click)="editar(p)"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" class="caja__icono caja__icono--peligro" [class.is-confirmar]="porQuitar === p" [attr.aria-label]="porQuitar === p ? 'Confirmar quitar partida' : 'Quitar partida'" (click)="quitar(p)">
+                @if (porQuitar === p) { Quitar } @else { <i class="fa-solid fa-trash"></i> }
+              </button>
+            } @else if (checkCancelado(p) || p.cancelada) {
+              <span class="caja__cancelada">Cancelada</span>
+            } @else if (puedeCancelarPartidas && p.id && estadoLiquidacion !== 'CANCELADA') {
+              <button type="button" class="caja__icono caja__icono--peligro" aria-label="Cancelar partida" pTooltip="Cancelar partida" tooltipPosition="top" (click)="solicitarCancelacion(p)"><i class="fa-solid fa-ban"></i></button>
+            }
+          </div>
+        </li>
+      } @empty {
+        @if (!hayCaptura) {
+          <li class="caja__carrito-vacio">
+            <i class="fa-solid fa-cart-plus" aria-hidden="true"></i>
+            <p>{{ readonly ? 'Esta liquidación no tiene partidas.' : 'Agrega la primera partida desde la izquierda.' }}</p>
+          </li>
+        }
+      }
+      @if (hayCaptura && activa; as a) {
+        <!-- Vista previa de la partida que se está capturando (aún no está en el carrito) -->
+        <li class="caja__item caja__item--captura" aria-live="polite">
+          <div class="caja__item-info">
+            <span class="caja__item-prod">{{ etiqueta(listaProductos, a.producto) }}</span>
+            <span class="caja__item-precio">{{ a.precio | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }} × {{ a.cantidad }}</span>
+            <span class="caja__item-meta">En captura · {{ formaPagoLabel(a.formaPago) }} · presiona «Agregar al carrito»</span>
+          </div>
+          <b class="caja__item-importe">{{ a.importe | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b>
+          <span class="caja__captura-tag">Sin agregar</span>
+        </li>
+      }
+    </ul>
+
+    <div class="caja__totales">
+      @for (f of totalesBarra.formas; track f.label) {
+        <div class="caja__total-linea" [class.is-efectivo]="f.label === formaPagoLabel('CONTADO')"><span>{{ f.label }} <small>({{ f.cantidad }})</small></span><span>{{ f.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span></div>
+      }
+      @if (totalesBarra.descuentos) {
+        <div class="caja__total-linea"><span>Descuentos</span><span class="caja__rojo">−{{ totalesBarra.descuentos | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span></div>
+      }
+      <div class="caja__total-venta"><span>Venta total <small>(todas las formas de pago)</small></span><span>{{ totalVentaConCaptura | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span></div>
+      @if (importeEnCaptura) {
+        <div class="caja__total-captura"><span>{{ editando ? 'Cambio en la partida que editas' : 'Incluye la partida en captura' }}</span><span>{{ importeEnCaptura > 0 ? '+' : '' }}{{ importeEnCaptura | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span></div>
+      }
+      <div class="caja__total-final"><span>Total a liquidar <small>(efectivo)</small></span><span>{{ totalesBarra.neto | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span></div>
+      @if (avisoPendiente) {
+        <p class="caja__pendiente" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ avisoPendiente }}</p>
+      }
+      @if (!readonly) {
+        <button type="button" class="caja__liquidar" (click)="pedirLiquidar()"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Liquidar</button>
+        <button type="button" class="caja__borrador" (click)="pedirBorrador()"><i class="pi pi-save" aria-hidden="true"></i> Guardar borrador</button>
+      } @else if (puedeCancelarPartidas && estadoLiquidacion !== 'CANCELADA') {
+        <button type="button" class="caja__cancelar-liq" (click)="cancelarLiquidacion.emit()"><i class="fa-solid fa-ban" aria-hidden="true"></i> Cancelar liquidación</button>
+      }
+    </div>
+  </aside>
+</div>
+
+<!-- Botón flotante: imprime el reporte de la liquidación (mismo PDF que la pantalla actual). -->
+<button type="button" class="caja__imprimir" aria-label="Imprimir reporte de la liquidación" pTooltip="Imprimir reporte de la liquidación" tooltipPosition="left" appendTo="body" tooltipStyleClass="tancol-tooltip" (click)="generarliquidacionPdf()">
+  <i class="pi pi-print" aria-hidden="true"></i>
+</button>
+}

@@ -1,3 +1,5 @@
+import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
+import { MenuItem } from 'primeng/api';
 import { MiniaturaComponent } from '@shared/components/miniatura/miniatura.component';
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
@@ -34,7 +36,7 @@ const ESTADO = [
 
 @Component({
   selector: 'app-principal',
-  imports: [MiniaturaComponent, 
+  imports: [MasAccionesComponent, MiniaturaComponent, 
     BotonRegresarComponent,
     HeaderComponent,
     AppPrimengModule,
@@ -48,6 +50,14 @@ const ESTADO = [
   styleUrl: './principal.component.scss',
 })
 export class PrincipalComponent implements OnInit, OnDestroy {
+
+  /** Acciones del menú de tres puntos (Editar y Ver detalle quedan como botón). */
+  readonly accionesFila = (row: EmpleadoResponseDto): MenuItem[] => [
+      { label: 'Metas de venta', icon: 'fa-solid fa-bullseye', command: () => this.displayMetas(row) },
+      { label: 'Tolerancia de producto roto', icon: 'fa-solid fa-wine-bottle', command: () => this.displayProductoRoto(row) },
+      { separator: true },
+      { label: 'Eliminar', icon: 'fa-solid fa-trash', styleClass: ACCION_PELIGRO, command: () => this.displayDelete(row) },
+  ];
   private readonly api = inject(EmpleadoApiService);
   private readonly metasApi = inject(MetaVentaApiService);
   private readonly router = inject(Router);

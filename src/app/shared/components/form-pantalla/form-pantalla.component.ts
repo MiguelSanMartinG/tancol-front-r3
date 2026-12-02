@@ -41,13 +41,18 @@ export class FormPantallaComponent {
   private readonly _modoConsulta = effect(() => {
     const form = this.formulario();
     if (!form) return;
-    if (this.soloLectura()) {
-      form.disable({ emitEvent: false });
-      this.deshabilitadoPorConsulta = true;
-    } else if (this.deshabilitadoPorConsulta) {
-      form.enable({ emitEvent: false });
-      this.deshabilitadoPorConsulta = false;
-    }
+    const consulta = this.soloLectura();
+    // Se aplica al terminar el ciclo de dibujo: cambiar el estado del formulario a mitad del ciclo cambia
+    // valores ya dibujados por la pantalla padre (p. ej. `formulario.invalid`) y Angular avisa NG0100.
+    queueMicrotask(() => {
+      if (consulta) {
+        form.disable({ emitEvent: false });
+        this.deshabilitadoPorConsulta = true;
+      } else if (this.deshabilitadoPorConsulta) {
+        form.enable({ emitEvent: false });
+        this.deshabilitadoPorConsulta = false;
+      }
+    });
   });
 
   readonly guardar = output<void>();
