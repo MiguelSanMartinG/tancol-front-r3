@@ -28,9 +28,9 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 17 | [«Ver detalle»: datos que faltan en las respuestas](17-ver-detalle-datos-faltantes.md) | Alta (17.1) / Media | Terminado: tarjeta de consulta en los 24 catálogos; omite lo que no llega | **Hecho** en back y front (1.7.1): las tarjetas usan los campos nuevos |
 | 18 | [Lista de liquidaciones con ayudantes](18-liquidaciones-lista-con-ayudantes.md) | Media | Terminado; usa los ayudantes de la lista | **Hecho** en back y front (1.7.1): el totalizador usa `ayudantes` de la lista |
 | 19 | [Medidor de reemplazo con el historial del anterior](19-medidor-reemplazo-con-historial.md) | Media | Pendiente: hoy la bitácora del medidor nuevo arranca vacía | **Hecho** en back (`productivo`): `incluirReemplazados=true` y `reemplazos` en `GET medidores/{id}`; falta usarlo en el front |
-| 20 | [Cliente registrado desde la liquidación](20-cliente-desde-liquidacion.md) | Media | Terminado: manda la marca, etiqueta «Por completar» y destino de la notificación | Campos `origenRegistro` y `registroIncompleto`, notificación `CLIENTE_POR_COMPLETAR` a roles con permiso en Clientes |
-| 21 | [Permisos por acción (ver, crear, editar, eliminar)](21-permisos-por-accion.md) | Alta | Hecho en Empleados (1.8.2); los demás módulos después | Responder 403 en `POST`/`PUT`/`DELETE` según `canWrite`/`canUpdate`/`canDelete` del rol |
-| 22 | [Caja como punto de venta](22-caja-punto-de-venta.md) | Media | Terminado: autocobro, atajos, lector por alias, conteo sin guardar | Código de barras, cuadre en vivo, saldo de crédito y guardar el conteo |
+| 20 | [Cliente registrado desde la liquidación](20-cliente-desde-liquidacion.md) | Media | Terminado: manda la marca, etiqueta «Por completar» y destino de la notificación | **Hecho** en back (`productivo`, V31): campos, filtro `registroIncompleto=true` y aviso a quien edita Clientes |
+| 21 | [Permisos por acción (ver, crear, editar, eliminar)](21-permisos-por-accion.md) | Alta | Hecho en Empleados (1.8.2); los demás módulos después | **Hecho** en back (`productivo`): 403 en Empleados y reporte `GET rol/reporte-permisos-incompletos`; otros módulos con una línea |
+| 22 | [Caja como punto de venta](22-caja-punto-de-venta.md) | Media | Terminado: autocobro, atajos, lector por alias, conteo sin guardar | **Hecho** en back (`productivo`, V33): `codigoBarras`, `liquidacion/cuadre`, `cliente/{id}/credito` y `conteoEfectivo`; falta usarlo en el front |
 
 ## Convenciones
 

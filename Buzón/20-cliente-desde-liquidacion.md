@@ -54,3 +54,16 @@ Al crear un cliente con `origenRegistro = 'LIQUIDACION'`, generar una notificaci
 
 Archivos: `liquidacion/form/form.component.ts` (`registrarCliente`), `cliente/principal`, `cliente/editar`,
 `core/services/notificaciones.service.ts`.
+
+## Estado en el back (03-12): hecho en `productivo`
+
+- `POST cliente` acepta `origenRegistro` (`CATALOGO` por defecto) y `registroIncompleto`; si el origen es `LIQUIDACION`
+  y no llega la marca, queda en `true`. El `PUT` ignora `origenRegistro` y solo cambia la marca si viene.
+- `GET cliente/{id}`, la lista y `GET cliente/page` regresan los dos campos. Filtro: `registroIncompleto=true`
+  (también `filter_registroIncompleto`).
+- Migración V31: columnas nuevas y los clientes con `comentario = 'CREADO DESDE LIQUIDACION'` quedan
+  `LIQUIDACION` / por completar. Las importaciones quedan con origen `IMPORTACION`.
+- Aviso `CLIENTE_POR_COMPLETAR` con `clienteId`. Le llega a quien tenga el tipo activo en su rol, lea Notificaciones
+  y tenga `canUpdate` en Clientes. V31 lo activa para los roles que ya cumplen eso; se apaga por rol como los demás.
+  Mensaje: «Se registró el cliente X desde la liquidación de la ruta RP-05 (por Ana López). Completa sus datos.»
+- Si el aviso falla, el cliente se crea igual.

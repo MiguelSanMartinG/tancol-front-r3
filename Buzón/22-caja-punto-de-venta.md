@@ -56,3 +56,17 @@ dejar constancia del cierre:
 - Atajos: F2 buscar producto, F3 cliente, 1–9 destacados, + / − última línea, F9 liquidar, Esc cancelar edición.
 - Lector de códigos (por alias o nombre hasta que exista 22.1).
 - Conteo de efectivo con diferencia (sin guardar hasta 22.4).
+
+## Estado en el back (03-12): hecho en `productivo` (V33)
+
+- **22.1** `codigoBarras` en `producto-comercial` (alta, edición, lista y por id; también en la búsqueda de `/page`).
+  Repetido → 409 «El código de barras X ya está asignado a otro producto».
+- **22.2** `GET liquidacion/cuadre?idRuta=&fecha=` con el contrato de arriba, ordenado por nombre. Sale de la bitácora
+  de ventas de ese día: `salida` = `cantidad_salida`, `regreso` = `cantidad_llegada` (sin llegada cuenta 0) y `mermas`
+  = mermas registradas de los trayectos de la ruta (por persona y por máquina).
+- **22.3** `limiteCredito` en el cliente y `GET cliente/{id}/credito`. Sin límite, `limite` y `disponible` llegan en
+  `null`. **Ojo:** no existe registro de abonos/cobranza. `saldo` es la suma de ventas a `CREDITO` (partidas no
+  canceladas de liquidaciones `FINALIZADA`) de los últimos 90 días (`tancol.credito.ventana-dias`); `vencido` es lo
+  que pasó de `fecha + diasDeCredito`. Hasta que haya abonos, tómalo como aviso, no como saldo real.
+- **22.4** `conteoEfectivo` en `POST/PUT liquidacion` y `GET liquidacion/{id}`. Las denominaciones en 0 se quitan; si
+  no llega `total`, se calcula. Un `PUT` sin `conteoEfectivo` conserva el guardado. Aún no va en el PDF.

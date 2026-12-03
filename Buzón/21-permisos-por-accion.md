@@ -26,3 +26,15 @@ El front solo oculta botones y bloquea pantallas; la API sigue aceptando todo. P
 - Empezar por Empleados (`empleados`), luego el resto de catálogos.
 - Un reporte de los roles que tienen `canRead` sin `canWrite` pero que sí han creado registros ayudaría a corregir
   los roles antes de activar la regla en todos los módulos.
+
+## Estado en el back (03-12): hecho en `productivo`
+
+- **Empleados** ya responde 403 `{ "status": 403, "message": "Tu rol no tiene permiso para registrar en Empleados." }`
+  (`registrar` / `editar` / `eliminar`): `POST` sin `canWrite`, `PUT`/`PATCH` sin `canUpdate`, `DELETE` y rutas de
+  activar/desactivar sin `canDelete`. Los `GET` no se revisan. El usuario `admin` siempre pasa.
+- El módulo se reconoce como en el front: por el último segmento de `ruta_modulo` (o por nombre).
+- Para sumar otro módulo: una línea en su controlador, `@PermisoModulo(value = "clientes", nombre = "Clientes")`.
+- Reporte: `GET rol/reporte-permisos-incompletos` → `[{ rolId, rol, moduloId, modulo, rutaModulo, canRead, canWrite,
+  canUpdate, canDelete, falta: ["registrar","editar","eliminar"], empleadosActivos }]`. No se puede saber quién creó
+  cada registro (las tablas solo guardan fechas), así que lista los roles con permisos incompletos y cuántos empleados
+  activos tienen, para revisarlos antes de activar más módulos.
