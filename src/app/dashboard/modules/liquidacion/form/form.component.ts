@@ -445,7 +445,7 @@ lastFiltroCliente = '';
   listaClientes: SelectModel[] = [];
   listaChofer: SelectModel[] = [];
   listaAyudantes: SelectModel[] = [];
-  listaProductos: { label: string; value: string; price: number }[] = [];
+  listaProductos: { label: string; value: string; price: number; alias?: string | null }[] = [];
   listaSeleccionada: any[] = [];
   listaTipoVenta: DropdownModel[] = [
     { name: 'Venta diaria', code: 'VENTA_DIARIA' },
@@ -550,6 +550,7 @@ lastFiltroCliente = '';
         label: p.nombre,
         value: p.idProductoComercial,
         price: p.precio ? p.precio : 0,
+        alias: (p as any).alias ?? null,
       }));
     });
     this.conceptoVentaService.getAll().subscribe((resp) => {
@@ -593,7 +594,7 @@ lastFiltroCliente = '';
         label: c.nombreComercial,
         value: c.id,
         razonSocial: c.informacionFiscal?.razonSocial || '',
-        data: { esEmpleado: c.esEmpleado === true },
+        data: { esEmpleado: c.esEmpleado === true, idRuta: c.rutaAsociada?.id ?? null },
       }));
       this.applyDefaultClienteToBlankPartidas();
     });
@@ -1261,20 +1262,20 @@ lastFiltroCliente = '';
     return !this.partidaModal || this.readonly || this.checkCancelado(this.partidaModal);
   }
 
-  changeFormaPago(partida: PartidaLiquidacion): void {
-    const formaPago = this.listaFormaPago.find(
-      item => String(item.code) === String(partida?.formaPago)
-    );
-    const texto = `${partida?.formaPago ?? ''} ${formaPago?.name ?? ''}`
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toUpperCase();
+  /** Formas de pago con tarjeta: requieren factura. «Crédito» (venta a cuenta) no es tarjeta. */
+  static readonly PAGOS_CON_TARJETA = ['T_DEBITO', 'T_CREDITO'];
 
-    if (texto.includes('CREDITO') || texto.includes('DEBITO')) {
-      partida.factura = true;
-      this.listaPartidas = [...this.listaPartidas];
-      this.partidaChanged.emit();
-    }
+  esPagoConTarjeta(formaPago: string | null | undefined): boolean {
+    return FormComponent.PAGOS_CON_TARJETA.includes(String(formaPago ?? '').trim().toUpperCase());
+  }
+
+  /** Con tarjeta de débito o crédito se marca «Factura», salvo que el concepto de venta no la permita. */
+  changeFormaPago(partida: PartidaLiquidacion): void {
+    if (!partida || !this.esPagoConTarjeta(partida.formaPago) || this.checkFacturaDisabled(partida)) return;
+    if (partida.factura) return;
+    partida.factura = true;
+    this.listaPartidas = [...this.listaPartidas];
+    this.partidaChanged.emit();
   }
 
   isFolioDisabledPartida(partida: PartidaLiquidacion | null | undefined): boolean {
@@ -1334,6 +1335,29 @@ lastFiltroCliente = '';
     return !!(concepto[0]?.data?.exclude || concepto[0]?.data?.descuento);
   }
 
+  /** Último cliente + producto avisado: el aviso no se repite mientras no cambie alguno de los dos. */
+  private ultimoAvisoPrecio = '';
+
+  /** Aviso de 10 s cuando el cliente tiene un precio especial asignado para el producto. */
+  protected avisarPrecioEspecial(partida: PartidaLiquidacion, especial: number): void {
+    const baseProducto = Number(this.listaProductos.find((item) => item.value === partida.producto)?.price ?? 0);
+    partida.precioEspecial = { base: baseProducto, asignado: Number(especial) || 0 };
+    const clave = `${partida.cliente}|${partida.producto}`;
+    if (clave === this.ultimoAvisoPrecio) return;
+    this.ultimoAvisoPrecio = clave;
+    const base = Number(this.listaProductos.find((item) => item.value === partida.producto)?.price ?? 0);
+    const cliente = this.listaClientes.find((c) => c.value === partida.cliente)?.label ?? 'El cliente';
+    const producto = this.listaProductos.find((item) => item.value === partida.producto)?.label ?? 'este producto';
+    const dinero = (n: number) => Number(n || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+    this.messageService.add({
+      key: 'top-right',
+      severity: 'info',
+      summary: 'Precio especial del cliente',
+      detail: `${cliente} tiene un precio especial en ${producto}: precio base ${dinero(base)}, precio asignado ${dinero(especial)}.`,
+      life: 10000,
+    });
+  }
+
   setPrecioProducto(partida: PartidaLiquidacion) {
     const cliente = partida.cliente;
     const producto = partida.producto;
@@ -1347,17 +1371,20 @@ lastFiltroCliente = '';
             );
             if (precio.length) {
               partida.precio = precio[0].descuento;
+              this.avisarPrecioEspecial(partida, precio[0].descuento);
             } else {
               let precio = this.listaProductos.filter(
                 (item) => item.value === producto
               );
               partida.precio = precio[0].price;
+              partida.precioEspecial = null;
             }
           } else {
             let precio = this.listaProductos.filter(
               (item) => item.value === producto
             );
             partida.precio = precio[0].price;
+            partida.precioEspecial = null;
           }
           this.calcularImporte(partida);
           this.partidaChanged.emit();
@@ -1620,6 +1647,9 @@ registrarCliente(item:any,partida:any){
   let form = this.formulario.getRawValue();
     let request:ClienteDTO = {
       comentario:'CREADO DESDE LIQUIDACION',
+      // Buzón 20: el back avisa a quien tiene permiso en Clientes para completar el registro.
+      origenRegistro: 'LIQUIDACION',
+      registroIncompleto: true,
       correo: '',
       idRuta: form.idRuta,
       diasDeCredito:0,
@@ -1960,6 +1990,8 @@ export interface PartidaLiquidacion{
   formaPago:string;
   hasError?: boolean;
   errores?: {[key: string]: string};
+  /** Solo en pantalla: precio especial del cliente (no se envía al guardar). */
+  precioEspecial?: { base: number; asignado: number } | null;
 }
 
 

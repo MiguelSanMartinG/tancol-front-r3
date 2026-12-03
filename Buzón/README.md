@@ -28,6 +28,9 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 17 | [«Ver detalle»: datos que faltan en las respuestas](17-ver-detalle-datos-faltantes.md) | Alta (17.1) / Media | Terminado: tarjeta de consulta en los 24 catálogos; omite lo que no llega | **Hecho** en back y front (1.7.1): las tarjetas usan los campos nuevos |
 | 18 | [Lista de liquidaciones con ayudantes](18-liquidaciones-lista-con-ayudantes.md) | Media | Terminado; usa los ayudantes de la lista | **Hecho** en back y front (1.7.1): el totalizador usa `ayudantes` de la lista |
 | 19 | [Medidor de reemplazo con el historial del anterior](19-medidor-reemplazo-con-historial.md) | Media | Pendiente: hoy la bitácora del medidor nuevo arranca vacía | **Hecho** en back (`productivo`): `incluirReemplazados=true` y `reemplazos` en `GET medidores/{id}`; falta usarlo en el front |
+| 20 | [Cliente registrado desde la liquidación](20-cliente-desde-liquidacion.md) | Media | Terminado: manda la marca, etiqueta «Por completar» y destino de la notificación | Campos `origenRegistro` y `registroIncompleto`, notificación `CLIENTE_POR_COMPLETAR` a roles con permiso en Clientes |
+| 21 | [Permisos por acción (ver, crear, editar, eliminar)](21-permisos-por-accion.md) | Alta | Hecho en Empleados (1.8.2); los demás módulos después | Responder 403 en `POST`/`PUT`/`DELETE` según `canWrite`/`canUpdate`/`canDelete` del rol |
+| 22 | [Caja como punto de venta](22-caja-punto-de-venta.md) | Media | Terminado: autocobro, atajos, lector por alias, conteo sin guardar | Código de barras, cuadre en vivo, saldo de crédito y guardar el conteo |
 
 ## Convenciones
 
@@ -47,4 +50,4 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | Menú y acceso | `src/app/dashboard/navigation/funcionalidades.data.ts`, `src/app/core/guards/auth.guard.ts` |
 
 ---
-Última actualización: 2026-12-02 · versión del front 1.8.1
+Última actualización: 2026-12-03 · versión del front 1.8.3

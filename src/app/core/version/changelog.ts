@@ -14,6 +14,29 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.8.3',
+    fecha: '2026-12-03',
+    cambios: [
+      'Liquidación y caja: al elegir cliente y producto con precio especial aparece un aviso por 10 segundos con el precio base y el precio asignado.',
+      'Caja (propuesta): los productos quedan en un listado fijo a la izquierda, con búsqueda (Enter elige el primero) y destacados al inicio.',
+      'Caja (propuesta) como punto de venta: primero se elige la ruta en tarjetas grandes; sin ruta no se puede capturar.',
+      'Caja: el cliente va primero (los de la ruta arriba y botón «Público general») y tocar un producto lo agrega al carrito; si se toca otra vez, suma una pieza. La cantidad se ajusta con − y + en cada línea.',
+      'Caja: atajos F2 (buscar producto), F3 (cliente), 1–9 (destacados), + / − (última línea), F9 (liquidar) y Esc; también funciona con lector de códigos.',
+      'Caja en pantalla completa: sin títulos, con una barra de ruta, personal, fecha y hora.',
+      'Caja: las observaciones de la liquidación quedan arriba de «Liquidar», y hay un «Contar efectivo» que calcula si falta o sobra.',
+    ],
+  },
+  {
+    version: '1.8.2',
+    fecha: '2026-12-03',
+    cambios: [
+      'Liquidación y caja: al pagar con tarjeta de débito o crédito se marca «Factura» también en la siguiente partida que repite la forma de pago. «Crédito» (venta a cuenta) ya no la marca.',
+      'Empleados: se respetan los permisos del rol. Sin permiso de registrar, editar o eliminar no aparecen esos botones, y abrir el formulario por la dirección regresa a la tabla con un aviso.',
+      'Clientes: los registrados desde la liquidación muestran la etiqueta «Por completar». Se quita al guardarlos desde Clientes.',
+      'Caja (propuesta): todo cabe en una pantalla sin scroll. Los datos de la liquidación quedan en una barra con la ruta y su resumen («Más datos» despliega fecha, bloque y personal); el totalizador y el reparto se despliegan abajo. Los productos y el carrito se recorren por dentro.',
+    ],
+  },
+  {
     version: '1.8.1',
     fecha: '2026-12-02',
     cambios: [

@@ -9,7 +9,7 @@ import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-
 import { HeaderComponent } from '@shared/components/header/header.component';
 import { ClienteApiService, HistorialPrecioCliente } from '../services/cliente.service';
 import { TipoClienteApiService } from '../../tipo-cliente/services/tipo-cliente.api.service';
-import { ClienteResponse } from '../services/cliente.response';
+import { ClienteResponse, clientePorCompletar } from '../services/cliente.response';
 import { EliminarComponent } from '../eliminar/eliminar.component';
 import { ImportFileComponent } from '../../../../shared/components/import-file/import-file.component';
 import { CatalogoService } from '@shared/services/catalogo.service';
@@ -533,6 +533,9 @@ crearCatalogo = async (
     this.filters.set({});
     this.resetAndLoad();
   }
+
+  /** Alta desde la liquidación pendiente de completar (Buzón 20). */
+  readonly porCompletar = clientePorCompletar;
 
   texto(value: string | number | null | undefined): string {
     const text = value == null ? '' : String(value).trim();

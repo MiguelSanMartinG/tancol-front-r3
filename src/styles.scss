@@ -666,3 +666,6 @@ body.tc-caja-completa .sidebar,
 body.tc-caja-completa .topbar,
 body.tc-caja-completa .nav-flyout,
 body.tc-caja-completa .shell > .backdrop { display: none !important; }
+
+/* Caja de liquidación en pantalla completa (modo kiosko): sin el título de la página. */
+body.tc-caja-completa .caja-page__cab { display: none !important; }

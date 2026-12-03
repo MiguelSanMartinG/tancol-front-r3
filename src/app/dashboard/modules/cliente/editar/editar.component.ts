@@ -176,7 +176,7 @@ export class EditarComponent {
 
       console.log(request)
       prepararConstancia(this.httpConstancia, 'cliente', this.formulario.controls.constanciaFiscal)
-      .pipe(switchMap((constanciaFiscal) => this.clienteApiService.update({ ...request, constanciaFiscal },formValue.id!))).subscribe((resp) => {
+      .pipe(switchMap((constanciaFiscal) => this.clienteApiService.update({ ...request, constanciaFiscal, registroIncompleto: false },formValue.id!))).subscribe((resp) => {
 // this.display = false;
 this.formulario.reset();
 this.messageService.clear();

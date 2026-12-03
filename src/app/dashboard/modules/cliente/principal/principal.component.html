@@ -47,7 +47,12 @@
       </ng-template>
       <ng-template tcNativeTableCell="nombreComercial" let-row>
         <div class="flex w-full min-w-0 flex-col items-start justify-center text-left leading-tight">
-          <span class="cell-text">{{ texto(row.nombreComercial) }}</span>
+          <span class="flex max-w-full items-center gap-1.5">
+            <span class="cell-text">{{ texto(row.nombreComercial) }}</span>
+            @if (porCompletar(row)) {
+              <span class="cliente-por-completar" pTooltip="Se dio de alta desde una liquidación: falta completar sus datos." appendTo="body" tooltipStyleClass="tancol-tooltip">Por completar</span>
+            }
+          </span>
           @if (anterior(row.historialNombresComerciales)) {
             <span class="truncate text-[11px] text-slate-400">{{ anterior(row.historialNombresComerciales) }}</span>
           }
