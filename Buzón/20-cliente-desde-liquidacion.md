@@ -67,3 +67,11 @@ Archivos: `liquidacion/form/form.component.ts` (`registrarCliente`), `cliente/pr
   y tenga `canUpdate` en Clientes. V31 lo activa para los roles que ya cumplen eso; se apaga por rol como los demás.
   Mensaje: «Se registró el cliente X desde la liquidación de la ruta RP-05 (por Ana López). Completa sus datos.»
 - Si el aviso falla, el cliente se crea igual.
+
+## Estado en el front (2026-12-03, versión 1.8.4)
+
+Hecho: Botón «Por completar» en Clientes (`filter_registroIncompleto=true`).
+
+**Ojo:** al 03-12 la API de producción aún no lo tiene: `filter_registroIncompleto` da «Invalid filter», `liquidacion/cuadre`
+y `rol/reporte-permisos-incompletos` responden 400 y `producto-comercial` no trae `codigoBarras`. Falta publicar la rama
+`productivo` del back.

@@ -68,6 +68,11 @@
             <input id="aliasProductoCrear" pInputText formControlName="alias" placeholder="Nombre alternativo" />
           </div>
           <div class="insumo-field">
+            <label for="codigoBarrasCrear">Código de barras</label>
+            <input id="codigoBarrasCrear" pInputText formControlName="codigoBarras" placeholder="Escanéalo o escríbelo" autocomplete="off" />
+            <small class="text-slate-500">El lector de la caja de liquidación agrega el producto con este código.</small>
+          </div>
+          <div class="insumo-field">
             <label for="categoriaProductoCrear">Categoría de producto <app-span-required /></label>
             <p-select inputId="categoriaProductoCrear" [options]="listaCategoriaProductoSelecccionar()" formControlName="categoriaProducto" optionLabel="label" optionValue="value" [filter]="true" placeholder="Seleccionar categoría" emptyMessage="No se encontraron resultados" appendTo="body" class="w-full" />
             <app-message-error [control]="formulario.get('categoriaProducto')" />

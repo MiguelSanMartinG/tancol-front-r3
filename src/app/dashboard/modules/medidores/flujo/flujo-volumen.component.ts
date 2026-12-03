@@ -105,13 +105,15 @@ export class FlujoVolumenComponent implements AfterViewInit {
     const periodo = this.periodo();
     const alcance = this.alcance();
     const { origen } = this.jerarquia();
+    // Buzón 19: un medidor elegido también suma las lecturas de la cadena de medidores que reemplazó.
+    const cadena = alcance !== 'origen' && alcance !== 'todos' ? this.cadenaDe(alcance) : null;
     const mapa = new Map<string, Cubeta>();
     for (const clave of this.claves(periodo)) mapa.set(clave.clave, { ...clave, porTipo: {}, total: 0 });
     for (const b of this.bitacoras()) {
       const id = b.medidor?.idMedidor;
       if (!id) continue;
       if (alcance === 'origen' && !origen.has(id)) continue;
-      if (alcance !== 'origen' && alcance !== 'todos' && id !== alcance) continue;
+      if (cadena && !cadena.has(id)) continue;
       const fecha = new Date(b.cratedAt);
       if (isNaN(fecha.getTime())) continue;
       const litros = b.consumo ?? b.medicionFinal - b.medicionInicial;
@@ -153,6 +155,18 @@ export class FlujoVolumenComponent implements AfterViewInit {
     const ro = new ResizeObserver(() => this.grafica?.resize());
     ro.observe(el);
     this.destroyRef.onDestroy(() => { ro.disconnect(); this.grafica?.dispose(); });
+  }
+
+  /** El medidor y los que reemplazó, en cadena (A ← B ← C). */
+  private cadenaDe(id: string): Set<string> {
+    const { porId } = this.jerarquia();
+    const ids = new Set<string>([id]);
+    let actual = porId.get(id);
+    while (actual?.reemplazaA?.idMedidor && !ids.has(actual.reemplazaA.idMedidor)) {
+      ids.add(actual.reemplazaA.idMedidor);
+      actual = porId.get(actual.reemplazaA.idMedidor);
+    }
+    return ids;
   }
 
   litrosAM3(litros: number): number {

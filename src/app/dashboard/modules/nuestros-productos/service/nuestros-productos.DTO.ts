@@ -1,5 +1,7 @@
 export interface NuestrosProductosDTO{
       alias: string;
+  /** Único (Buzón 22.1); null para quitarlo. */
+  codigoBarras?: string | null;
   descripcion: string;
   idCategoriaComercial: string;
   idImagen: string;

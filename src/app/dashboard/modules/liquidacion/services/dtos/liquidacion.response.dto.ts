@@ -1,6 +1,8 @@
 export interface LiquidacionResponse {
     idLiquidacion: string;
     observaciones:string;
+    /** Buzón 22.4 */
+    conteoEfectivo?: { denominaciones: Record<string, number>; total: number; diferencia: number } | null;
   folio: string;
   ruta: Ruta;
   fecha: string;

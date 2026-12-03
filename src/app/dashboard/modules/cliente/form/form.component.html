@@ -115,6 +115,12 @@
               <app-message-error [control]="formulario.get('diasCredito')"></app-message-error>
             </div>
 
+            <div class="col-span-12 md:col-span-4" *ngIf="formulario.get('condicionPago')?.value === 'CREDITO' && formulario.get('limiteCredito')">
+              <label class="block font-medium" for="limiteCredito">Límite de crédito</label>
+              <input id="limiteCredito" type="number" pInputText class="w-full" min="0" step="0.01" placeholder="Sin límite ($)" formControlName="limiteCredito" [readonly]="readonly" />
+              <small class="text-slate-500">Vacío = sin límite. La caja avisa al vender a crédito si se pasa.</small>
+            </div>
+
             <div class="col-span-12 md:col-span-4">
               <label class="block font-medium">Correo</label>
               <input

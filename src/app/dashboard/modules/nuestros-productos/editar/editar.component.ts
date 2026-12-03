@@ -49,6 +49,7 @@ export class EditarComponent implements OnInit  {
     nombre: ['', Validators.required],
     sku: [''],
     alias: [''],
+    codigoBarras: [''],
     precio:[0],
     descripcion: [''],
     categoriaProducto: ['', [Validators.required]],
@@ -106,6 +107,7 @@ export class EditarComponent implements OnInit  {
           { etiqueta: 'Nombre', valor: r.nombre },
           { etiqueta: 'SKU', valor: r.sku },
           { etiqueta: 'Alias', valor: r.alias },
+          { etiqueta: 'Código de barras', valor: r.codigoBarras },
           { etiqueta: 'Categoría', valor: r.categoriaProductoComercial?.nombre },
           { etiqueta: 'Descripción', valor: r.descripcion, completo: true },
         ],
@@ -147,6 +149,7 @@ export class EditarComponent implements OnInit  {
             nombre:this.itemDto()!.nombre,
             sku: this.itemDto()!.sku,
             alias: this.itemDto()!.alias,
+            codigoBarras: this.itemDto()!.codigoBarras ?? '',
             // Por id: antes se buscaba por nombre en una lista que a veces aún no llegaba y quedaba vacía.
             categoriaProducto: this.itemDto()!.categoriaProductoComercial?.idCategoriaComercial ?? categoria?.value ?? '',
             descripcion: this.itemDto()!.descripcion,
@@ -231,6 +234,7 @@ export class EditarComponent implements OnInit  {
     let request:NuestrosProductosDTO = {
         nombre: this.formulario.getRawValue().nombre ?? '',
         alias: this.formulario.getRawValue().alias ?? '',
+        codigoBarras: this.formulario.getRawValue().codigoBarras?.trim() || null,
         descripcion: this.formulario.getRawValue().descripcion ?? '',
         sku: this.formulario.getRawValue().sku ?? '',
         idImagen: fileName ?? '',

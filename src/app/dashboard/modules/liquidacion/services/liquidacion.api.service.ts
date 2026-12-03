@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { SKIP_LOADING } from '@core/auth.interceptor';
+import { SKIP_ERROR_DIALOG, SKIP_LOADING } from '@core/auth.interceptor';
 import { CatalogPageQuery, CatalogPageResponse, catalogPageParams } from '@shared/ui/native-table';
 import { Observable, tap } from 'rxjs';
 import { LiquidacionListItem, LiquidacionResponse } from './dtos/liquidacion.response.dto';
@@ -24,6 +24,14 @@ export class LiquidacionApiService {
     return this.http.get<CatalogPageResponse<LiquidacionListItem>>('liquidacion/page', {
       params: catalogPageParams(query),
       context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
+  /** Buzón 22.2: lo que salió, regresó y se rompió por producto en la ruta y fecha. */
+  getCuadre(idRuta: string, fecha: string) {
+    return this.http.get<{ productos: CuadreProductoDto[] }>('liquidacion/cuadre', {
+      params: { idRuta, fecha },
+      context: new HttpContext().set(SKIP_LOADING, true).set(SKIP_ERROR_DIALOG, true),
     });
   }
 
@@ -89,3 +97,10 @@ export interface LiquidacionNota{
   lastFolio:number
 }
 
+export interface CuadreProductoDto {
+  idProducto: string;
+  nombre: string;
+  salida: number;
+  regreso: number;
+  mermas: number;
+}

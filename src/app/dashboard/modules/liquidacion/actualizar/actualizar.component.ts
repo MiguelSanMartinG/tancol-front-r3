@@ -155,6 +155,7 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
         this.liquidacionForm.nombreProductos = nombreProductos;
         this.liquidacionForm.resumenBloqueado = this.resumenBloqueado;
         this.liquidacionForm.comentarios = response.observaciones ?? '';
+        this.liquidacionForm.cargarConteo(response.conteoEfectivo);
         this.liquidacionForm.searchFolio();
         this.liquidacionForm.recalculateLoadedPartidas();
 
@@ -640,6 +641,7 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
       fecha: this.dateUtil.toLocalISOString(fechaDate),
       idRuta: v.idRuta,
       observaciones: v.comentarios ?? '',
+      conteoEfectivo: this.liquidacionForm?.conteoParaGuardar(),
       partida: listaPartidas
         .slice()
         .sort((a, b) => (a.folio ?? Number.MAX_SAFE_INTEGER) - (b.folio ?? Number.MAX_SAFE_INTEGER))
@@ -764,6 +766,7 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
       this.liquidacionForm.nombreProductos
     );
     request.observaciones = this.liquidacionForm.comentarios ?? '';
+    request.conteoEfectivo = this.liquidacionForm.conteoParaGuardar();
     request.estado = 'FINALIZADA';
 
     this.liquidacionApi.update(request, this.idRegistro).subscribe({
@@ -789,6 +792,8 @@ export class ActualizarComponent implements AfterViewInit, OnDestroy, ConSalidaP
     );
 
         request.observaciones = this.liquidacionForm.comentarios ?? '';
+
+        request.conteoEfectivo = this.liquidacionForm.conteoParaGuardar();
 
     console.log(this.liquidacionForm.listaPartidas);
     this.liquidacionApi.update(request, this.idRegistro).subscribe({

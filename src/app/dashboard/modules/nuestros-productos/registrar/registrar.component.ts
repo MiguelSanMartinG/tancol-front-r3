@@ -43,6 +43,7 @@ export class RegistrarProductoComponent implements OnInit {
     nombre: ['', Validators.required],
     sku: [''],
     alias: [''],
+    codigoBarras: [''],
     precio:[''],
     descripcion: [''],
     categoriaProducto: ['', [Validators.required]],
@@ -111,6 +112,7 @@ export class RegistrarProductoComponent implements OnInit {
       .create({
         nombre: this.formulario.getRawValue().nombre ?? '',
         alias: this.formulario.getRawValue().alias ?? '',
+        codigoBarras: this.formulario.getRawValue().codigoBarras?.trim() || null,
         descripcion: this.formulario.getRawValue().descripcion ?? '',
         sku: this.formulario.getRawValue().sku ?? '',
         idImagen: idUpladFile ?? '',

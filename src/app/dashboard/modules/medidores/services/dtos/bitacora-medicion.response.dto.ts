@@ -36,5 +36,9 @@ export interface BitacoraMedicionResponseDto {
     updatedAt: string;
   };
   quedadoEnPipa?: number;
+  /** Con incluirReemplazados=true (Buzón 19): la lectura es de un medidor al que este reemplazó. */
+  deMedidorAnterior?: boolean;
+  /** Cuándo se reemplazó el medidor de esa lectura (null en las del medidor actual). */
+  fechaReemplazo?: string | null;
   usuario?: string | null;
 }

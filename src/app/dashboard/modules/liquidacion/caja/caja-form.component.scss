@@ -478,3 +478,15 @@
 .caja-conteo__dif.is-cuadra { background: var(--tcb-e3f6ec, #e3f6ec); color: var(--tct-17734a, #17734a); }
 .caja-conteo__dif.is-falta { background: var(--tcb-fee2e2, #fee2e2); color: #b91c1c; }
 .caja-conteo__dif.is-sobra { background: var(--tcb-fef3c7, #fef3c7); color: var(--tct-92400e, #92400e); }
+
+/* Crédito del cliente al vender a crédito (Buzón 22.3). */
+.caja__credito { display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--tcb-f1f7fb, #f1f7fb); color: var(--tct-31445d, #31445d); font-size: 13px; }
+.caja__credito > i { margin-top: 2px; color: var(--tct-007aa1, #007aa1); }
+.caja__credito div { display: flex; flex-direction: column; gap: 2px; }
+.caja__credito small { color: var(--tct-64748b, #64748b); font-size: 11px; }
+.caja__credito.is-alerta { background: var(--tcb-fef3c7, #fef3c7); color: var(--tct-92400e, #92400e); }
+.caja__credito.is-alerta > i { color: #d97706; }
+
+/* Cuadre en vivo. */
+.caja__cuadre-bien { color: var(--tct-17734a, #17734a); font-weight: 700; }
+.caja__cuadre-mal { color: var(--tct-b91c1c, #b91c1c); font-weight: 700; }

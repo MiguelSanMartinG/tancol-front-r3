@@ -70,3 +70,11 @@ dejar constancia del cierre:
   que pasó de `fecha + diasDeCredito`. Hasta que haya abonos, tómalo como aviso, no como saldo real.
 - **22.4** `conteoEfectivo` en `POST/PUT liquidacion` y `GET liquidacion/{id}`. Las denominaciones en 0 se quitan; si
   no llega `total`, se calcula. Un `PUT` sin `conteoEfectivo` conserva el guardado. Aún no va en el PDF.
+
+## Estado en el front (2026-12-03, versión 1.8.4)
+
+Hecho: Campo «Código de barras» en Productos Tancol y en el lector; «Límite de crédito» en Clientes y aviso de crédito en la caja; «Cuadre de la ruta»; `conteoEfectivo` en `POST/PUT liquidacion` y se carga al abrir.
+
+**Ojo:** al 03-12 la API de producción aún no lo tiene: `filter_registroIncompleto` da «Invalid filter», `liquidacion/cuadre`
+y `rol/reporte-permisos-incompletos` responden 400 y `producto-comercial` no trae `codigoBarras`. Falta publicar la rama
+`productivo` del back.

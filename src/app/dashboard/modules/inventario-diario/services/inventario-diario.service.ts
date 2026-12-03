@@ -1,5 +1,6 @@
+import { PreferenciasService } from '@core/services/preferencias.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, Injector } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { DialogErrorService } from '@shared/components/error-modal/dialog-error.service';
 import { environment } from '../../../../../environments/environment';
@@ -51,6 +52,7 @@ type Json<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date 
  */
 @Injectable({ providedIn: 'root' })
 export class InventarioDiarioService {
+  private readonly injectorPreferencias = inject(Injector);
   private readonly http = inject(HttpClient);
   private readonly dialogError = inject(DialogErrorService);
 
@@ -369,6 +371,7 @@ export class InventarioDiarioService {
     this.preferencias.set(prefs);
     try {
       localStorage.setItem(clavePreferencias(), JSON.stringify(prefs));
+      this.injectorPreferencias.get(PreferenciasService).alCambiar();
     } catch {
       // Sin almacenamiento disponible: las preferencias duran solo esta visita.
     }

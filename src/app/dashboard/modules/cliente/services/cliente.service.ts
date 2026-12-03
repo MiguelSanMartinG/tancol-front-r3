@@ -4,7 +4,7 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { ClienteDTO } from './cliente.dto';
 import { map, Observable, tap } from 'rxjs';
 import { NativeFilters, NativeSort, filtersToParams, sortToParams } from '@shared/ui/native-table';
-import { SKIP_LOADING } from '@core/auth.interceptor';
+import { SKIP_LOADING, SKIP_ERROR_DIALOG } from '@core/auth.interceptor';
 import type { ResultadoImportacion } from '@shared/components/import-file/import-file.component';
 
 export interface ClientePageQuery {
@@ -86,6 +86,13 @@ export class ClienteApiService {
     return this.http.get<ClientePageResponse>('cliente/page', {
       params,
       context: new HttpContext().set(SKIP_LOADING, true),
+    });
+  }
+
+  /** Buzón 22.3: crédito del cliente (aproximado: aún no hay registro de abonos). */
+  getCredito(id: string): Observable<CreditoClienteResponse> {
+    return this.http.get<CreditoClienteResponse>(`cliente/${id}/credito`, {
+      context: new HttpContext().set(SKIP_LOADING, true).set(SKIP_ERROR_DIALOG, true),
     });
   }
 
@@ -224,4 +231,12 @@ export class ClienteApiService {
     const parsed = new Date(rawDate);
     return Number.isNaN(parsed.getTime()) ? 0 : parsed.getTime();
   }
+}
+
+/** GET cliente/{id}/credito (Buzón 22.3). Sin límite, `limite` y `disponible` llegan en null. */
+export interface CreditoClienteResponse {
+  limite: number | null;
+  saldo: number;
+  disponible: number | null;
+  vencido: number;
 }

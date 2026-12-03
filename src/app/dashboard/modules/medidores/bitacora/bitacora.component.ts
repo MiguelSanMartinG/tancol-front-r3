@@ -33,7 +33,8 @@ import { ConfirmarConsumoComponent } from '../utils/confirmar-consumo.component'
     AppSharedModule,
     ConfirmarConsumoComponent,
   ],
-  templateUrl: './bitacora.component.html'
+  templateUrl: './bitacora.component.html',
+  styleUrl: './bitacora.component.scss'
 })
 export class BitacoraComponent implements OnInit {
   medidorApi = inject(MedidorApiService);
@@ -54,11 +55,15 @@ export class BitacoraComponent implements OnInit {
     comentario: ['']
   });
 
-  listaRegistros = computed<BitacoraMedicionResponseDto[]>(() => this.bitacoraApi.listAll());
+  /** Lecturas del medidor y, debajo de ellas, las de los medidores a los que reemplazó (solo consulta). */
+  listaRegistros = computed<BitacoraMedicionResponseDto[]>(() => this.bitacoraApi.listAll() ?? []);
+  /** Solo las lecturas de este medidor: las sugerencias y la edición nunca usan las del anterior. */
+  registrosPropios = computed<BitacoraMedicionResponseDto[]>(() => this.listaRegistros().filter((r) => !r.deMedidorAnterior));
+  lecturasAnteriores = computed<number>(() => this.listaRegistros().length - this.registrosPropios().length);
   /** Lectura de hoy que se está corrigiendo (null = captura normal). */
   editando = signal<BitacoraMedicionResponseDto | null>(null);
   registroHoy = computed<BitacoraMedicionResponseDto | null>(() =>
-    this.listaRegistros().find((item) => item.medidoHoy) ?? null
+    this.registrosPropios().find((item) => item.medidoHoy) ?? null
   );
   lecturaInicialSugerida = computed<number>(() => {
     const registroHoy = this.registroHoy();
@@ -66,7 +71,7 @@ export class BitacoraComponent implements OnInit {
       return registroHoy.medicionInicial;
     }
 
-    const ultimoRegistro = [...this.listaRegistros()].sort(
+    const ultimoRegistro = [...this.registrosPropios()].sort(
       (a, b) => new Date(b.cratedAt).getTime() - new Date(a.cratedAt).getTime()
     )[0];
     if (ultimoRegistro) {
@@ -276,7 +281,17 @@ export class BitacoraComponent implements OnInit {
   }
 
   cargarBitacora() {
-    this.bitacoraApi.getAllFilter(`?idMedidor=${this.idMedidor}`).subscribe();
+    // Buzón 19: también las lecturas de la cadena de medidores que reemplazó (marcadas con deMedidorAnterior).
+    // Respaldo: si el servidor aún no lo publica bien (responde vacío), se piden como antes.
+    const id = this.idMedidor;
+    this.bitacoraApi.getAllFilter(`?idMedidor=${id}&incluirReemplazados=true`).subscribe({
+      next: (resp) => {
+        if (!Array.isArray(resp) && id === this.idMedidor) this.bitacoraApi.getAllFilter(`?idMedidor=${id}`).subscribe();
+      },
+      error: () => {
+        if (id === this.idMedidor) this.bitacoraApi.getAllFilter(`?idMedidor=${id}`).subscribe();
+      },
+    });
   }
 
   editarRegistroHoy() {

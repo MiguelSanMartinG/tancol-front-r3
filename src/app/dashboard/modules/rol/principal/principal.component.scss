@@ -36,3 +36,7 @@
   min-height: 0;
   height: 100%;
 }
+
+.reporte-ayuda { margin: 0 0 12px; color: var(--tct-64748b, #64748b); font-size: 13px; }
+.reporte-tabla { max-height: 60vh; overflow: auto; }
+.reporte-falta { color: var(--tct-b91c1c, #b91c1c); font-weight: 600; }

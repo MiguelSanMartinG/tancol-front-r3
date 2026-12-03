@@ -38,3 +38,11 @@ El front solo oculta botones y bloquea pantallas; la API sigue aceptando todo. P
   canUpdate, canDelete, falta: ["registrar","editar","eliminar"], empleadosActivos }]`. No se puede saber quién creó
   cada registro (las tablas solo guardan fechas), así que lista los roles con permisos incompletos y cuántos empleados
   activos tienen, para revisarlos antes de activar más módulos.
+
+## Estado en el front (2026-12-03, versión 1.8.4)
+
+Hecho: Botón «Permisos incompletos» en Roles con `GET rol/reporte-permisos-incompletos`.
+
+**Ojo:** al 03-12 la API de producción aún no lo tiene: `filter_registroIncompleto` da «Invalid filter», `liquidacion/cuadre`
+y `rol/reporte-permisos-incompletos` responden 400 y `producto-comercial` no trae `codigoBarras`. Falta publicar la rama
+`productivo` del back.

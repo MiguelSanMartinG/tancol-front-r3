@@ -445,7 +445,7 @@ lastFiltroCliente = '';
   listaClientes: SelectModel[] = [];
   listaChofer: SelectModel[] = [];
   listaAyudantes: SelectModel[] = [];
-  listaProductos: { label: string; value: string; price: number; alias?: string | null }[] = [];
+  listaProductos: { label: string; value: string; price: number; alias?: string | null; codigoBarras?: string | null }[] = [];
   listaSeleccionada: any[] = [];
   listaTipoVenta: DropdownModel[] = [
     { name: 'Venta diaria', code: 'VENTA_DIARIA' },
@@ -551,6 +551,7 @@ lastFiltroCliente = '';
         value: p.idProductoComercial,
         price: p.precio ? p.precio : 0,
         alias: (p as any).alias ?? null,
+        codigoBarras: (p as any).codigoBarras ?? null,
       }));
     });
     this.conceptoVentaService.getAll().subscribe((resp) => {
@@ -1334,6 +1335,14 @@ lastFiltroCliente = '';
     let concepto = this.getObjectConceptoVenta(partida);
     return !!(concepto[0]?.data?.exclude || concepto[0]?.data?.descuento);
   }
+
+  /** La caja lo sobrescribe para enviar el conteo de efectivo (Buzón 22.4); la pantalla original no cuenta. */
+  conteoParaGuardar(): import('../services/dtos/liquidacion.dto').ConteoEfectivoDto | undefined {
+    return undefined;
+  }
+
+  /** La caja lo sobrescribe para mostrar el conteo guardado. */
+  cargarConteo(_conteo: { denominaciones: Record<string, number> } | null | undefined): void {}
 
   /** Último cliente + producto avisado: el aviso no se repite mientras no cambie alguno de los dos. */
   private ultimoAvisoPrecio = '';

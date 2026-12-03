@@ -51,7 +51,7 @@ export const TIPO_DOCUMENTO_EMPLEADO_VIGENCIA = 'DOCUMENTO_EMPLEADO_VIGENCIA';
 
 /**
  * Cliente dado de alta desde una liquidación que falta completar (Buzón 20). Solo lo reciben los roles con
- * permiso en Clientes. Texto del back: «Se registró el cliente Abarrotes Lupita desde la liquidación TRS-26-01630
+ * permiso en Clientes. Texto del back: «Se registró el cliente Abarrotes Lupita desde la liquidación LIQ-2026-12
  * (ruta RP-05, por Ana López). Completa sus datos.» Trae `clienteId`.
  */
 export const TIPO_CLIENTE_POR_COMPLETAR = 'CLIENTE_POR_COMPLETAR';
