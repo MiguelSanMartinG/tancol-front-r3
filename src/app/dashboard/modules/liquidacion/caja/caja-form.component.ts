@@ -114,8 +114,8 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     // Después de pintar (setTimeout: también corre con la pestaña en segundo plano).
     this.medicion = setTimeout(() => {
       const el = this.cajaEl?.nativeElement;
-      // En pantallas angostas (columnas apiladas) o bajas, o con algo desplegado, la página hace scroll normal.
-      if (!el || !this.todoPlegado || window.innerWidth < 1100 || window.innerHeight < 640) {
+      // En pantallas angostas (el listado de productos pasa arriba) o bajas, o con algo desplegado, la página hace scroll normal.
+      if (!el || !this.todoPlegado || window.innerWidth < 1200 || window.innerHeight < 640) {
         this.altoCaja = null;
         return;
       }
@@ -136,12 +136,17 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
 
   override ngOnInit(): void {
     super.ngOnInit();
+    this.actualizarHora();
+    this.reloj = setInterval(() => this.actualizarHora(), 30000);
     if (CajaFormComponent.modoCompleto) document.body.classList.add('tc-caja-completa');
   }
 
   ngOnDestroy(): void {
     // Al salir de la caja se quitan las clases; si se abre otra liquidación en la caja, ngOnInit las vuelve a poner.
     clearTimeout(this.medicion);
+    clearInterval(this.reloj);
+    clearTimeout(this.resaltadaTimer);
+    clearTimeout(this.atajoPendiente);
     document.body.classList.remove('tc-caja-completa');
     if (!this.router.url.includes('/liquidacion/caja')) {
       CajaFormComponent.modoCompleto = false;
@@ -246,10 +251,6 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
       const id = this.getDefaultConceptoVentaId();
       if (id) a.conceptoVenta = id;
     }
-    if (!a.producto && !this.tocados.has('producto')) {
-      const id = this.getProductoRutaDefault();
-      if (id) { a.producto = id; cambioPrecio = true; }
-    }
     // El último folio del bloque llega después: mientras no lo cambien a mano, sigue al consecutivo.
     if (!this.tocados.has('folio')) {
       const siguiente = this.isFolioDisabledPartida(a) ? null : this.getSiguienteFolio();
@@ -305,6 +306,262 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     this.limpiarError('precio');
   }
 
+  // ===== 1. La ruta primero (pantalla inicial) =====
+  filtroRuta = '';
+
+  /** Nueva liquidación sin ruta: la caja muestra solo la elección de ruta. */
+  get sinRuta(): boolean {
+    return !this.readonly && !!this.formulario && !this.formulario.get('idRuta')?.value;
+  }
+
+  get rutasInicio() {
+    const buscado = this.normalizarTexto(this.filtroRuta);
+    return [...(this.rutasData ?? [])]
+      .filter((r) => r?.enabled !== false)
+      .filter((r) => !buscado || this.normalizarTexto(`${r.nombre} ${r.numero} ${r.vehiculosBase?.nombre ?? ''}`).includes(buscado))
+      .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es', { numeric: true }));
+  }
+
+  elegirRuta(id: string): void {
+    if (!id) return;
+    this.formulario.patchValue({ idRuta: id });
+    this.formulario.get('idRuta')?.markAsDirty();
+    this.changeRuta();
+    this.medirAlto();
+    // El cliente es lo primero: si no hay uno predeterminado (Público general), se abre el selector.
+    setTimeout(() => { if (!this.activa?.cliente) this.abrirCliente(); }, 300);
+  }
+
+  /** Enter en la búsqueda de rutas elige la primera. */
+  elegirPrimeraRuta(event: Event): void {
+    event.preventDefault();
+    const primera = this.rutasInicio[0];
+    if (primera) this.elegirRuta(primera.id);
+  }
+
+  private normalizarTexto(texto: unknown): string {
+    return String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  }
+
+  // ===== 8. Modo kiosko: barra con ruta, chofer, fecha y hora =====
+  horaActual = '';
+  private reloj: ReturnType<typeof setInterval> | undefined;
+
+  private actualizarHora(): void {
+    this.horaActual = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  get nombreRutaActual(): string {
+    return this.etiqueta(this.listaRutas, this.formulario?.get('idRuta')?.value);
+  }
+
+  // ===== 3. El cliente primero =====
+  /** Clientes de esta liquidación primero, luego los de la ruta y al final el resto. */
+  get clientesOrdenados() {
+    const usados = new Set((this.listaPartidas ?? []).map((p) => String(p.cliente)));
+    const ruta = String(this.formulario?.get('idRuta')?.value ?? '');
+    const rango = (c: any) => (usados.has(String(c.value)) ? 0 : ruta && String(c.data?.idRuta ?? '') === ruta ? 1 : 2);
+    return [...(this.listaClientes ?? [])].sort((a, b) => rango(a) - rango(b));
+  }
+
+  esClienteDeRuta(opcion: any): boolean {
+    const ruta = String(this.formulario?.get('idRuta')?.value ?? '');
+    return !!ruta && String(opcion?.data?.idRuta ?? '') === ruta;
+  }
+
+  elegirPublicoGeneral(): void {
+    const id = this.getDefaultClienteId();
+    if (!id || !this.activa) return;
+    this.activa.cliente = id;
+    this.alCambiarCliente();
+  }
+
+  abrirCliente(): void {
+    const sel: any = (this as any).selCliente;
+    try { sel?.show?.(); sel?.focus?.(); } catch { /* sin selector visible */ }
+  }
+
+  // ===== 2. Tocar un producto lo agrega al carrito =====
+  /** Última línea agregada: si se toca el mismo producto con el mismo cliente y pago, suma una pieza. */
+  private ultimaAgregada: PartidaLiquidacion | null = null;
+  /** Línea recién agregada o modificada (se ilumina un momento). */
+  resaltada: PartidaLiquidacion | null = null;
+  private resaltadaTimer: ReturnType<typeof setTimeout> | undefined;
+
+  get siguienteFolioNota(): number | null {
+    return this.activa && this.isFolioDisabledPartida(this.activa) ? null : this.getSiguienteFolio();
+  }
+
+  tocarProducto(id: string): void {
+    if (this.readonly || !this.activa || this.sinRuta) return;
+    if (this.editando) {
+      this.elegirProducto(id);
+      return;
+    }
+    if (!this.validarContexto()) return;
+    const a = this.activa;
+    const u = this.ultimaAgregada;
+    const mismaVenta = (p: PartidaLiquidacion) =>
+      p.producto === id && p.cliente === a.cliente && p.conceptoVenta === a.conceptoVenta &&
+      p.formaPago === a.formaPago && !!p.factura === !!a.factura && !this.esPartidaCancelada(p);
+    if (u && this.listaPartidas.includes(u) && mismaVenta(u)) {
+      u.cantidad = Number(u.cantidad || 0) + 1;
+      this.calcularImporte(u);
+      this.trasCambioCarrito(u);
+      return;
+    }
+    const nueva = this.createBlankPartida();
+    Object.assign(nueva, {
+      cliente: a.cliente,
+      conceptoVenta: a.conceptoVenta,
+      formaPago: a.formaPago,
+      factura: !!a.factura,
+      descuento: Number(a.descuento) || 0,
+      producto: id,
+      cantidad: 1,
+      precio: this.precioProducto(id) ?? 0,
+    });
+    if (this.isFolioDisabledPartida(nueva)) nueva.folio = null;
+    this.calcularImporte(nueva);
+    this.listaPartidas = [...this.listaPartidas, nueva];
+    this.notaUpdate = nueva.folio ?? this.notaUpdate;
+    this.ultimaAgregada = nueva;
+    // Precio especial del cliente (llega del servidor y actualiza el importe).
+    this.setPrecioProducto(nueva);
+    this.trasCambioCarrito(nueva);
+  }
+
+  /** Cantidad con − / + en la línea del carrito (mínimo 1; para quitarla está la ✕). */
+  cambiarCantidadLinea(p: PartidaLiquidacion, delta: number): void {
+    if (this.readonly || this.checkCancelado(p)) return;
+    const n = Math.max(1, Number(p.cantidad || 0) + delta);
+    if (n === Number(p.cantidad)) return;
+    p.cantidad = n;
+    this.calcularImporte(p);
+    this.trasCambioCarrito(p);
+  }
+
+  fijarCantidadLinea(p: PartidaLiquidacion, valor: unknown): void {
+    const n = Math.max(1, Math.floor(Number(valor) || 1));
+    p.cantidad = n;
+    this.calcularImporte(p);
+    this.trasCambioCarrito(p);
+  }
+
+  private trasCambioCarrito(p: PartidaLiquidacion): void {
+    this.renumerarFoliosPartidas();
+    this.validarFoliosPorOrden();
+    this.updateVentaChofer();
+    this.partidaChanged.emit();
+    this.avisoPendiente = '';
+    this.resaltar(p);
+  }
+
+  private resaltar(p: PartidaLiquidacion): void {
+    this.resaltada = p;
+    clearTimeout(this.resaltadaTimer);
+    this.resaltadaTimer = setTimeout(() => (this.resaltada = null), 1200);
+    // El carrito baja hasta la línea.
+    setTimeout(() => {
+      const i = this.listaPartidas.indexOf(p);
+      document.getElementById(`caja-linea-${i}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+
+  /** Antes de tocar un producto: cliente, concepto y forma de pago de la venta. */
+  private validarContexto(): boolean {
+    const a = this.activa!;
+    const e: Record<string, string> = {};
+    if (!a.cliente) e['cliente'] = 'Elige el cliente antes del producto';
+    if (!a.conceptoVenta) e['conceptoVenta'] = 'Elige el concepto de venta';
+    if (!a.formaPago) e['formaPago'] = 'Elige la forma de pago';
+    this.erroresActiva = e;
+    if (e['cliente']) this.abrirCliente();
+    return Object.keys(e).length === 0;
+  }
+
+  // ===== 6. Teclado y lector de código de barras =====
+  @ViewChild('buscarProducto') private buscarProductoRef?: ElementRef<HTMLInputElement>;
+  private bufferEscaner = '';
+  private ultimaTecla = 0;
+  private atajoPendiente: ReturnType<typeof setTimeout> | undefined;
+
+  @HostListener('document:keydown', ['$event'])
+  alTeclear(e: KeyboardEvent): void {
+    if (this.readonly || !this.formulario || document.querySelector('.p-dialog-mask')) return;
+    const destino = e.target as HTMLElement | null;
+    const enCampo = !!destino?.closest('input, textarea, select, [contenteditable="true"], .p-select-overlay, .p-datepicker');
+    if (e.key === 'F2') { e.preventDefault(); this.buscarProductoRef?.nativeElement.focus(); return; }
+    if (e.key === 'F3') { e.preventDefault(); this.abrirCliente(); return; }
+    if (e.key === 'F9') { e.preventDefault(); this.pedirLiquidar(); return; }
+    if (e.key === 'Escape' && this.editando && !enCampo) { this.cancelarEdicion(); return; }
+    if (enCampo || this.sinRuta || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    // Lector de códigos: teclea muy rápido y termina con Enter.
+    const ahora = Date.now();
+    const rapido = ahora - this.ultimaTecla < 50;
+    if (e.key === 'Enter') {
+      if (this.bufferEscaner.length >= 3) {
+        e.preventDefault();
+        clearTimeout(this.atajoPendiente);
+        this.escanear(this.bufferEscaner);
+      }
+      this.bufferEscaner = '';
+      return;
+    }
+    if (e.key.length !== 1) return;
+    this.bufferEscaner = rapido ? this.bufferEscaner + e.key : e.key;
+    this.ultimaTecla = ahora;
+    if (rapido) { clearTimeout(this.atajoPendiente); return; }
+
+    // Atajos de una tecla (se esperan 90 ms por si es el lector de códigos).
+    const tecla = e.key;
+    if (/^[1-9]$/.test(tecla) || tecla === '+' || tecla === '-') {
+      clearTimeout(this.atajoPendiente);
+      this.atajoPendiente = setTimeout(() => {
+        if (this.bufferEscaner.length > 1) return;
+        if (tecla === '+' || tecla === '-') {
+          const ultima = this.ultimaAgregada ?? this.listaPartidas[this.listaPartidas.length - 1];
+          if (ultima) this.cambiarCantidadLinea(ultima, tecla === '+' ? 1 : -1);
+          return;
+        }
+        const destacados = this.productosOrdenados.filter((p) => this.esDestacado(p.value));
+        const prod = destacados[Number(tecla) - 1];
+        if (prod) this.tocarProducto(prod.value);
+      }, 90);
+    }
+  }
+
+  /** Busca el producto por alias, nombre o id; si existe, lo agrega como un toque. */
+  private escanear(codigo: string): void {
+    const buscado = this.normalizarTexto(codigo);
+    const prod = (this.listaProductos ?? []).find((p) =>
+      [p.alias, p.label, p.value].some((v) => this.normalizarTexto(v) === buscado)
+    );
+    if (prod) {
+      this.tocarProducto(prod.value);
+    } else {
+      this.messageService.add({ key: 'top-right', severity: 'warn', summary: 'Código no encontrado', detail: `«${codigo}» no corresponde a ningún producto.`, life: 4000 });
+    }
+  }
+
+  // ===== 9. Conteo de efectivo (cierre de caja) =====
+  mostrarConteo = false;
+  readonly denominaciones = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5];
+  conteo: Record<string, number | null> = {};
+
+  get totalContado(): number {
+    return this.denominaciones.reduce((t, d) => t + d * (Number(this.conteo[String(d)]) || 0), 0);
+  }
+
+  get diferenciaConteo(): number {
+    return Math.round((this.totalContado - Number(this.totalesBarra?.neto || 0)) * 100) / 100;
+  }
+
+  limpiarConteo(): void {
+    this.conteo = {};
+  }
+
   // ===== Productos destacados (se guardan en este navegador) =====
 
   private static readonly CLAVE_DESTACADOS = 'tancol-liquidacion-caja-destacados';
@@ -335,15 +592,39 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     }
   }
 
+  /** Número de tecla (1–9) del producto destacado. */
+  destacadoIndice(id: string): number {
+    return this.productosOrdenados.filter((p) => this.esDestacado(p.value)).findIndex((p) => p.value === id) + 1;
+  }
+
   /** Destacados primero (en el orden del catálogo) y luego el resto. */
   get productosOrdenados() {
     const lista = this.listaProductos || [];
     return [...lista.filter((p) => this.esDestacado(p.value)), ...lista.filter((p) => !this.esDestacado(p.value))];
   }
 
+  /** Búsqueda del listado fijo de productos (izquierda). */
+  filtroProducto = '';
+
+  get productosListado() {
+    const buscado = this.filtroProducto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    if (!buscado) return this.productosOrdenados;
+    return this.productosOrdenados.filter((p) =>
+      String(p.label ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(buscado)
+    );
+  }
+
+  /** Enter en la búsqueda elige el primer producto de la lista. */
+  elegirPrimerProducto(event: Event): void {
+    event.preventDefault();
+    const primero = this.productosListado[0];
+    if (primero) this.tocarProducto(primero.value);
+  }
+
   /** Hay una partida capturada a la izquierda con cantidad (aún no está en el carrito). */
   get hayCaptura(): boolean {
-    return !this.readonly && !this.editando && !!this.activa?.producto && Number(this.activa?.cantidad) > 0;
+    // Tocar un producto lo agrega directo al carrito: no queda nada «en captura».
+    return false;
   }
 
   /** Lo que la partida en captura suma (o cambia, si se edita una) a la venta total. */
@@ -450,6 +731,8 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
 
   /** Limpia la captura (al abrir otra liquidación en la misma pantalla o al recargarla). */
   reiniciarCaptura(): void {
+    this.ultimaAgregada = null;
+    this.filtroRuta = '';
     this.original = null;
     this.activa = null;
     this.tocados = new Set<string>();
@@ -468,6 +751,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   /** Primer clic marca la partida; el segundo la quita. */
   quitar(p: PartidaLiquidacion): void {
     if (this.readonly) return;
+    if (this.ultimaAgregada === p && this.porQuitar === p) this.ultimaAgregada = null;
     if (this.porQuitar !== p) {
       this.porQuitar = p;
       return;
@@ -493,10 +777,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   avisoPendiente = '';
 
   private partidaSinAgregar(): string {
-    if (this.editando) return 'Estás editando una partida: guarda los cambios o cancela la edición antes de continuar.';
-    if (this.activa && Number(this.activa.cantidad) > 0) {
-      return 'La partida de la izquierda no está en el carrito: agrégala o deja la cantidad en 0.';
-    }
+    if (this.editando) return 'Estás editando una partida: guarda los cambios o cancela la edición.';
     return '';
   }
 
@@ -515,6 +796,8 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   }
 
   alPresionarEnter(event: Event): void {
+    // En venta, los productos se agregan al tocarlos; Enter solo guarda la edición de una línea.
+    if (!this.editando) return;
     event.preventDefault();
     this.agregar();
   }
