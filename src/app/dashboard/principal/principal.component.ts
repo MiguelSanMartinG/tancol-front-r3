@@ -1,3 +1,4 @@
+import { PreferenciasService } from '@core/services/preferencias.service';
 import { environment } from '../../../environments/environment';
 import { CommonModule } from '@angular/common';
 import { TooltipModule } from 'primeng/tooltip';
@@ -64,6 +65,7 @@ export class PrincipalComponent implements OnInit {
   readonly url = signal(this.router.url);
   readonly carga = inject(LoadingService);
   readonly tema = inject(TemaService);
+  private readonly preferencias = inject(PreferenciasService);
   /** Forma del esqueleto según la pantalla a la que se entra: inicio, listado (…/principal) o formulario. */
   readonly varianteSkeleton = computed<VarianteSkeleton>(() => {
     const ruta = this.carga.destino().split(/[?#]/)[0].replace(/\/+$/, '');
@@ -236,8 +238,13 @@ export class PrincipalComponent implements OnInit {
       }, 60_000);
       this.destroyRef.onDestroy(() => clearInterval(revision));
     }
-    // Tras una actualización, la primera vez que el usuario entra se le muestran las novedades.
-    this.novedades.mostrarSiCorresponde();
+    // Preferencias del usuario guardadas en el servidor (tema, favoritos, novedades vistas…).
+    // Después se decide si mostrar las novedades, para no repetirlas en otro equipo.
+    void this.preferencias.cargar().then((cambio) => {
+      if (cambio) this.tema.recargar();
+      // Tras una actualización, la primera vez que el usuario entra se le muestran las novedades.
+      this.novedades.mostrarSiCorresponde();
+    });
   }
 
   @HostListener('document:keydown', ['$event'])

@@ -11,6 +11,8 @@ export interface ClienteResponse {
   tipoDeCliente: TipoDeCliente;
   tipoPago: string;
   diasDeCredito: number;
+  /** Buzón 22.3; null = sin límite. */
+  limiteCredito?: number | null;
   correo: string;
   telefono: string;
   fechaAlta: string;

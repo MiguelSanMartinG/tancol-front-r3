@@ -2,6 +2,8 @@ export interface LiquidacionDTO {
   bloqueNota: string;
   /** MATUTINO, VESPERTINO o DOMINICAL; solo en rutas de autoservicio. */
   turno?: string | null;
+  /** Buzón 22.4: conteo de efectivo de la caja. Sin el campo, el back conserva el guardado. */
+  conteoEfectivo?: ConteoEfectivoDto;
   estado: string;
   fecha: string;
   idRuta: string;
@@ -43,4 +45,13 @@ export interface Partida {
 export interface CancelarPartidaRequest {
   motivo: string;
   nuevaPartida: Partida;
+}
+
+/** Conteo de efectivo por denominación (Buzón 22.4). */
+export interface ConteoEfectivoDto {
+  /** Denominación → piezas, p. ej. { "500": 1, "100": 2 }. */
+  denominaciones: Record<string, number>;
+  total: number;
+  /** Contado − total a liquidar (negativo = falta). */
+  diferencia: number;
 }

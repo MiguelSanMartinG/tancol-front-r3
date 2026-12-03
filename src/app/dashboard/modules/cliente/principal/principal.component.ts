@@ -534,6 +534,18 @@ crearCatalogo = async (
     this.resetAndLoad();
   }
 
+  /** Filtro «Por completar» (Buzón 20): `filter_registroIncompleto=true`. */
+  get soloPorCompletar(): boolean {
+    return this.filters()['registroIncompleto'] === 'true';
+  }
+
+  alternarPorCompletar(): void {
+    const filtros = { ...this.filters() };
+    if (this.soloPorCompletar) delete filtros['registroIncompleto'];
+    else filtros['registroIncompleto'] = 'true';
+    this.onFilters(filtros);
+  }
+
   /** Alta desde la liquidación pendiente de completar (Buzón 20). */
   readonly porCompletar = clientePorCompletar;
 

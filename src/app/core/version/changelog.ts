@@ -14,6 +14,19 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.8.4',
+    fecha: '2026-12-03',
+    cambios: [
+      'Medidores: la bitácora de un medidor de reemplazo también muestra, en gris, las lecturas del medidor al que reemplazó (y de toda la cadena), con la fecha, la lectura de cierre y el motivo de cada reemplazo.',
+      'Medidores: en la gráfica de flujo, al elegir un medidor de reemplazo se suma el volumen de los medidores que reemplazó.',
+      'Tus preferencias (modo oscuro, favoritos de Catálogos, novedades vistas, orden de las tarjetas del inventario diario y productos destacados de la caja) se guardan en tu usuario y te siguen a cualquier equipo.',
+      'Clientes: botón «Por completar» para ver solo los registrados desde la liquidación que faltan por completar, y campo «Límite de crédito» para clientes a crédito.',
+      'Productos Tancol: campo «Código de barras»; el lector de la caja de liquidación agrega el producto con él.',
+      'Caja (propuesta): aviso de crédito al vender a crédito (disponible, saldo y vencido), «Cuadre de la ruta» contra lo que salió en el vehículo, y el conteo de efectivo se guarda con la liquidación.',
+      'Roles: reporte «Permisos incompletos» con los roles que pueden ver un módulo pero no registrar, editar o eliminar.',
+    ],
+  },
+  {
     version: '1.8.3',
     fecha: '2026-12-03',
     cambios: [

@@ -91,7 +91,7 @@
   </section>
 } @else {
 <p-dialog header="Contar efectivo" [(visible)]="mostrarConteo" [modal]="true" [draggable]="false" appendTo="body" [style]="{ width: 'min(30rem, 95vw)' }">
-  <p class="caja__ayuda">Captura cuántos billetes y monedas hay de cada denominación. El conteo no se guarda: sirve para revisar la diferencia antes de liquidar.</p>
+  <p class="caja__ayuda">Captura cuántos billetes y monedas hay de cada denominación. El conteo se guarda con la liquidación al liquidar o guardar el borrador.</p>
   <div class="caja-conteo">
     @for (d of denominaciones; track d) {
       <label class="caja-conteo__fila">
@@ -323,6 +323,20 @@
             }
           </div>
           @if (erroresActiva['formaPago']) { <small class="caja__error">{{ erroresActiva['formaPago'] }}</small> }
+          @if (mostrarCredito && credito; as c) {
+            <div class="caja__credito" [class.is-alerta]="avisoCredito" role="status">
+              <i class="fa-solid fa-credit-card" aria-hidden="true"></i>
+              <div>
+                <span>
+                  Crédito: @if (c.limite != null) { disponible <b>{{ c.disponible | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b> de {{ c.limite | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }} } @else { <b>sin límite</b> }
+                  · saldo {{ c.saldo | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+                  @if (c.vencido > 0) { · <b class="caja__rojo">vencido {{ c.vencido | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</b> }
+                </span>
+                @if (avisoCredito) { <b>{{ avisoCredito }}</b> }
+                <small>Aproximado: el sistema aún no registra abonos.</small>
+              </div>
+            </div>
+          }
         </div>
 
         <label class="caja__check">
@@ -442,6 +456,51 @@
     </p-dialog>
 
     <!-- Totalizador (el de la versión original, en tarjetas) -->
+    <!-- Cuadre en vivo (Buzón 22.2): lo que salió en el vehículo contra lo vendido. -->
+    <details class="caja__card caja__plegable" [open]="cuadreAbierto" (toggle)="alPlegar('cuadre', $any($event.target).open)">
+      <summary>
+        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Cuadre de la ruta
+        @if (cuadre === null) {
+          <span class="caja__plegable-dato caja__ayuda">Cargando…</span>
+        } @else if (cuadreError) {
+          <span class="caja__plegable-dato caja__ayuda">No disponible</span>
+        } @else if (!cuadre.length) {
+          <span class="caja__plegable-dato caja__ayuda">Sin salida registrada</span>
+        } @else if (productosSinCuadrar) {
+          <span class="caja__plegable-dato caja__cuadre-mal"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ productosSinCuadrar }} sin cuadrar</span>
+        } @else {
+          <span class="caja__plegable-dato caja__cuadre-bien"><i class="fa-solid fa-check" aria-hidden="true"></i> Cuadra</span>
+        }
+      </summary>
+      @if (cuadre?.length) {
+        <div class="caja__reparto">
+          <table class="tc-tabla">
+            <thead><tr><th>Producto</th><th class="!text-right">Salida</th><th class="!text-right">Regreso</th><th class="!text-right">Mermas</th><th class="!text-right">Debió vender</th><th class="!text-right">Vendido</th><th class="!text-right">Diferencia</th></tr></thead>
+            <tbody>
+              @for (f of filasCuadre; track f.idProducto) {
+                <tr>
+                  <td>{{ f.nombre }}</td>
+                  <td class="!text-right">{{ f.salida }}</td>
+                  <td class="!text-right">{{ f.regreso }}</td>
+                  <td class="!text-right">{{ f.mermas }}</td>
+                  <td class="!text-right"><b>{{ f.esperado }}</b></td>
+                  <td class="!text-right">{{ f.vendido }}</td>
+                  <td class="!text-right" [class.caja__cuadre-mal]="f.diferencia !== 0" [class.caja__cuadre-bien]="f.diferencia === 0">
+                    {{ f.diferencia === 0 ? '✓' : (f.diferencia > 0 ? 'Faltan ' + f.diferencia : 'Sobran ' + (-f.diferencia)) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="caja__ayuda">Salida, regreso y mermas salen de la bitácora de ventas del día. «Faltan» = piezas que salieron y no están en el carrito.</p>
+        </div>
+      } @else if (cuadreError) {
+        <p class="caja__ayuda">No se pudo consultar el cuadre en el servidor.</p>
+      } @else if (cuadre) {
+        <p class="caja__ayuda">No hay salida registrada en la bitácora de ventas para esta ruta y fecha.</p>
+      }
+    </details>
+
     <details class="caja__card caja__plegable" [open]="totalizadorAbierto" (toggle)="alPlegar('totalizador', $any($event.target).open)">
       <summary>
         <i class="fa-solid fa-table-list" aria-hidden="true"></i> Totalizador
@@ -586,7 +645,7 @@
       @if (avisoPendiente) {
         <p class="caja__pendiente" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ avisoPendiente }}</p>
       }
-      <button type="button" class="caja__link caja__link--sm caja__contar" (click)="mostrarConteo = true"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> Contar efectivo</button>
+      <button type="button" class="caja__link caja__link--sm caja__contar" (click)="mostrarConteo = true"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> {{ totalContado ? 'Contado ' + (totalContado | currency: 'MXN' : 'symbol-narrow' : '1.2-2') + (diferenciaConteo === 0 ? ' · cuadra' : diferenciaConteo < 0 ? ' · falta' : ' · sobra') : 'Contar efectivo' }}</button>
       @if (!readonly) {
         <div class="caja__campo caja__obs">
           <label for="cajaObs">Observaciones de la liquidación</label>

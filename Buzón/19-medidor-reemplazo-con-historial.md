@@ -90,3 +90,9 @@ prefiere resolverlo en el back.
   medicionAnterior, mensaje }]`, del más reciente al más antiguo. `fecha` es la `fechaReemplazo` del anterior,
   `medicionAnterior` su lectura de cierre y `mensaje` sale del comentario de esa lectura («Cierre por reemplazo: …»).
   Solo en `GET medidores/{id}`; las listas no lo traen.
+
+## Estado en el front (2026-12-03, versión 1.8.4)
+
+**Hecho.** La bitácora pide `incluirReemplazados=true`: las lecturas de la cadena salen en gris con «Medidor anterior: …»
+y no se pueden editar; la sugerencia de lectura inicial y «lectura de hoy» solo usan las del medidor actual. Arriba se
+listan los `reemplazos` (fecha, lectura de cierre y motivo). En la gráfica de flujo, elegir un medidor suma su cadena.

@@ -1,7 +1,7 @@
 import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { MenuItem } from 'primeng/api';
-import { Component, effect, inject, OnDestroy, OnInit, untracked, ViewChild } from '@angular/core';
+import { Component, effect, inject, OnDestroy, OnInit, signal, untracked, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { AppPrimengModule } from '@shared/app-primeng/app-primeng.module';
 import { BotonRegresarComponent } from '@shared/components/boton-regresar/boton-regresar.component';
@@ -16,7 +16,7 @@ import {
 import { tap } from 'rxjs';
 import { EliminarRolComponent } from '../eliminar/eliminar.component';
 import { RolResponseDto } from '../services/dtos/rol.response.dto';
-import { RolApiService } from '../services/rol.api.service';
+import { PermisoIncompletoDto, RolApiService } from '../services/rol.api.service';
 
 @Component({
   selector: 'app-rol-principal',
@@ -26,6 +26,32 @@ import { RolApiService } from '../services/rol.api.service';
     RouterOutlet,BotonRegresarComponent, HeaderComponent, AppPrimengModule, EliminarRolComponent, ...NATIVE_TABLE_IMPORTS],
 })
 export class PrincipalRolComponent implements OnInit, OnDestroy {
+  // ===== Reporte de permisos incompletos (Buzón 21) =====
+  mostrarReporte = false;
+  readonly reporte = signal<PermisoIncompletoDto[] | null>(null);
+  readonly cargandoReporte = signal(false);
+  readonly errorReporte = signal(false);
+
+  abrirReporte(): void {
+    this.mostrarReporte = true;
+    this.cargandoReporte.set(true);
+    this.errorReporte.set(false);
+    this.rolApiReporte.reportePermisosIncompletos().subscribe({
+      next: (filas) => {
+        const orden = [...(filas ?? [])].sort((a, b) => b.empleadosActivos - a.empleadosActivos || a.rol.localeCompare(b.rol, 'es'));
+        this.reporte.set(orden);
+        this.cargandoReporte.set(false);
+      },
+      error: () => { this.reporte.set([]); this.errorReporte.set(true); this.cargandoReporte.set(false); },
+    });
+  }
+
+  permisosTexto(f: PermisoIncompletoDto): string {
+    return [f.canRead && 'ver', f.canWrite && 'registrar', f.canUpdate && 'editar', f.canDelete && 'eliminar'].filter(Boolean).join(', ') || 'ninguno';
+  }
+
+  private readonly rolApiReporte = inject(RolApiService);
+
 
   /** Acciones del menú de tres puntos (Editar y Ver detalle quedan como botón). */
   readonly accionesFila = (row: RolResponseDto): MenuItem[] => [

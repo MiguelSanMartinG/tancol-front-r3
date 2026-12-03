@@ -1,10 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
+import { PreferenciasService } from '@core/services/preferencias.service';
 import { AuthResponse } from '@app/auth/login/service/auth.service';
 import { ProfileResponse } from '@app/dashboard/modules/rol/services/profile.api.service';
 
 @Injectable({ providedIn: 'root' })
 export class LocalStorageService {
-  // constructor() {}
+  /** Se pide al usarse (no al crear el servicio) para no formar un ciclo con el interceptor HTTP. */
+  private readonly injector = inject(Injector);
 
 
   setToken(token: string) {
@@ -39,6 +41,7 @@ export class LocalStorageService {
 
   setCatalogFavorites(routes: string[]) {
     localStorage.setItem('catalogFavorites', JSON.stringify(routes));
+    this.injector.get(PreferenciasService).alCambiar();
   }
 
   setLiquidacionColumnWidths(widths: number[]) {

@@ -52,4 +52,16 @@ export interface MedidorResponseDto {
   fechaReemplazo?: string | null;
   /** Medidor al que este reemplazó. */
   reemplazaA?: MedidorReferenciaDto | null;
+  /** Solo en GET medidores/{id} (Buzón 19): reemplazos de la cadena, del más reciente al más antiguo. */
+  reemplazos?: ReemplazoMedidorDto[];
+}
+
+/** Reemplazo de un medidor por otro (Buzón 19). */
+export interface ReemplazoMedidorDto {
+  idMedidorAnterior: string;
+  nombreAnterior: string;
+  fecha: string;
+  /** Lectura de cierre del anterior, en litros. */
+  medicionAnterior: number | null;
+  mensaje: string | null;
 }

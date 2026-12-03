@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
+import { PreferenciasService } from './preferencias.service';
 
 export type Tema = 'claro' | 'oscuro';
 
@@ -11,6 +12,7 @@ const CLAVE = 'tancol:tema';
 @Injectable({ providedIn: 'root' })
 export class TemaService {
   readonly tema = signal<Tema>(this.inicial());
+  private readonly injector = inject(Injector);
 
   constructor() {
     this.aplicar(this.tema());
@@ -22,9 +24,17 @@ export class TemaService {
     this.aplicar(siguiente);
     try {
       localStorage.setItem(CLAVE, siguiente);
+      this.injector.get(PreferenciasService).alCambiar();
     } catch {
       // Sin almacenamiento: el tema dura solo esta visita.
     }
+  }
+
+  /** Vuelve a leer el tema guardado (p. ej. después de traer las preferencias del servidor). */
+  recargar(): void {
+    const tema = this.inicial();
+    this.tema.set(tema);
+    this.aplicar(tema);
   }
 
   private inicial(): Tema {

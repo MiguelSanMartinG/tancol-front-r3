@@ -31,6 +31,18 @@
         <p-button label="Registrar" icon="pi pi-plus" (onClick)="displayCreate()" />
         <p-button label="Importar" [outlined]="true" severity="success" icon="pi pi-upload" (onClick)="importFile.display = true" />
         <p-button label="Exportar" [outlined]="true" severity="warn" icon="pi pi-download" (click)="exportar()" />
+        <p-button
+          label="Por completar"
+          icon="fa-solid fa-user-pen"
+          [outlined]="!soloPorCompletar"
+          severity="warn"
+          [attr.aria-pressed]="soloPorCompletar"
+          pTooltip="Solo los clientes registrados desde la liquidación que faltan por completar"
+          tooltipPosition="top"
+          appendTo="body"
+          tooltipStyleClass="tancol-tooltip"
+          (onClick)="alternarPorCompletar()"
+        />
         <app-eliminar-seleccion [seleccion]="seleccion" nombre="clientes" (eliminados)="resetAndLoad()" />
         <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="clearQuery()" />
         <p-iconfield iconPosition="left">

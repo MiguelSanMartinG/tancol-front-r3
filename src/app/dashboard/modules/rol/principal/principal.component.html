@@ -22,6 +22,7 @@
     >
       <div tcNativeTableToolbar>
         <p-button label="Registrar" icon="pi pi-plus" (onClick)="displayCreate()" />
+        <p-button label="Permisos incompletos" icon="fa-solid fa-user-shield" severity="warn" [outlined]="true" pTooltip="Roles que pueden ver un módulo pero no registrar, editar o eliminar en él" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="abrirReporte()" />
         <app-eliminar-seleccion [seleccion]="seleccion" nombre="roles" (eliminados)="page.resetAndLoad()" />
         <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="page.clearQuery()" />
         <p-iconfield iconPosition="left">
@@ -47,3 +48,34 @@
 <app-rol-eliminar></app-rol-eliminar>
 <!-- Crear / editar: ventana flotante sobre la lista; al cerrarla se recarga. -->
 <router-outlet (deactivate)="reload()" />
+
+<p-dialog header="Roles con permisos incompletos" [(visible)]="mostrarReporte" [modal]="true" [draggable]="false" appendTo="body" [style]="{ width: 'min(60rem, 95vw)' }">
+  <p class="reporte-ayuda">
+    Roles que tienen acceso a un módulo pero les falta registrar, editar o eliminar. Revisa estos roles antes de que el
+    sistema empiece a respetar los permisos en más módulos: quien hoy captura con un rol de «solo ver» se quedaría sin poder hacerlo.
+  </p>
+  @if (cargandoReporte()) {
+    <p class="reporte-ayuda">Cargando…</p>
+  } @else if (errorReporte()) {
+    <p class="reporte-ayuda">No se pudo consultar el reporte en el servidor. Intenta más tarde.</p>
+  } @else {
+    <div class="reporte-tabla">
+      <table class="tc-tabla">
+        <thead><tr><th>Rol</th><th>Módulo</th><th>Tiene</th><th>Le falta</th><th class="!text-right">Empleados activos</th></tr></thead>
+        <tbody>
+          @for (f of reporte() ?? []; track f.rolId + '-' + f.moduloId) {
+            <tr>
+              <td><b>{{ f.rol }}</b></td>
+              <td>{{ f.modulo }}</td>
+              <td>{{ permisosTexto(f) }}</td>
+              <td><span class="reporte-falta">{{ f.falta.join(', ') }}</span></td>
+              <td class="!text-right">{{ f.empleadosActivos }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">Todos los roles tienen sus permisos completos.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</p-dialog>

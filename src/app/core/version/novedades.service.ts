@@ -1,4 +1,5 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { PreferenciasService } from '@core/services/preferencias.service';
 import { CHANGELOG, Novedad, VERSION_ACTUAL } from './changelog';
 
 const PREFIJO = 'tancol:novedades-vistas:';
@@ -14,6 +15,7 @@ export class NovedadesService {
   readonly visible = signal(false);
   /** Si el almacenamiento no está disponible, se muestra una sola vez por carga. */
   private vistaEnMemoria = false;
+  private readonly injector = inject(Injector);
 
   readonly fechaLegible = computed(() => {
     const [a, m, d] = this.actual.fecha.split('-').map(Number);
@@ -34,6 +36,7 @@ export class NovedadesService {
     this.vistaEnMemoria = true;
     try {
       localStorage.setItem(this.clave(), this.version);
+      this.injector.get(PreferenciasService).alCambiar();
     } catch {
       // Sin almacenamiento: basta con no repetirlo en esta carga.
     }

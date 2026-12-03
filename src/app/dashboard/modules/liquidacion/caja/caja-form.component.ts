@@ -1,3 +1,6 @@
+import { PreferenciasService } from '@core/services/preferencias.service';
+import { ConteoEfectivoDto } from '../services/dtos/liquidacion.dto';
+import { CuadreProductoDto } from '../services/liquidacion.api.service';
 import { CommonModule } from '@angular/common';
 import { inject } from '@angular/core';
 import { Component, DoCheck, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
@@ -47,6 +50,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   @Input() folioLiquidacion = '';
 
   private readonly router = inject(Router);
+  private readonly preferencias = inject(PreferenciasService);
 
   // ===== Pantalla completa (modo punto de venta) =====
   /** Se conserva al pasar de una liquidación a otra dentro de la caja. */
@@ -81,6 +85,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   /** «Más datos»: fecha, bloque de nota y personal. La ruta y su resumen siempre están a la vista. */
   datosAbiertos = false;
   totalizadorAbierto = false;
+  cuadreAbierto = false;
   repartoAbierto = false;
   /** Alto disponible para la caja (px); null = la página crece y hace scroll como antes. */
   altoCaja: number | null = null;
@@ -89,7 +94,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
 
   /** Con todo plegado la caja ocupa la pantalla; al desplegar algo vuelve el scroll de la página. */
   get todoPlegado(): boolean {
-    return !this.datosAbiertos && !this.totalizadorAbierto && !this.repartoAbierto;
+    return !this.datosAbiertos && !this.totalizadorAbierto && !this.repartoAbierto && !this.cuadreAbierto;
   }
 
   alternarDatos(): void {
@@ -97,8 +102,9 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     this.medirAlto();
   }
 
-  alPlegar(seccion: 'totalizador' | 'reparto', abierto: boolean): void {
+  alPlegar(seccion: 'totalizador' | 'reparto' | 'cuadre', abierto: boolean): void {
     if (seccion === 'totalizador') this.totalizadorAbierto = abierto;
+    else if (seccion === 'cuadre') this.cuadreAbierto = abierto;
     else this.repartoAbierto = abierto;
     this.medirAlto();
   }
@@ -230,6 +236,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   }
 
   ngDoCheck(): void {
+    if (this.formulario) this.revisarCuadre();
     if (this.readonly || !this.formulario) return;
     if (!this.activa) {
       if (!this.listaFormaPago?.length) return;
@@ -273,6 +280,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
 
   alCambiarCliente(): void {
     this.tocados.add('cliente');
+    this.revisarCredito();
     this.setPrecioProducto(this.activa!);
     this.limpiarError('cliente');
   }
@@ -287,6 +295,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     if (!this.activa) return;
     this.activa.formaPago = code;
     this.changeFormaPago(this.activa);
+    this.revisarCredito();
     this.limpiarError('formaPago');
   }
 
@@ -379,6 +388,48 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   abrirCliente(): void {
     const sel: any = (this as any).selCliente;
     try { sel?.show?.(); sel?.focus?.(); } catch { /* sin selector visible */ }
+  }
+
+  // ===== Crédito del cliente (Buzón 22.3): aviso, no bloquea =====
+  credito: { cliente: string; limite: number | null; saldo: number; disponible: number | null; vencido: number } | null = null;
+  private creditoPedido = '';
+
+  /** Al vender a crédito, trae el crédito del cliente (una vez por cliente). */
+  revisarCredito(): void {
+    const a = this.activa;
+    if (!a?.cliente || a.formaPago !== 'CREDITO' || this.readonly) return;
+    if (this.creditoPedido === a.cliente) return;
+    this.creditoPedido = a.cliente;
+    this.credito = null;
+    const cliente = a.cliente;
+    this.ClienteApiService.getCredito(cliente).subscribe({
+      next: (r) => { if (this.activa?.cliente === cliente) this.credito = { cliente, ...r }; },
+      error: () => { this.creditoPedido = ''; },
+    });
+  }
+
+  /** Lo vendido a crédito a este cliente en el carrito. */
+  get creditoEnCarrito(): number {
+    const cliente = this.activa?.cliente;
+    return (this.listaPartidas ?? [])
+      .filter((p) => p.cliente === cliente && p.formaPago === 'CREDITO' && !this.esPartidaCancelada(p))
+      .reduce((t, p) => t + (Number(p.importe) || 0), 0);
+  }
+
+  get mostrarCredito(): boolean {
+    return !!this.credito && this.activa?.formaPago === 'CREDITO' && this.credito.cliente === this.activa?.cliente;
+  }
+
+  /** Aviso cuando hay saldo vencido o la venta supera el disponible. */
+  get avisoCredito(): string {
+    if (!this.mostrarCredito || !this.credito) return '';
+    const dinero = (n: number) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+    const partes: string[] = [];
+    if (this.credito.vencido > 0) partes.push(`tiene ${dinero(this.credito.vencido)} vencido`);
+    if (this.credito.disponible != null && this.creditoEnCarrito > this.credito.disponible) {
+      partes.push(`esta venta supera su crédito disponible por ${dinero(this.creditoEnCarrito - this.credito.disponible)}`);
+    }
+    return partes.length ? `El cliente ${partes.join(' y ')}.` : '';
   }
 
   // ===== 2. Tocar un producto lo agrega al carrito =====
@@ -532,12 +583,13 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     }
   }
 
-  /** Busca el producto por alias, nombre o id; si existe, lo agrega como un toque. */
+  /** Busca el producto por código de barras (Buzón 22.1), alias, nombre o id; si existe, lo agrega como un toque. */
   private escanear(codigo: string): void {
     const buscado = this.normalizarTexto(codigo);
-    const prod = (this.listaProductos ?? []).find((p) =>
-      [p.alias, p.label, p.value].some((v) => this.normalizarTexto(v) === buscado)
-    );
+    const lista = this.listaProductos ?? [];
+    const prod =
+      lista.find((p) => this.normalizarTexto(p.codigoBarras) === buscado) ??
+      lista.find((p) => [p.alias, p.label, p.value].some((v) => this.normalizarTexto(v) === buscado));
     if (prod) {
       this.tocarProducto(prod.value);
     } else {
@@ -560,6 +612,62 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
 
   limpiarConteo(): void {
     this.conteo = {};
+  }
+
+  /** Se envía con la liquidación solo si se contó algo (Buzón 22.4). */
+  override conteoParaGuardar(): ConteoEfectivoDto | undefined {
+    const denominaciones: Record<string, number> = {};
+    for (const d of this.denominaciones) {
+      const n = Math.floor(Number(this.conteo[String(d)]) || 0);
+      if (n > 0) denominaciones[String(d)] = n;
+    }
+    if (!Object.keys(denominaciones).length) return undefined;
+    return { denominaciones, total: this.totalContado, diferencia: this.diferenciaConteo };
+  }
+
+  override cargarConteo(conteo: { denominaciones: Record<string, number> } | null | undefined): void {
+    this.conteo = { ...(conteo?.denominaciones ?? {}) };
+  }
+
+  // ===== Cuadre en vivo (Buzón 22.2): salida − regreso − mermas contra lo vendido =====
+  cuadre: CuadreProductoDto[] | null = null;
+  /** El servidor no respondió el cuadre (p. ej. aún no publicado). */
+  cuadreError = false;
+  private cuadrePedido = '';
+
+  /** Pide el cuadre al cambiar la ruta o la fecha. */
+  private revisarCuadre(): void {
+    const v = this.formulario?.getRawValue?.();
+    const f = v?.fecha ? new Date(v.fecha) : null;
+    if (!v?.idRuta || !f || isNaN(f.getTime())) return;
+    const fecha = `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+    const clave = `${v.idRuta}|${fecha}`;
+    if (clave === this.cuadrePedido) return;
+    this.cuadrePedido = clave;
+    this.cuadre = null;
+    this.cuadreError = false;
+    this.liquidacionApiService.getCuadre(v.idRuta, fecha).subscribe({
+      next: (r) => { if (this.cuadrePedido === clave) this.cuadre = r?.productos ?? []; },
+      error: () => { if (this.cuadrePedido === clave) { this.cuadre = []; this.cuadreError = true; } },
+    });
+  }
+
+  /** Filas del cuadre con lo vendido en el carrito. */
+  get filasCuadre() {
+    const vendido = new Map<string, number>();
+    for (const p of this.listaPartidas ?? []) {
+      if (!p.producto || this.esPartidaCancelada(p)) continue;
+      vendido.set(p.producto, (vendido.get(p.producto) ?? 0) + (Number(p.cantidad) || 0));
+    }
+    return (this.cuadre ?? []).map((c) => {
+      const esperado = (Number(c.salida) || 0) - (Number(c.regreso) || 0) - (Number(c.mermas) || 0);
+      const vend = vendido.get(c.idProducto) ?? 0;
+      return { ...c, esperado, vendido: vend, diferencia: esperado - vend };
+    });
+  }
+
+  get productosSinCuadrar(): number {
+    return this.filasCuadre.filter((f) => f.diferencia !== 0).length;
   }
 
   // ===== Productos destacados (se guardan en este navegador) =====
@@ -587,6 +695,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     this.destacados = new Set(this.destacados);
     try {
       localStorage.setItem(CajaFormComponent.CLAVE_DESTACADOS, JSON.stringify([...this.destacados]));
+      this.preferencias.alCambiar();
     } catch {
       /* sin almacenamiento: el destacado dura mientras la pantalla esté abierta */
     }
@@ -610,7 +719,8 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     const buscado = this.filtroProducto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
     if (!buscado) return this.productosOrdenados;
     return this.productosOrdenados.filter((p) =>
-      String(p.label ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(buscado)
+      String(p.label ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(buscado) ||
+      (!!p.codigoBarras && String(p.codigoBarras).toLowerCase() === buscado)
     );
   }
 

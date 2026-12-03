@@ -209,6 +209,7 @@ export class RegistrarComponent implements ConSalidaProtegida {
     );
     request.estado = 'FINALIZADA';
     request.observaciones = this.liquidacionForm.comentarios ?? '';
+    request.conteoEfectivo = this.liquidacionForm.conteoParaGuardar();
 
     this.liquidacionApi.create(request).subscribe({
       // El diálogo muestra la animación de éxito y, al terminar, emite (terminado) → handleHide().
@@ -255,6 +256,7 @@ export class RegistrarComponent implements ConSalidaProtegida {
       fecha: this.dateUtil.toLocalISOString(fechaDate),
       idRuta: v.idRuta,
       observaciones: v.comentarios ?? '',
+      conteoEfectivo: this.liquidacionForm?.conteoParaGuardar(),
       partida: listaPartidas
         .slice()
         .sort((a, b) => (a.folio ?? Number.MAX_SAFE_INTEGER) - (b.folio ?? Number.MAX_SAFE_INTEGER))
@@ -354,6 +356,7 @@ export class RegistrarComponent implements ConSalidaProtegida {
     fecha: this.dateUtil.toLocalISOString(fechaDate),
     idRuta: raw.idRuta!,
     observaciones: this.liquidacionForm.comentarios ?? '',
+    conteoEfectivo: this.liquidacionForm.conteoParaGuardar(),
     partida: this.buildPartidas(this.liquidacionForm?.listaPartidas ?? []),
     totalizados: this.buildTotalizadosFromListado(this.liquidacionForm.listadoChoferes),
   };

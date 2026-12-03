@@ -15,7 +15,7 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 4 | [Registro de módulos y permisos](04-modulos-y-permisos.md) | Alta | **Conectado**: visibilidad por permisos del rol y `mis-permisos` | Dar de alta los módulos (incluido en la rama) |
 | 5 | [Catálogos que se requieren](05-catalogos-requeridos.md) | Alta | **Conectado**: almacén del departamento y responsable del almacén | Publicar los campos nuevos |
 | 6 | [Filtros de fecha en consultas y reportes](06-filtros-de-fecha.md) | Media | Terminado | Confirmar cómo interpreta los rangos |
-| 7 | [Preferencias por usuario](07-preferencias-de-usuario.md) | Baja | Se guardan en el navegador | Nada: el endpoint existe, el front aún no lo usa |
+| 7 | [Preferencias por usuario](07-preferencias-de-usuario.md) | Baja | Se guardan en el navegador | Conectado (1.8.4): `GET/PUT usuarios/me/preferencias`; si no responde, se queda en el navegador |
 | 8 | [Cambios solo de front](08-cambios-solo-front.md) | — | Terminado | Nada (referencia) |
 | 9 | [Inventario diario: ajustes del 27-11](09-inventario-diario-ajustes.md) | Alta | Terminado; usa campos opcionales si llegan | **Hecho** en back `feat/mejoras-01` (V26), sin publicar |
 | 10 | [Cuadre de inventario: tipo y categorías](10-cuadre-de-inventario.md) | Media | Terminado; manda `tipo` e `idsCategoria` | **Hecho** en back `feat/mejoras-01` (V27), sin publicar |
@@ -27,10 +27,10 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | 16 | [Importación por lotes: pendientes](16-importacion-por-lotes-pendientes.md) | Media | **Publicado**; 16.1, 16.3, 16.4 y 16.5 hechos | Subir catálogo de CP (16.7); 16.6 pendiente |
 | 17 | [«Ver detalle»: datos que faltan en las respuestas](17-ver-detalle-datos-faltantes.md) | Alta (17.1) / Media | Terminado: tarjeta de consulta en los 24 catálogos; omite lo que no llega | **Hecho** en back y front (1.7.1): las tarjetas usan los campos nuevos |
 | 18 | [Lista de liquidaciones con ayudantes](18-liquidaciones-lista-con-ayudantes.md) | Media | Terminado; usa los ayudantes de la lista | **Hecho** en back y front (1.7.1): el totalizador usa `ayudantes` de la lista |
-| 19 | [Medidor de reemplazo con el historial del anterior](19-medidor-reemplazo-con-historial.md) | Media | Pendiente: hoy la bitácora del medidor nuevo arranca vacía | **Hecho** en back (`productivo`): `incluirReemplazados=true` y `reemplazos` en `GET medidores/{id}`; falta usarlo en el front |
-| 20 | [Cliente registrado desde la liquidación](20-cliente-desde-liquidacion.md) | Media | Terminado: manda la marca, etiqueta «Por completar» y destino de la notificación | **Hecho** en back (`productivo`, V31): campos, filtro `registroIncompleto=true` y aviso a quien edita Clientes |
-| 21 | [Permisos por acción (ver, crear, editar, eliminar)](21-permisos-por-accion.md) | Alta | Hecho en Empleados (1.8.2); los demás módulos después | **Hecho** en back (`productivo`): 403 en Empleados y reporte `GET rol/reporte-permisos-incompletos`; otros módulos con una línea |
-| 22 | [Caja como punto de venta](22-caja-punto-de-venta.md) | Media | Terminado: autocobro, atajos, lector por alias, conteo sin guardar | **Hecho** en back (`productivo`, V33): `codigoBarras`, `liquidacion/cuadre`, `cliente/{id}/credito` y `conteoEfectivo`; falta usarlo en el front |
+| 19 | [Medidor de reemplazo con el historial del anterior](19-medidor-reemplazo-con-historial.md) | Media | Terminado (1.8.4) | **Hecho** en back y front (1.8.4): bitácora con la cadena y gráfica unida |
+| 20 | [Cliente registrado desde la liquidación](20-cliente-desde-liquidacion.md) | Media | Terminado (1.8.4): etiqueta y botón «Por completar»; pendiente de publicar en la API | **Hecho** en back (`productivo`, V31): campos, filtro `registroIncompleto=true` y aviso a quien edita Clientes |
+| 21 | [Permisos por acción (ver, crear, editar, eliminar)](21-permisos-por-accion.md) | Alta | Empleados (1.8.2) y reporte en Roles (1.8.4); pendiente de publicar en la API | **Hecho** en back (`productivo`): 403 en Empleados y reporte `GET rol/reporte-permisos-incompletos`; otros módulos con una línea |
+| 22 | [Caja como punto de venta](22-caja-punto-de-venta.md) | Media | Terminado (1.8.4): código de barras, crédito, cuadre y conteo guardado; pendiente de publicar en la API | **Hecho** en back (`productivo`, V33): `codigoBarras`, `liquidacion/cuadre`, `cliente/{id}/credito` y `conteoEfectivo`; falta usarlo en el front |
 
 ## Convenciones
 
@@ -50,4 +50,4 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | Menú y acceso | `src/app/dashboard/navigation/funcionalidades.data.ts`, `src/app/core/guards/auth.guard.ts` |
 
 ---
-Última actualización: 2026-12-03 · versión del front 1.8.3
+Última actualización: 2026-12-03 · versión del front 1.8.4

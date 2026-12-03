@@ -3,6 +3,8 @@ export interface NuestrosProductosResponse {
   categoriaProductoComercial: CategoriaProductoComercial;
   nombre: string;
   alias: string;
+  /** Buzón 22.1 */
+  codigoBarras?: string | null;
   descripcion: string;
   idImagen: string;
   precio: number;

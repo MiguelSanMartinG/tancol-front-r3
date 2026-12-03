@@ -30,7 +30,20 @@
     <p class="mt-3 text-sm text-slate-500">
       <i class="pi pi-history mr-1" aria-hidden="true"></i>Reemplaza a
       <button type="button" class="text-sky-700 underline hover:text-sky-900" (click)="irABitacora(anterior.idMedidor)">{{ anterior.nombre }}</button>
+      @if (lecturasAnteriores()) { · la tabla incluye sus {{ lecturasAnteriores() }} lecturas, en gris }
     </p>
+  }
+  @if (medidor()?.reemplazos?.length) {
+    <ul class="mt-2 flex flex-col gap-1 text-sm text-slate-600" aria-label="Reemplazos de este medidor">
+      @for (r of medidor()!.reemplazos!; track r.idMedidorAnterior + r.fecha) {
+        <li class="flex flex-wrap items-center gap-x-2">
+          <i class="pi pi-arrow-right-arrow-left text-sky-700" aria-hidden="true"></i>
+          <span>Reemplazó a <b>{{ r.nombreAnterior }}</b> el {{ r.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+          @if (r.medicionAnterior != null) { <span class="text-slate-500">· lectura de cierre {{ r.medicionAnterior | number:'1.0-2' }} LTS</span> }
+          @if (r.mensaje) { <span class="text-slate-500">· {{ r.mensaje }}</span> }
+        </li>
+      }
+    </ul>
   }
 
   <div class="bg-white mt-5 rounded-2xl p-5 form-card">
@@ -157,9 +170,14 @@
           </tr>
         </ng-template>
         <ng-template #body let-item let-i="rowIndex">
-          <tr>
+          <tr [class.bitacora-anterior]="item.deMedidorAnterior" [attr.title]="item.deMedidorAnterior ? 'Lectura del medidor anterior (solo consulta)' : null">
             <td class="!text-left">{{ i + 1 }}</td>
-            <td class="!text-left">{{ item.cratedAt | date:'dd/MM/yyyy' }}</td>
+            <td class="!text-left">
+              {{ item.cratedAt | date:'dd/MM/yyyy' }}
+              @if (item.deMedidorAnterior) {
+                <span class="bitacora-anterior__tag">Medidor anterior: {{ item.medidor?.nombre }}</span>
+              }
+            </td>
             <td class="!text-left">{{ item.medicionInicial | number:'1.0-2' }}</td>
             <td class="!text-left">{{ item.medicionFinal | number:'1.0-2' }}</td>
             <td class="!text-left">{{ getConsumo(item) | number:'1.0-2' }}</td>

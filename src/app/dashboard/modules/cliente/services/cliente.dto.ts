@@ -5,6 +5,8 @@ export interface ClienteDTO {
     comentario:string;
     correo?: string;
     diasDeCredito?: number;
+    /** Buzón 22.3; null = sin límite. */
+    limiteCredito?: number | null;
     fechaAlta: string;
     idTipoDeCliente: string;
     informacionFiscal?: InformacionFiscal;
