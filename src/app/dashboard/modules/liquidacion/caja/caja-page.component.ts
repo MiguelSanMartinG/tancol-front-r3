@@ -44,7 +44,9 @@ import { ConfirmarSalidaComponent } from '../salida/salida';
   `,
   styles: [`
     :host { display: block; }
-    .caja-page { display: flex; flex-direction: column; gap: 14px; }
+    /* Sin gap: el toast y los diálogos (invisibles) no deben sumar espacio al final. */
+    .caja-page { display: flex; flex-direction: column; }
+    .caja-page__cab { margin-bottom: 14px; }
     .caja-page__cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .caja-page__titulo { display: flex; align-items: center; gap: 12px; }
     .caja-page__tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--tcb-fef3c7, #fef3c7); color: var(--tct-92400e, #92400e); font-size: 12px; font-weight: 600; }

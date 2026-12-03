@@ -259,3 +259,65 @@
 .caja__total-venta small, .caja__total-final small { font-size: 13px; }
 .caja__total-captura { font-size: 14px; }
 .caja__total-final { font-size: 30px !important; }
+
+/* ===== Una sola pantalla (escritorio, con las secciones plegables cerradas) ===== */
+/* Datos de la liquidación en una barra: ruta, resumen y «Más datos». */
+.caja__datos-card { padding: 12px 16px; }
+.caja__datos-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.caja__campo--ruta { flex: 0 1 15rem; min-width: 11rem; }
+.caja__campo--ruta label i { margin-right: 4px; color: var(--tct-007aa1, #007aa1); }
+.caja__campo--turno { flex: 0 1 10rem; }
+.caja__resumen { display: flex; flex: 1 1 18rem; flex-wrap: wrap; gap: 4px 18px; min-width: 0; margin: 0; padding-bottom: 6px; }
+.caja__resumen div { display: flex; flex-direction: column; min-width: 0; }
+.caja__resumen dt { color: var(--tct-64748b, #64748b); font-size: 11px; }
+.caja__resumen dd { margin: 0; overflow: hidden; color: var(--tct-0b2340, #0b2340); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.caja__resumen dd small { color: var(--tct-64748b, #64748b); font-weight: 500; }
+.caja__resumen-personal { flex: 1 1 10rem; }
+.caja__datos-acciones { display: flex; align-items: center; gap: 8px; margin-left: auto; padding-bottom: 2px; }
+.caja__mas-datos { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--tcl-cbd8e7, #cbd8e7); border-radius: 10px; background: var(--tcb-ffffff, #ffffff); color: var(--tct-007aa1, #007aa1); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.caja__mas-datos:hover { background: var(--tcb-e3f7fb, #e3f7fb); }
+.caja__mas-datos:focus-visible { outline: 3px solid #0b2340; outline-offset: 2px; }
+.caja__datos-card .caja__datos { margin-top: 12px; }
+
+/* Totalizador y reparto plegables: el título muestra el total general. */
+.caja__plegable summary { list-style: none; }
+.caja__plegable summary::-webkit-details-marker { display: none; }
+.caja__plegable summary::after { content: '\25BE'; margin-left: 4px; color: var(--tct-64748b, #64748b); }
+.caja__plegable[open] summary::after { content: '\25B4'; }
+.caja__plegable-dato { margin-left: auto; color: var(--tct-007aa1, #007aa1); font-size: 15px; }
+.caja__plegable { padding-top: 12px; padding-bottom: 12px; }
+
+/* Modo compacto: la caja mide exactamente lo visible; productos, columna y carrito hacen scroll por dentro. */
+.caja.is-compacta { align-items: stretch; overflow: hidden; }
+.caja.is-compacta .caja__captura { gap: 10px; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.caja.is-compacta .caja__card--partida { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 14px 16px; }
+.caja.is-compacta .caja__card--partida .caja__card-titulo { margin-bottom: 8px; }
+.caja.is-compacta .caja__fila { margin-bottom: 8px; }
+.caja.is-compacta .caja__productos-campo { flex: 1 1 0; min-height: 7.5rem; }
+.caja.is-compacta .caja__productos { flex: 1 1 0; max-height: none; min-height: 6.25rem; align-content: start; }
+.caja.is-compacta .caja__obs { margin-top: 8px; }
+.caja.is-compacta .caja__obs textarea { min-height: 38px; resize: vertical; }
+.caja.is-compacta .caja__check { margin: 8px 0; }
+.caja.is-compacta .caja__carrito { position: static; height: 100%; max-height: none; }
+
+/* Pantallas bajas (p. ej. 1366×768): todo más compacto para que la partida quepa sin scroll. */
+@media (max-height: 820px) {
+  .caja.is-compacta .caja__card--partida { padding: 10px 14px; }
+  .caja.is-compacta .caja__card-titulo h3 { font-size: 15px; }
+  .caja.is-compacta .caja__campo { gap: 2px; }
+  .caja.is-compacta .caja__productos-campo { min-height: 5.5rem; }
+  .caja.is-compacta .caja__productos { min-height: 4.25rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 6px; }
+  .caja.is-compacta .caja__producto { flex-direction: row; align-items: center; min-height: 0; gap: 8px; padding: 6px 28px 6px 8px; text-align: left; }
+  .caja.is-compacta .caja__producto-icono { width: 28px; height: 28px; }
+  .caja.is-compacta .caja__producto-nombre { flex: 1 1 auto; min-height: 0; font-size: 12px; -webkit-line-clamp: 2; }
+  .caja.is-compacta .caja__producto-precio { font-size: 11px; }
+  .caja.is-compacta .caja__contador, .caja.is-compacta .caja__grande { height: 36px; }
+  .caja.is-compacta .caja__chip { padding: 4px 10px; font-size: 12px; }
+  .caja.is-compacta .caja__obs { margin-top: 6px; }
+  .caja.is-compacta .caja__obs textarea { height: 34px; min-height: 34px; }
+  .caja.is-compacta .caja__check { margin: 6px 0; font-size: 13px; }
+  .caja.is-compacta .caja__agregar { height: 42px; font-size: 15px; }
+  .caja.is-compacta .caja__totales { gap: 4px; padding: 10px 14px; }
+  .caja.is-compacta .caja__total-final { font-size: 24px !important; }
+  .caja.is-compacta .caja__liquidar { height: 42px; }
+}

@@ -12,6 +12,10 @@ export interface ClienteDTO {
     telefono?: string;
     tipoPago: string;
     idRuta: string;
+    /** Dónde se dio de alta (Buzón 20). */
+    origenRegistro?: 'CATALOGO' | 'LIQUIDACION' | 'IMPORTACION';
+    /** Alta rápida (p. ej. desde la liquidación) que falta completar en Clientes. Se apaga al guardarlo desde Clientes. */
+    registroIncompleto?: boolean;
   }
   
   export interface InformacionFiscal {

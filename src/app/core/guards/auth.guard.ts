@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanMatchFn, Router } from '@angular/router';
 import { LocalStorageService } from '@shared/services/local-storage.service';
+import { accionDeRuta, PermisosModuloService } from '@app/core/services/permisos-modulo.service';
 
 export const authGuard: CanMatchFn = () => {
   const ls = inject(LocalStorageService);
@@ -39,7 +40,14 @@ export const permissionGuard: CanActivateChildFn = (_route, state) => {
   // Allow navigating to principal itself
   if (moduleSeg === 'principal' || moduleSeg === '' || moduleSeg === 'dashboard-reportes' || moduleSeg === 'configuracion-kpis') return true;
 
-  if (allowedRoutes.has(normalizeRoute(moduleSeg))) return true;
+  if (allowedRoutes.has(normalizeRoute(moduleSeg))) {
+    // Crear o editar piden ese permiso del rol (en los módulos que ya los respetan); ver no basta.
+    const accion = accionDeRuta(segments.slice(idx + 2));
+    if (accion === 'ver' || inject(PermisosModuloService).puede(normalizeRoute(moduleSeg), accion)) return true;
+    // La pantalla del módulo muestra el aviso al recibir `sinPermiso`.
+    router.navigate(['/dashboard/principal', moduleSeg, 'principal'], { state: { sinPermiso: accion } });
+    return false;
+  }
 
   router.navigateByUrl('/dashboard/principal');
   return false;

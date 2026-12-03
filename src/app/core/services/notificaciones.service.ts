@@ -49,6 +49,13 @@ export const TIPO_DOTACION_INCOMPLETA = 'DOTACION_INCOMPLETA';
  */
 export const TIPO_DOCUMENTO_EMPLEADO_VIGENCIA = 'DOCUMENTO_EMPLEADO_VIGENCIA';
 
+/**
+ * Cliente dado de alta desde una liquidación que falta completar (Buzón 20). Solo lo reciben los roles con
+ * permiso en Clientes. Texto del back: «Se registró el cliente Abarrotes Lupita desde la liquidación TRS-26-01630
+ * (ruta RP-05, por Ana López). Completa sus datos.» Trae `clienteId`.
+ */
+export const TIPO_CLIENTE_POR_COMPLETAR = 'CLIENTE_POR_COMPLETAR';
+
 /** A dónde lleva el aviso al atenderlo. */
 export interface DestinoNotificacion {
   etiqueta: string;
@@ -100,6 +107,14 @@ export const PRESENTACION_TIPOS_NOTIFICACION: Record<string, PresentacionTipoNot
       n.empleadoId
         ? { etiqueta: 'Ver documentos', ruta: `/dashboard/principal/empleados/actualizar/${n.empleadoId}`, queryParams: { tab: 'documentos' } }
         : { etiqueta: 'Ver empleados', ruta: '/dashboard/principal/empleados' },
+  },
+  [TIPO_CLIENTE_POR_COMPLETAR]: {
+    icono: 'pi pi-user-plus',
+    etiqueta: 'Cliente por completar',
+    destino: (n) =>
+      n.clienteId
+        ? { etiqueta: 'Completar cliente', ruta: `/dashboard/principal/clientes/actualizar/${n.clienteId}` }
+        : { etiqueta: 'Ver clientes', ruta: '/dashboard/principal/clientes/principal' },
   },
   [TIPO_DOTACION_INCOMPLETA]: {
     icono: 'pi pi-exclamation-triangle',

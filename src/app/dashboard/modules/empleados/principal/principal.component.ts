@@ -1,3 +1,5 @@
+import { PermisosModuloService } from '@app/core/services/permisos-modulo.service';
+import { MessageService } from 'primeng/api';
 import { CasillaSeleccionComponent, COLUMNA_SELECCION, EliminarSeleccionComponent, SeleccionTabla } from '@shared/components/eliminar-seleccion';
 import { MasAccionesComponent, ACCION_PELIGRO } from '@shared/components/mas-acciones/mas-acciones.component';
 import { MenuItem } from 'primeng/api';
@@ -53,11 +55,15 @@ const ESTADO = [
 export class PrincipalComponent implements OnInit, OnDestroy {
 
   /** Acciones del menú de tres puntos (Editar y Ver detalle quedan como botón). */
+  /** Lo que el rol puede hacer en Empleados (ver, crear, editar, eliminar). */
+  readonly permisos = inject(PermisosModuloService).de('empleados');
+  private readonly messageService = inject(MessageService);
+
   readonly accionesFila = (row: EmpleadoResponseDto): MenuItem[] => [
-      { label: 'Metas de venta', icon: 'fa-solid fa-bullseye', command: () => this.displayMetas(row) },
-      { label: 'Tolerancia de producto roto', icon: 'fa-solid fa-wine-bottle', command: () => this.displayProductoRoto(row) },
-      { separator: true },
-      { label: 'Eliminar', icon: 'fa-solid fa-trash', styleClass: ACCION_PELIGRO, command: () => this.displayDelete(row) },
+      { label: 'Metas de venta', icon: 'fa-solid fa-bullseye', command: () => this.displayMetas(row), visible: this.permisos.editar },
+      { label: 'Tolerancia de producto roto', icon: 'fa-solid fa-wine-bottle', command: () => this.displayProductoRoto(row), visible: this.permisos.editar },
+      { separator: true, visible: this.permisos.editar && this.permisos.eliminar },
+      { label: 'Eliminar', icon: 'fa-solid fa-trash', styleClass: ACCION_PELIGRO, command: () => this.displayDelete(row), visible: this.permisos.eliminar },
   ];
   private readonly api = inject(EmpleadoApiService);
   private readonly metasApi = inject(MetaVentaApiService);
@@ -82,7 +88,8 @@ export class PrincipalComponent implements OnInit, OnDestroy {
   });
 
   readonly columns: NativeColumn<EmpleadoResponseDto>[] = [
-    COLUMNA_SELECCION,
+    // Sin permiso de eliminar no hay selección múltiple.
+    ...(this.permisos.eliminar ? [COLUMNA_SELECCION] : []),
     { id: 'index', label: 'ID', width: 72, minWidth: 56, sortable: false, tooltip: false, align: 'left' },
     { id: 'foto', label: 'Foto', width: 76, minWidth: 64, sortable: false, tooltip: false, align: 'center' },
     { id: 'nombreCompleto', label: 'Nombre completo', width: 240, filter: { type: 'text' }, align: 'left' },
@@ -99,6 +106,16 @@ export class PrincipalComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.page.resetAndLoad();
+    // Llegó aquí porque intentó registrar o editar sin permiso (lo manda el guard de permisos).
+    const sinPermiso = history.state?.sinPermiso;
+    if (sinPermiso) {
+      this.messageService.add({
+        key: 'top-right',
+        severity: 'warn',
+        summary: 'Sin permiso',
+        detail: sinPermiso === 'crear' ? 'Tu rol no tiene permiso para registrar empleados.' : 'Tu rol no tiene permiso para editar empleados.',
+      });
+    }
   }
 
   ngOnDestroy(): void {

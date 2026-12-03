@@ -19,6 +19,9 @@
     @if (folioLiquidacion) {
       <button type="button" class="caja-barra__btn" (click)="abrirEnCaja(null)"><i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva</button>
     }
+    @if (altoCaja !== null) {
+      <button type="button" class="caja-barra__btn" aria-label="Imprimir reporte de la liquidación" pTooltip="Imprimir reporte de la liquidación" tooltipPosition="bottom" appendTo="body" tooltipStyleClass="tancol-tooltip" (click)="generarliquidacionPdf()"><i class="pi pi-print" aria-hidden="true"></i></button>
+    }
     <button type="button" class="caja-barra__btn caja-barra__btn--principal" [attr.aria-pressed]="pantallaCompleta" (click)="alternarPantallaCompleta()">
       <i class="fa-solid" [class.fa-expand]="!pantallaCompleta" [class.fa-compress]="pantallaCompleta" aria-hidden="true"></i>
       {{ pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa' }}
@@ -48,41 +51,59 @@
   }
 </p-dialog>
 
-<div class="caja">
+<div class="caja" #cajaEl [class.is-compacta]="altoCaja !== null" [style.height.px]="altoCaja">
   <!-- ===== Izquierda: datos, personal y captura de la partida ===== -->
   <section class="caja__captura" aria-label="Captura de partidas">
-    <div class="caja__card">
-      <div class="caja__card-titulo">
-        <h3><i class="fa-solid fa-route" aria-hidden="true"></i> Datos de la liquidación</h3>
-        <button type="button" class="caja__cuentas" aria-label="Cuentas (descuentos)" pTooltip="Cuentas (descuentos)" tooltipPosition="left" (click)="mostrarCuentas = true">
-          <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i>
-        </button>
-      </div>
-      <form class="caja__datos" [formGroup]="formulario">
-        <div class="caja__campo">
-          <label for="cajaRuta">Ruta</label>
-          <p-select inputId="cajaRuta" [options]="listaRutas" formControlName="idRuta" optionLabel="label" optionValue="value" appendTo="body" [filter]="true" filterPlaceholder="Buscar ruta" placeholder="Elige la ruta" styleClass="w-full" (onChange)="changeRuta()" />
-          <app-message-error [control]="formulario.get('idRuta')" />
+    <div class="caja__card caja__datos-card">
+      <form [formGroup]="formulario">
+        <!-- Siempre a la vista: ruta y resumen. «Más datos» despliega fecha, bloque de nota y personal. -->
+        <div class="caja__datos-barra">
+          <div class="caja__campo caja__campo--ruta">
+            <label for="cajaRuta"><i class="fa-solid fa-route" aria-hidden="true"></i> Ruta</label>
+            <p-select inputId="cajaRuta" [options]="listaRutas" formControlName="idRuta" optionLabel="label" optionValue="value" appendTo="body" [filter]="true" filterPlaceholder="Buscar ruta" placeholder="Elige la ruta" styleClass="w-full" (onChange)="changeRuta(); medirAlto()" />
+            <app-message-error [control]="formulario.get('idRuta')" />
+          </div>
+          @if (esAutoservicio()) {
+            <div class="caja__campo caja__campo--turno">
+              <label for="cajaTurno">Turno</label>
+              <p-select inputId="cajaTurno" [options]="turnos" formControlName="turno" optionLabel="label" optionValue="value" appendTo="body" placeholder="Turno" styleClass="w-full" />
+              <app-message-error [control]="formulario.get('turno')" />
+            </div>
+          }
+          @if (!datosAbiertos) {
+            <dl class="caja__resumen">
+              <div><dt>Fecha</dt><dd>{{ resumenDatos.fecha || '—' }}</dd></div>
+              <div><dt>Bloque</dt><dd>{{ resumenDatos.bloque || '—' }} <small>últ. {{ ultimaNota || '—' }}</small></dd></div>
+              <div class="caja__resumen-personal"><dt>Personal</dt><dd [title]="resumenDatos.personal">{{ resumenDatos.personal || 'Elige la ruta' }}</dd></div>
+            </dl>
+          }
+          <div class="caja__datos-acciones">
+            <button type="button" class="caja__cuentas" aria-label="Cuentas (descuentos)" pTooltip="Cuentas (descuentos)" tooltipPosition="left" (click)="mostrarCuentas = true">
+              <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="caja__mas-datos" [attr.aria-expanded]="datosAbiertos" aria-controls="cajaMasDatos" (click)="alternarDatos()">
+              {{ datosAbiertos ? 'Menos datos' : 'Más datos' }}
+              <i class="pi" [class.pi-chevron-down]="!datosAbiertos" [class.pi-chevron-up]="datosAbiertos" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
-        @if (esAutoservicio()) {
-          <div class="caja__campo">
-            <label for="cajaTurno">Turno</label>
-            <p-select inputId="cajaTurno" [options]="turnos" formControlName="turno" optionLabel="label" optionValue="value" appendTo="body" placeholder="Selecciona el turno" styleClass="w-full" />
-            <app-message-error [control]="formulario.get('turno')" />
+        @if (datosAbiertos) {
+          <div class="caja__datos" id="cajaMasDatos">
+            <div class="caja__campo">
+              <label for="cajaFecha">Fecha</label>
+              <p-datepicker inputId="cajaFecha" formControlName="fecha" dateFormat="yy/mm/dd" [showTime]="true" appendTo="body" styleClass="w-full" />
+              <app-message-error [control]="formulario.get('fecha')" />
+            </div>
+            <div class="caja__campo">
+              <label for="cajaBloque">Bloque de nota</label>
+              <input id="cajaBloque" pInputText formControlName="bloqueNota" (input)="searchFolio()" />
+              <small class="caja__ayuda">Último folio: <b>{{ ultimaNota || '—' }}</b></small>
+            </div>
           </div>
         }
-        <div class="caja__campo">
-          <label for="cajaFecha">Fecha</label>
-          <p-datepicker inputId="cajaFecha" formControlName="fecha" dateFormat="yy/mm/dd" [showTime]="true" appendTo="body" styleClass="w-full" />
-          <app-message-error [control]="formulario.get('fecha')" />
-        </div>
-        <div class="caja__campo">
-          <label for="cajaBloque">Bloque de nota</label>
-          <input id="cajaBloque" pInputText formControlName="bloqueNota" (input)="searchFolio()" />
-          <small class="caja__ayuda">Último folio: <b>{{ ultimaNota || '—' }}</b></small>
-        </div>
       </form>
 
+      @if (datosAbiertos) {
       <!-- Personal: cada chofer en una fila con sus ayudantes -->
       <div class="caja__personal">
         @if (!mostrarResumenChofer) {
@@ -123,6 +144,7 @@
           <button type="button" class="caja__link caja__link--sm" (click)="addChofer()"><i class="pi pi-user-plus" aria-hidden="true"></i> Agregar chofer</button>
         }
       </div>
+      }
     </div>
 
     <!-- Captura de la partida -->
@@ -185,7 +207,7 @@
           </div>
         </div>
 
-        <div class="caja__campo">
+        <div class="caja__campo caja__productos-campo">
           <span class="caja__etiqueta">Producto <span class="caja__req">*</span></span>
           <div class="caja__productos" role="radiogroup" aria-label="Producto">
             @for (prod of productosOrdenados; track prod.value) {
@@ -274,7 +296,7 @@
 
     <!-- Secciones del formulario actual que se conservan -->
     @if (mostrarResumenChofer) {
-    <details class="caja__card caja__plegable">
+    <details class="caja__card caja__plegable" [open]="repartoAbierto" (toggle)="alPlegar('reparto', $any($event.target).open)">
       <summary><i class="fa-solid fa-people-carry-box" aria-hidden="true"></i> Reparto de producto por empleado @if (resumenSoloLectura) { <small class="caja__ayuda">(de la bitácora de ventas, solo consulta)</small> }</summary>
       <div class="caja__reparto">
         <table class="tc-tabla">
@@ -307,8 +329,11 @@
     </p-dialog>
 
     <!-- Totalizador (el de la versión original, en tarjetas) -->
-    <div class="caja__card">
-      <div class="caja__card-titulo"><h3><i class="fa-solid fa-table-list" aria-hidden="true"></i> Totalizador</h3></div>
+    <details class="caja__card caja__plegable" [open]="totalizadorAbierto" (toggle)="alPlegar('totalizador', $any($event.target).open)">
+      <summary>
+        <i class="fa-solid fa-table-list" aria-hidden="true"></i> Totalizador
+        @if (listaPartidas.length) { <span class="caja__plegable-dato">{{ totalGeneralImporte | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</span> }
+      </summary>
       @if (resumenDesfasado) {
         <p class="caja__pendiente">Los productos y cantidades del resumen de venta del chofer no coinciden con las partidas. Revisa la información antes de guardar.</p>
       }
@@ -353,7 +378,7 @@
           </div>
         }
       }
-    </div>
+    </details>
 
   </section>
 
@@ -445,7 +470,9 @@
 </div>
 
 <!-- Botón flotante: imprime el reporte de la liquidación (mismo PDF que la pantalla actual). -->
+@if (altoCaja === null) {
 <button type="button" class="caja__imprimir" aria-label="Imprimir reporte de la liquidación" pTooltip="Imprimir reporte de la liquidación" tooltipPosition="left" appendTo="body" tooltipStyleClass="tancol-tooltip" (click)="generarliquidacionPdf()">
   <i class="pi pi-print" aria-hidden="true"></i>
 </button>
+}
 }

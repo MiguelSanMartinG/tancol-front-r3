@@ -14,6 +14,16 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.8.2',
+    fecha: '2026-12-03',
+    cambios: [
+      'Liquidación y caja: al pagar con tarjeta de débito o crédito se marca «Factura» también en la siguiente partida que repite la forma de pago. «Crédito» (venta a cuenta) ya no la marca.',
+      'Empleados: se respetan los permisos del rol. Sin permiso de registrar, editar o eliminar no aparecen esos botones, y abrir el formulario por la dirección regresa a la tabla con un aviso.',
+      'Clientes: los registrados desde la liquidación muestran la etiqueta «Por completar». Se quita al guardarlos desde Clientes.',
+      'Caja (propuesta): todo cabe en una pantalla sin scroll. Los datos de la liquidación quedan en una barra con la ruta y su resumen («Más datos» despliega fecha, bloque y personal); el totalizador y el reparto se despliegan abajo. Los productos y el carrito se recorren por dentro.',
+    ],
+  },
+  {
     version: '1.8.1',
     fecha: '2026-12-02',
     cambios: [

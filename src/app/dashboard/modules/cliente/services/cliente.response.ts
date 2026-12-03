@@ -21,6 +21,9 @@ export interface ClienteResponse {
   esEmpleado?: boolean;
   rutaAsociada: RutaAsociada;
   comentario?: any;
+  /** Buzón 20: alta desde la liquidación pendiente de completar. */
+  origenRegistro?: string | null;
+  registroIncompleto?: boolean | null;
   historialNombresComerciales?: string[];
   historialRazonesSociales?: string[];
 }
@@ -63,4 +66,14 @@ export interface TipoDeCliente {
   createdAt: string;
   updatedAt: string;
   enabled: boolean;
+}
+
+/** Comentario con el que la liquidación da de alta clientes (antes de Buzón 20 era la única marca). */
+export const COMENTARIO_CLIENTE_DESDE_LIQUIDACION = 'CREADO DESDE LIQUIDACION';
+
+/** Cliente dado de alta desde la liquidación que todavía falta completar. */
+export function clientePorCompletar(c: { registroIncompleto?: boolean | null; comentario?: unknown } | null | undefined): boolean {
+  if (!c) return false;
+  if (c.registroIncompleto != null) return !!c.registroIncompleto;
+  return String(c.comentario ?? '').trim().toUpperCase() === COMENTARIO_CLIENTE_DESDE_LIQUIDACION;
 }

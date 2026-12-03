@@ -21,9 +21,15 @@
       (selectedIndexChange)="page.selectedIndex.set($event)"
     >
       <div tcNativeTableToolbar>
-        <p-button label="Registrar" icon="pi pi-plus" (onClick)="displayCreate()" />
-        <p-button label="Revisar metas" icon="pi pi-play" severity="warn" (onClick)="revisarMetas()" />
-        <app-eliminar-seleccion [seleccion]="seleccion" nombre="empleados" accion="desactivar" (eliminados)="page.resetAndLoad()" />
+        @if (permisos.crear) {
+          <p-button label="Registrar" icon="pi pi-plus" (onClick)="displayCreate()" />
+        }
+        @if (permisos.editar) {
+          <p-button label="Revisar metas" icon="pi pi-play" severity="warn" (onClick)="revisarMetas()" />
+        }
+        @if (permisos.eliminar) {
+          <app-eliminar-seleccion [seleccion]="seleccion" nombre="empleados" accion="desactivar" (eliminados)="page.resetAndLoad()" />
+        }
         <p-button ariaLabel="Limpiar filtros" pTooltip="Limpiar filtros" tooltipPosition="top" appendTo="body" tooltipStyleClass="tancol-tooltip" [outlined]="true" icon="pi pi-filter-slash" (click)="page.clearQuery()" />
         <p-iconfield iconPosition="left">
           <p-inputicon><i class="pi pi-search"></i></p-inputicon>
@@ -57,9 +63,13 @@
       <ng-template tcNativeTableCell="enabled" let-row><app-status-binary-read-only [value]="row.enabled" /></ng-template>
       <ng-template tcNativeTableCell="acciones" let-row>
         <div class="flex gap-2 justify-center">
-          <p-button icon="fa-solid fa-pen" severity="info" variant="outlined" pTooltip="Editar" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="displayUpdate(row)" />
+          @if (permisos.editar) {
+            <p-button icon="fa-solid fa-pen" severity="info" variant="outlined" pTooltip="Editar" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="displayUpdate(row)" />
+          }
           <p-button icon="fa-solid fa-eye" severity="secondary" variant="outlined" pTooltip="Ver detalle" appendTo="body" tooltipStyleClass="tancol-tooltip" (onClick)="ver(row)" />
-          <app-mas-acciones [crear]="accionesFila" [fila]="row" />
+          @if (permisos.editar || permisos.eliminar) {
+            <app-mas-acciones [crear]="accionesFila" [fila]="row" />
+          }
         </div>
       </ng-template>
       <ng-template tcNativeTableEmpty>Sin empleados</ng-template>

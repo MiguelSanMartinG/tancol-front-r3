@@ -1261,20 +1261,20 @@ lastFiltroCliente = '';
     return !this.partidaModal || this.readonly || this.checkCancelado(this.partidaModal);
   }
 
-  changeFormaPago(partida: PartidaLiquidacion): void {
-    const formaPago = this.listaFormaPago.find(
-      item => String(item.code) === String(partida?.formaPago)
-    );
-    const texto = `${partida?.formaPago ?? ''} ${formaPago?.name ?? ''}`
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toUpperCase();
+  /** Formas de pago con tarjeta: requieren factura. «Crédito» (venta a cuenta) no es tarjeta. */
+  static readonly PAGOS_CON_TARJETA = ['T_DEBITO', 'T_CREDITO'];
 
-    if (texto.includes('CREDITO') || texto.includes('DEBITO')) {
-      partida.factura = true;
-      this.listaPartidas = [...this.listaPartidas];
-      this.partidaChanged.emit();
-    }
+  esPagoConTarjeta(formaPago: string | null | undefined): boolean {
+    return FormComponent.PAGOS_CON_TARJETA.includes(String(formaPago ?? '').trim().toUpperCase());
+  }
+
+  /** Con tarjeta de débito o crédito se marca «Factura», salvo que el concepto de venta no la permita. */
+  changeFormaPago(partida: PartidaLiquidacion): void {
+    if (!partida || !this.esPagoConTarjeta(partida.formaPago) || this.checkFacturaDisabled(partida)) return;
+    if (partida.factura) return;
+    partida.factura = true;
+    this.listaPartidas = [...this.listaPartidas];
+    this.partidaChanged.emit();
   }
 
   isFolioDisabledPartida(partida: PartidaLiquidacion | null | undefined): boolean {
@@ -1620,6 +1620,9 @@ registrarCliente(item:any,partida:any){
   let form = this.formulario.getRawValue();
     let request:ClienteDTO = {
       comentario:'CREADO DESDE LIQUIDACION',
+      // Buzón 20: el back avisa a quien tiene permiso en Clientes para completar el registro.
+      origenRegistro: 'LIQUIDACION',
+      registroIncompleto: true,
       correo: '',
       idRuta: form.idRuta,
       diasDeCredito:0,

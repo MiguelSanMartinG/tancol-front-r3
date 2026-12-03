@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { inject } from '@angular/core';
-import { Component, DoCheck, EventEmitter, HostListener, Input, OnDestroy, Output } from '@angular/core';
+import { Component, DoCheck, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { LiquidacionListItem } from '../services/dtos/liquidacion.response.dto';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -61,6 +61,7 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     this.pantallaCompleta = activa;
     if (recordar) CajaFormComponent.modoCompleto = activa;
     document.body.classList.toggle('tc-caja-completa', activa);
+    this.medirAlto();
     try {
       if (activa && !document.fullscreenElement) void document.documentElement.requestFullscreen?.();
       if (!activa && document.fullscreenElement) void document.exitFullscreen?.();
@@ -73,6 +74,64 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
   @HostListener('document:fullscreenchange')
   alCambiarPantallaCompleta(): void {
     if (!document.fullscreenElement && this.pantallaCompleta) this.ponerPantallaCompleta(false);
+    this.medirAlto();
+  }
+
+  // ===== Una sola pantalla: sin scroll mientras las secciones plegables estén cerradas =====
+  /** «Más datos»: fecha, bloque de nota y personal. La ruta y su resumen siempre están a la vista. */
+  datosAbiertos = false;
+  totalizadorAbierto = false;
+  repartoAbierto = false;
+  /** Alto disponible para la caja (px); null = la página crece y hace scroll como antes. */
+  altoCaja: number | null = null;
+  @ViewChild('cajaEl') private cajaEl?: ElementRef<HTMLElement>;
+  private medicion: ReturnType<typeof setTimeout> | undefined;
+
+  /** Con todo plegado la caja ocupa la pantalla; al desplegar algo vuelve el scroll de la página. */
+  get todoPlegado(): boolean {
+    return !this.datosAbiertos && !this.totalizadorAbierto && !this.repartoAbierto;
+  }
+
+  alternarDatos(): void {
+    this.datosAbiertos = !this.datosAbiertos;
+    this.medirAlto();
+  }
+
+  alPlegar(seccion: 'totalizador' | 'reparto', abierto: boolean): void {
+    if (seccion === 'totalizador') this.totalizadorAbierto = abierto;
+    else this.repartoAbierto = abierto;
+    this.medirAlto();
+  }
+
+  override ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+    this.medirAlto();
+  }
+
+  @HostListener('window:resize')
+  medirAlto(): void {
+    clearTimeout(this.medicion);
+    // Después de pintar (setTimeout: también corre con la pestaña en segundo plano).
+    this.medicion = setTimeout(() => {
+      const el = this.cajaEl?.nativeElement;
+      // En pantallas angostas (columnas apiladas) o bajas, o con algo desplegado, la página hace scroll normal.
+      if (!el || !this.todoPlegado || window.innerWidth < 1100 || window.innerHeight < 640) {
+        this.altoCaja = null;
+        return;
+      }
+      // Posición de la caja como si el contenedor no estuviera desplazado.
+      const contenedor = this.contenedorConScroll(el);
+      const arriba = el.getBoundingClientRect().top + (contenedor ? contenedor.scrollTop : window.scrollY);
+      const margenAbajo = contenedor ? parseFloat(getComputedStyle(contenedor).paddingBottom) || 0 : 0;
+      this.altoCaja = Math.max(420, Math.floor(window.innerHeight - arriba - margenAbajo - 8));
+    });
+  }
+
+  private contenedorConScroll(el: HTMLElement): HTMLElement | null {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) return p;
+    }
+    return null;
   }
 
   override ngOnInit(): void {
@@ -82,11 +141,24 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
 
   ngOnDestroy(): void {
     // Al salir de la caja se quitan las clases; si se abre otra liquidación en la caja, ngOnInit las vuelve a poner.
+    clearTimeout(this.medicion);
     document.body.classList.remove('tc-caja-completa');
     if (!this.router.url.includes('/liquidacion/caja')) {
       CajaFormComponent.modoCompleto = false;
       try { if (document.fullscreenElement) void document.exitFullscreen?.(); } catch { /* nada */ }
     }
+  }
+
+  /** Resumen de «Más datos» para la barra plegada. */
+  get resumenDatos(): { fecha: string; bloque: string; personal: string } {
+    const f = this.formulario?.get('fecha')?.value as Date | string | null;
+    const fecha = f ? new Date(f).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const bloque = String(this.formulario?.get('bloqueNota')?.value ?? '').trim();
+    const chofer = this.listadoChoferes?.[0];
+    const ayudantes = (this.listadoChoferes ?? []).reduce((n, c) => n + (c.ayudantes?.filter((a: any) => a?.id).length ?? 0), 0);
+    const nombre = chofer?.id ? this.nombreEmpleado(chofer.id) : '';
+    const personal = nombre ? `${nombre}${ayudantes ? ` + ${ayudantes} ayudante${ayudantes === 1 ? '' : 's'}` : ''}` : '';
+    return { fecha, bloque, personal };
   }
 
   fechaLista(valor: string | null | undefined): string {
@@ -359,6 +431,8 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     siguiente.cantidad = 0;
     siguiente.importe = 0;
     if (this.isFolioDisabledPartida(siguiente)) siguiente.folio = null;
+    // Si repite tarjeta como forma de pago, también lleva «Factura» marcada.
+    if (this.esPagoConTarjeta(siguiente.formaPago) && !this.checkFacturaDisabled(siguiente)) siguiente.factura = true;
     this.activa = siguiente;
     this.tocados = new Set(['cliente', 'concepto', 'producto']);
     this.erroresActiva = {};
@@ -428,11 +502,14 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
 
   /** «Liquidar» del carrito: no deja fuera una partida capturada; luego sigue el flujo original (guardar()). */
   pedirLiquidar(): void {
+    // Si faltan datos de la liquidación (fecha, bloque, turno…), se despliegan para ver qué corregir.
+    if (this.formulario.invalid && !this.datosAbiertos) this.alternarDatos();
     this.avisoPendiente = this.partidaSinAgregar();
     if (!this.avisoPendiente) this.liquidar.emit();
   }
 
   pedirBorrador(): void {
+    if (this.formulario.invalid && !this.datosAbiertos) this.alternarDatos();
     this.avisoPendiente = this.partidaSinAgregar();
     if (!this.avisoPendiente) this.guardarBorrador.emit();
   }
