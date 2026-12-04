@@ -1262,14 +1262,17 @@ lastFiltroCliente = '';
     return !this.partidaModal || this.readonly || this.checkCancelado(this.partidaModal);
   }
 
-  /** Formas de pago con tarjeta: requieren factura. «Crédito» (venta a cuenta) no es tarjeta. */
-  static readonly PAGOS_CON_TARJETA = ['T_DEBITO', 'T_CREDITO'];
+  /**
+   * Formas de pago que requieren factura: tarjeta de débito o crédito y también «Crédito» (venta a cuenta),
+   * como era antes de 1.8.2.
+   */
+  static readonly PAGOS_CON_TARJETA = ['T_DEBITO', 'T_CREDITO', 'CREDITO'];
 
   esPagoConTarjeta(formaPago: string | null | undefined): boolean {
     return FormComponent.PAGOS_CON_TARJETA.includes(String(formaPago ?? '').trim().toUpperCase());
   }
 
-  /** Con tarjeta de débito o crédito se marca «Factura», salvo que el concepto de venta no la permita. */
+  /** Con tarjeta o a crédito se marca «Factura», salvo que el concepto de venta no la permita. */
   changeFormaPago(partida: PartidaLiquidacion): void {
     if (!partida || !this.esPagoConTarjeta(partida.formaPago) || this.checkFacturaDisabled(partida)) return;
     if (partida.factura) return;

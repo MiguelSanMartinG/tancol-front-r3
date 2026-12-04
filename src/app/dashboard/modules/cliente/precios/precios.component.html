@@ -132,7 +132,20 @@
       </table>
     </section>
 
-    <div class="flex justify-end" *ngIf="productosSeleccionadosLista().length">
+    <div class="flex flex-wrap items-center justify-end gap-3" *ngIf="productosSeleccionadosLista().length">
+      <!-- Sin clientes elegidos el botón no responde: se dice por qué y se ofrece usar los del filtro. -->
+      <ng-container *ngIf="!clientesSeleccionados().length">
+        <span class="text-sm text-amber-700" role="status">
+          <i class="pi pi-info-circle mr-1" aria-hidden="true"></i>Elige al menos un cliente en «Clientes» para guardar.
+        </span>
+        <p-button
+          *ngIf="hayFiltro() && clientesFiltrados().length"
+          [label]="'Usar los ' + clientesFiltrados().length + (clientesFiltrados().length === 1 ? ' cliente' : ' clientes') + ' del filtro'"
+          icon="pi pi-users"
+          [outlined]="true"
+          (onClick)="usarClientesFiltrados()"
+        />
+      </ng-container>
       <p-button
         label="Guardar asignación"
         icon="pi pi-save"

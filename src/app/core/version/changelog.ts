@@ -14,6 +14,14 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.8.4',
+    fecha: '2026-12-03',
+    cambios: [
+      'Liquidación y caja: al elegir «Crédito» como forma de pago se vuelve a marcar «Factura», igual que con tarjeta.',
+      'Precios de clientes: si no hay clientes elegidos, junto a «Guardar asignación» se avisa que falta elegirlos y hay un botón para usar de una vez todos los clientes del filtro de ruta o tipo.',
+    ],
+  },
+  {
     version: '1.8.3',
     fecha: '2026-12-03',
     cambios: [

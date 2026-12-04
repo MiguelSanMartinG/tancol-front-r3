@@ -50,4 +50,4 @@ Cada documento explica **qué hace la pantalla, las reglas de negocio, los datos
 | Menú y acceso | `src/app/dashboard/navigation/funcionalidades.data.ts`, `src/app/core/guards/auth.guard.ts` |
 
 ---
-Última actualización: 2026-12-03 · versión del front 1.8.3
+Última actualización: 2026-12-03 · versión del front 1.8.4

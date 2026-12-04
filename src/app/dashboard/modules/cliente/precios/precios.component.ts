@@ -122,6 +122,14 @@ export class PreciosComponent {
     this.clientesSeleccionados.set(ids.filter(id => disponibles.has(id)));
   }
 
+  /** Hay filtro de ruta o de tipo de cliente. */
+  hayFiltro = computed(() => this.rutasSeleccionadas().length > 0 || this.tiposClienteSeleccionados().length > 0);
+
+  /** Elige de una vez todos los clientes que deja ver el filtro de ruta o tipo. */
+  usarClientesFiltrados() {
+    this.clientesSeleccionados.set(this.clientesFiltrados().map(cliente => cliente.value));
+  }
+
   actualizarProductosSeleccionados(values: (string | SelectOption)[]) {
     const ids = values.map(value => typeof value === 'string' ? value : value.value);
     const precios = { ...this.preciosCliente() };
