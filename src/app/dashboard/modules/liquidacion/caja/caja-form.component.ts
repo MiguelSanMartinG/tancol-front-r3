@@ -712,8 +712,8 @@ export class CajaFormComponent extends FormComponent implements DoCheck, OnDestr
     siguiente.cantidad = 0;
     siguiente.importe = 0;
     if (this.isFolioDisabledPartida(siguiente)) siguiente.folio = null;
-    // Si repite tarjeta o crédito como forma de pago, también lleva «Factura» marcada.
-    if (this.esPagoConTarjeta(siguiente.formaPago) && !this.checkFacturaDisabled(siguiente)) siguiente.factura = true;
+    // Si repite una forma de pago que lleva factura (crédito o tarjeta de débito), también la marca.
+    if (this.pagoMarcaFactura(siguiente.formaPago) && !this.checkFacturaDisabled(siguiente)) siguiente.factura = true;
     this.activa = siguiente;
     this.tocados = new Set(['cliente', 'concepto', 'producto']);
     this.erroresActiva = {};

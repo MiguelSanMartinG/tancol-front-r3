@@ -1263,18 +1263,18 @@ lastFiltroCliente = '';
   }
 
   /**
-   * Formas de pago que requieren factura: tarjeta de débito o crédito y también «Crédito» (venta a cuenta),
-   * como era antes de 1.8.2.
+   * Formas de pago que marcan «Factura»: «Crédito» (venta a cuenta) y tarjeta de débito.
+   * «Tarjeta de crédito» no la marca.
    */
-  static readonly PAGOS_CON_TARJETA = ['T_DEBITO', 'T_CREDITO', 'CREDITO'];
+  static readonly PAGOS_CON_FACTURA = ['CREDITO', 'T_DEBITO'];
 
-  esPagoConTarjeta(formaPago: string | null | undefined): boolean {
-    return FormComponent.PAGOS_CON_TARJETA.includes(String(formaPago ?? '').trim().toUpperCase());
+  pagoMarcaFactura(formaPago: string | null | undefined): boolean {
+    return FormComponent.PAGOS_CON_FACTURA.includes(String(formaPago ?? '').trim().toUpperCase());
   }
 
-  /** Con tarjeta o a crédito se marca «Factura», salvo que el concepto de venta no la permita. */
+  /** A crédito o con tarjeta de débito se marca «Factura», salvo que el concepto de venta no la permita. */
   changeFormaPago(partida: PartidaLiquidacion): void {
-    if (!partida || !this.esPagoConTarjeta(partida.formaPago) || this.checkFacturaDisabled(partida)) return;
+    if (!partida || !this.pagoMarcaFactura(partida.formaPago) || this.checkFacturaDisabled(partida)) return;
     if (partida.factura) return;
     partida.factura = true;
     this.listaPartidas = [...this.listaPartidas];
