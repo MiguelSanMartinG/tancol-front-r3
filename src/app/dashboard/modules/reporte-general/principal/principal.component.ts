@@ -15,7 +15,7 @@ import {
   ReporteGeneralService,
   ReporteGeneralTipo,
 } from '../services/reporte-general.service';
-import { exportReporteGeneralPdf } from './export-reporte-general-pdf';
+import { cuentaEnTotal, exportReporteGeneralPdf, totalFilaColumnas } from './export-reporte-general-pdf';
 
 interface ReporteGeneralSeccion {
   label: string;
@@ -277,7 +277,7 @@ export class PrincipalComponent implements OnInit {
     const tooltipsCredito: Record<string, Record<string, string>> = {
       [this.seccionesCredito[0].label]: {
         e20: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Envase 20 LTS; Forma de pago: Crédito; Factura: Sí',
-        pg: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Líquido 20 Lts; Forma de pago: Crédito; Factura: Sí',
+        pg: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Líquido 20 Lts y Vales de liquido; Forma de pago: Crédito; Factura: Sí',
         exp: 'Ruta: RP y RC; Concepto de venta: EXP; Producto: Líquido 20 Lts; Forma de pago: Crédito; Factura: Sí',
       },
       [this.seccionesCredito[1].label]: {
@@ -299,7 +299,7 @@ export class PrincipalComponent implements OnInit {
     const tooltipsFactura: Record<string, Record<string, string>> = {
       [this.seccionesCredito[0].label]: {
         e20: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Envase 20 l; Forma de pago: Efectivo; Factura: Sí',
-        pg: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Líquido 20 l; Forma de pago: Efectivo; Factura: Sí',
+        pg: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Líquido 20 l y Vales de liquido; Forma de pago: Efectivo; Factura: Sí',
         exp: 'Ruta: RP y RC; Concepto de venta: EXP; Producto: Líquido 20 l; Forma de pago: Efectivo; Factura: Sí',
       },
       [this.seccionesCredito[1].label]: {
@@ -322,7 +322,7 @@ export class PrincipalComponent implements OnInit {
       [this.seccionesNoFactura[0].label]: {
         des_liq20: 'Ruta: RP y RC; Concepto de venta: PG y EXP; Producto: Líquido 20 L; Forma de pago: Vale código; Factura: No',
         desc_liq: 'Ruta: RP y RC; Concepto de venta: PG y EXP; Producto: Líquido 20 L; Forma de pago: Vale código; Factura: No',
-        pg: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Líquido 20 L; Forma de pago: Efectivo; Factura: No',
+        pg: 'Ruta: RP y RC; Concepto de venta: PG; Producto: Líquido 20 L y Vales de liquido; Forma de pago: Efectivo; Factura: No',
         bpsc: 'Ruta: RP y RC; Concepto de venta: BPSC; Producto: Líquido 20 L; Forma de pago: Efectivo; Factura: No',
         exp: 'Ruta: RP y RC; Concepto de venta: EXP; Producto: Líquido 20 L; Forma de pago: Efectivo; Factura: No',
       },
@@ -335,7 +335,9 @@ export class PrincipalComponent implements OnInit {
     const tooltipsPorSeccion = tab === 'rg-factura'
       ? tooltipsFactura
       : tab === 'rg-nofactura' ? tooltipsNoFactura : tooltipsCredito;
-    return tooltipsPorSeccion[seccion.label]?.[columna] ?? null;
+    const tooltip = tooltipsPorSeccion[seccion.label]?.[columna] ?? null;
+    if (tooltip && !cuentaEnTotal(columna)) return `${tooltip}. Solo consulta: no suma al total.`;
+    return tooltip;
   }
 
   getTooltipColumnaTarjeta(tab: ReporteGeneralTipo, columna: string): string | null {
@@ -414,7 +416,10 @@ export class PrincipalComponent implements OnInit {
     seccion: ReporteGeneralSeccion,
     tab: ReporteGeneralTipo = 'rg-credito',
   ): ReporteGeneralCorridasFilaResponse[] {
-    return this.getFilas(tab).filter((row) => this.getTotalFilaSeccionCredito(row, seccion) !== 0);
+    // La fila se muestra si tiene algún importe, aunque sea solo en una columna de consulta (desc_liq).
+    return this.getFilas(tab).filter((row) =>
+      seccion.columnas.some((columna) => Number(row.columnas?.[columna] ?? 0) !== 0),
+    );
   }
 
   getTotalColumnaCredito(columna: string, tab: ReporteGeneralTipo = 'rg-credito'): number {
@@ -425,7 +430,12 @@ export class PrincipalComponent implements OnInit {
     row: ReporteGeneralCorridasFilaResponse,
     seccion: ReporteGeneralSeccion,
   ): number {
-    return seccion.columnas.reduce((total, columna) => total + Number(row.columnas?.[columna] ?? 0), 0);
+    return totalFilaColumnas(row, seccion.columnas);
+  }
+
+  /** desc_liq se muestra solo de consulta: no suma al total. */
+  cuentaEnTotal(columna: string): boolean {
+    return cuentaEnTotal(columna);
   }
 
   private normalizarColumna(columna: string): string {

@@ -82,7 +82,7 @@
                       <span class="inline-flex items-center gap-1">Empleado<i *ngIf="getTooltipColumnaReporte(tab.value, seccion, 'empleado') as tooltip" class="report-tooltip-icon pi pi-question" [pTooltip]="tooltip" tooltipPosition="top" tabindex="0" [attr.aria-label]="tooltip"></i></span>
                     </th>
                     <th *ngFor="let col of seccion.columnas" class="!font-bold !text-left">
-                      <span class="inline-flex items-center justify-center gap-1">{{ getEtiquetaColumna(seccion, col) }}<i *ngIf="getTooltipColumnaReporte(tab.value, seccion, col) as tooltip" class="report-tooltip-icon pi pi-question" [pTooltip]="tooltip" tooltipPosition="top" tabindex="0" [attr.aria-label]="tooltip"></i></span>
+                      <span class="inline-flex items-center justify-center gap-1">{{ getEtiquetaColumna(seccion, col) }}<span *ngIf="!cuentaEnTotal(col)" class="text-xs font-normal opacity-70">(no suma)</span><i *ngIf="getTooltipColumnaReporte(tab.value, seccion, col) as tooltip" class="report-tooltip-icon pi pi-question" [pTooltip]="tooltip" tooltipPosition="top" tabindex="0" [attr.aria-label]="tooltip"></i></span>
                     </th>
                     <th class="!font-bold !text-left">
                       <span class="inline-flex items-center justify-center gap-1">Total<i *ngIf="getTooltipColumnaReporte(tab.value, seccion, 'total') as tooltip" class="report-tooltip-icon pi pi-question" [pTooltip]="tooltip" tooltipPosition="top" tabindex="0" [attr.aria-label]="tooltip"></i></span>

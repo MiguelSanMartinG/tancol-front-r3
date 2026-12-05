@@ -14,6 +14,15 @@ export interface Novedad {
 
 export const CHANGELOG: Novedad[] = [
   {
+    version: '1.8.6',
+    fecha: '2026-12-04',
+    cambios: [
+      'Liquidación: los botellones «Donados» ya no cuentan en lo que vendió el chofer.',
+      'Reporte General: «desc_liq» queda solo de consulta (marcada «no suma») y ya no se suma al total, en pantalla y en el PDF.',
+      'Reporte General: el producto «Vales de liquido» se suma en la columna PG de RG Crédito, RG Factura y RG No Factura (RP y RC).',
+    ],
+  },
+  {
     version: '1.8.5',
     fecha: '2026-12-04',
     cambios: [

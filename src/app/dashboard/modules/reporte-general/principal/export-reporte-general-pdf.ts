@@ -158,6 +158,18 @@ function normalizarColumna(columna: string): string {
   return columna.trim().toLowerCase().replace(/\s+/g, '');
 }
 
+/** Columnas solo de consulta (desc_liq, vales con código de Líquido 20 L): se muestran, pero no suman al total. */
+export const COLUMNAS_SOLO_CONSULTA = ['desc_liq', 'des_liq20'];
+
+export function cuentaEnTotal(columna: string): boolean {
+  return !COLUMNAS_SOLO_CONSULTA.includes(normalizarColumna(columna));
+}
+
+/** Total de la fila en las columnas dadas, sin las de solo consulta. */
+export function totalFilaColumnas(row: { columnas?: Record<string, number | null | undefined> }, columnas: string[]): number {
+  return columnas.filter(cuentaEnTotal).reduce((total, col) => total + Number(row.columnas?.[col] ?? 0), 0);
+}
+
 function tieneDatos(report: ReporteGeneralCorridasResponse | null): boolean {
   return !!report?.filas?.some((row) =>
     Number(row.totalFila ?? 0) !== 0 || Object.values(row.columnas ?? {}).some((value) => Number(value ?? 0) !== 0),
@@ -250,7 +262,7 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
 
         const encabezadoCredito = [
           'Empleado',
-          ...seccion.columnas.map((col) => seccion.etiquetas?.[col] ?? col),
+          ...seccion.columnas.map((col) => `${seccion.etiquetas?.[col] ?? col}${cuentaEnTotal(col) ? '' : ' (no suma)'}`),
           'Total',
         ];
         const tableLayoutCredito = getTableLayout(encabezadoCredito.length);
@@ -258,7 +270,7 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
           ? filasSeccion.map((row) => [
               row.nombreEmpleado,
               ...seccion.columnas.map((col) => formatCurrency(row.columnas?.[col] ?? 0)),
-              formatCurrency(seccion.columnas.reduce((total, col) => total + Number(row.columnas?.[col] ?? 0), 0)),
+              formatCurrency(totalFilaColumnas(row, seccion.columnas)),
             ])
           : [['Sin datos', ...Array(seccion.columnas.length).fill(''), '']];
 
@@ -291,10 +303,7 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
             ...seccion.columnas.map((col) => formatCurrency(
               filasSeccion.reduce((total, row) => total + Number(row.columnas?.[col] ?? 0), 0),
             )),
-            formatCurrency(filasSeccion.reduce(
-              (total, row) => total + seccion.columnas.reduce((subtotal, col) => subtotal + Number(row.columnas?.[col] ?? 0), 0),
-              0,
-            )),
+            formatCurrency(filasSeccion.reduce((total, row) => total + totalFilaColumnas(row, seccion.columnas), 0)),
           ]],
           footStyles: {
             fillColor: PDF_COLOR.fondo,
@@ -313,13 +322,7 @@ export async function exportReporteGeneralPdf(data: ReporteGeneralPdfData): Prom
 
       const totalesCredito = secciones.map((seccion) => ({
         label: seccion.label,
-        total: report.filas.reduce(
-          (total, row) => total + seccion.columnas.reduce(
-            (subtotal, columna) => subtotal + Number(row.columnas?.[columna] ?? 0),
-            0,
-          ),
-          0,
-        ),
+        total: report.filas.reduce((total, row) => total + totalFilaColumnas(row, seccion.columnas), 0),
       }));
       const totalGeneralCredito = totalesCredito.reduce((total, seccion) => total + seccion.total, 0);
 

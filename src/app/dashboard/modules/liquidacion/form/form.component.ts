@@ -931,12 +931,18 @@ lastFiltroCliente = '';
     // Puedes usar ViewChildren para obtener las celdas y enfocar la siguiente
   }
 
+  /** Partida con forma de pago «Donados»: no cuenta como venta del chofer. */
+  protected esDonacion(p: PartidaLiquidacion): boolean {
+    return String(p?.formaPago ?? '').trim().toUpperCase() === 'DONACION';
+  }
+
   protected updateChoferResumen() {
     if (this.isResumenLocked()) return;
     if (this.listadoChoferes.length === 0) return;
 
     const map: Record<string, ProductoSummary> = {};
     this.listaPartidas.forEach((p) => {
+      if (this.esDonacion(p)) return; // los donados no son venta del chofer
       if (p.producto && p.cantidad > 0) {
         const prod = this.listaProductos.find((lp) => lp.value === p.producto);
         const nombre = prod?.label || '';
@@ -1034,7 +1040,7 @@ lastFiltroCliente = '';
     // 1) Mapa id → acumulador de cantidades
     const mapa: Record<string, ProductoSummary> = {};
     this.listaPartidas.forEach((p) => {
-      if (!p.producto) return;
+      if (!p.producto || this.esDonacion(p)) return; // los donados no son venta del chofer
       const nombre =
         this.listaProductos.find((o) => o.value === p.producto)?.label || '';
       if (!mapa[p.producto]) {
@@ -1274,6 +1280,8 @@ lastFiltroCliente = '';
 
   /** A crédito o con tarjeta de débito se marca «Factura», salvo que el concepto de venta no la permita. */
   changeFormaPago(partida: PartidaLiquidacion): void {
+    // Pasar a «Donados» o salir de ahí cambia lo que vendió el chofer.
+    if (partida && !this.isResumenLocked()) this.updateVentaChofer();
     if (!partida || !this.pagoMarcaFactura(partida.formaPago) || this.checkFacturaDisabled(partida)) return;
     if (partida.factura) return;
     partida.factura = true;
@@ -1406,11 +1414,13 @@ lastFiltroCliente = '';
   }
 
 /////////////////////////////
-// Total por producto a partir de las partidas (tope para Chofer)
+// Total por producto a partir de las partidas (tope para Chofer).
+// Los «Donados» no son venta: no cuentan en lo que vendió el chofer.
 private getTotalPartidasPorProducto(): Record<string, number> {
   const totales: Record<string, number> = {};
   for (const p of this.listaPartidas) {
     if (!p.producto) continue;
+    if (this.esDonacion(p)) continue;
     const id = p.producto;
     const cant = Number(p.cantidad || 0);
     totales[id] = (totales[id] ?? 0) + cant;
